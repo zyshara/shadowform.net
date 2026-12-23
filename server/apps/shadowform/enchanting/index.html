@@ -119,8 +119,8 @@ nav .featured:hover,nav .featured[aria-pressed=true]{background:#443015;border-c
 .bar{position:sticky;top:0;background:#0c0a10f7;z-index:6;padding:10px 0;flex-wrap:wrap}
 .bar h2{margin-right:auto}
 .bar small{font-size:12px}
-#openCart,.buy{background:#2e2041;color:#eddfff;border:1px solid #775d93}
-#openCart:hover,.buy:hover{background:#463059}
+.buy{background:#2e2041;color:#eddfff;border:1px solid #775d93}
+.buy:hover{background:#463059}
 .credit{font-size:12px;color:#afa3ba;text-align:center}
 .credit a{color:#c7a8f4}
 .priceTitle{color:var(--gold);font:16px Georgia,serif;text-align:center}
@@ -237,7 +237,7 @@ nav .fresh:hover,nav .fresh[aria-pressed=true]{background:#193c39;border-color:#
 <div class="cartHead"><h2 id="cartTitle">Your cart</h2><button id="toggleCart" aria-controls="cartBody" aria-expanded="false">+ Expand</button><button id="clearCart">Clear cart</button></div>
 <div id="cartPreview" aria-live="polite"></div><div id="cartBody" hidden><div id="lines"></div><div id="shopping"></div><div id="summary" aria-live="polite"></div></div>
 </section>
-<div class="bar"><h2>Enchantments</h2><small role="status"></small><button id="openCart" aria-live="polite">Cart (0)</button></div>
+<div class="bar"><h2>Enchantments</h2><small role="status"></small></div>
 <div id="results"></div>
 <footer><p class="credit">WoW Forever · US PvP Alliance · Market estimates per unit · <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a></p><a href="https://forevertome.com/professions/enchanting" target="_blank" rel="noopener noreferrer">Materials from ForeverTome</a></footer>
 </main>
@@ -795,7 +795,7 @@ try{
    if(Number.isSafeInteger(n)&&n>0&&n<=999) cart.set(e,n);
  }
 }catch{}
-const panel=find('#cart'),openCart=find('#openCart');
+const panel=find('#cart');
 function drawMaterial(list,{name,qty,bop,price},showQty=true){
          const entry=add(list,'div');
          entry.className='reagent';
@@ -924,7 +924,6 @@ function drawWhispers(container){
 }
 function refreshCart(){
  const count=[...cart.values()].reduce((a,b)=>a+b,0);
- openCart.textContent='Cart ('+count+')';
  preview.replaceChildren();
  if(count){
    add(preview,'span',count+(count===1?' enchant':' enchants')+' · Est. AH total');
@@ -984,7 +983,6 @@ function change(e,delta){
  saveCart();
  if(active) ([...panel.querySelectorAll('button')].find(b=>!b.disabled&&b.getAttribute('aria-label')===active)||panel).focus({preventScroll:true});
 }
-openCart.onclick=()=>{setCollapsed(false);panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'})};
 find('#clearCart').onclick=()=>{cart.clear();saveCart();panel.focus({preventScroll:true})};
 
 const filters=Object.entries(slots);
@@ -1070,7 +1068,7 @@ function render(animate=true){
    }
  }
  refreshCart();
- find('.bar small').textContent=enchants.length?count+' of '+enchants.length+' known':'Work in progress';
+ find('.bar small').textContent=count+(count===1?' Enchant':' Enchants');
  if(!count){
    const empty=add(results,'div');
    empty.className='empty';
