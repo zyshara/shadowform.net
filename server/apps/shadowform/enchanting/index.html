@@ -23,7 +23,7 @@ b{color:var(--gold);font-weight:500}
 .search:focus-within{border-color:var(--lilac)}
 input{background:none;border:none;color:inherit;font:inherit;width:100%;height:55px;outline:none}
 input::placeholder{color:#a197ac}
-nav{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:14px 0 34px}
+nav{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px;margin:14px 0 34px}
 button{cursor:pointer;background:#14111a;color:#c9c1d3;font:inherit;border:1px solid #302839;border-radius:6px;justify-content:center;gap:7px;padding:9px 13px;font-size:14px}
 nav button{flex-direction:column;font-size:13px;padding:12px 1px;line-height:1.2}
 nav svg{color:#b59acf}
@@ -42,8 +42,8 @@ p{margin:3px 0;color:#bcb1ca}
 .empty h3{color:#e2d6ef;margin:10px 0 5px;font-size:24px}
 footer{border-top:1px solid var(--line);padding:19px 0 32px}
 footer span{letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-size:11px}
-@media(max-width:900px){nav{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:590px){nav{grid-template-columns:repeat(4,1fr);margin-bottom:22px}nav button{font-size:12px;padding:9px 0}.meta{gap:8px;font-size:12px}header{padding:20px 0 25px}.row{align-items:start;flex-direction:column}footer{flex-wrap:wrap}.search{padding:0 10px;gap:8px}input{font-size:16px;min-width:0}.empty{padding:32px 0}}
+@media(max-width:1050px){nav{grid-template-columns:repeat(7,1fr)}nav button:last-child{grid-column:span 2}}
+@media(max-width:590px){nav{grid-template-columns:repeat(4,1fr);margin-bottom:22px}nav button:last-child{grid-column:1/-1}nav button{font-size:12px;padding:9px 0}.meta{gap:8px;font-size:12px}header{padding:20px 0 25px}.row{align-items:start;flex-direction:column}footer{flex-wrap:wrap}.search{padding:0 10px;gap:8px}input{font-size:16px;min-width:0}.empty{padding:32px 0}}
 .detail{font-size:14px;color:#d3c3e3;margin-top:6px}
 
 .row,.chapter{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,45%) 156px;gap:20px;align-items:center}
@@ -75,11 +75,11 @@ footer span{letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-s
 footer a{color:var(--lilac)}
 @media(max-width:590px){input::placeholder{font-size:13px}}
 
-nav .rare{background:#211a12;border-color:#644923}
-nav .rare,nav .rare svg,.rareMark{color:#f3cb7e}
-nav .rare svg{fill:#eeb95333}
-nav .rare:hover,nav .rare[aria-pressed=true]{background:#443015;border-color:#e2b665}
-.rareMark{display:inline-block;margin-left:9px;padding:1px 7px;font:600 12px/1.5 'Segoe UI',sans-serif;border:1px solid #644923;background:#261d11;border-radius:5px;vertical-align:middle}
+nav .featured{background:#211a12;border-color:#644923}
+nav .featured,nav .featured svg,.featuredMark{color:#f3cb7e}
+nav .featured svg{fill:#eeb95333}
+nav .featured:hover,nav .featured[aria-pressed=true]{background:#443015;border-color:#e2b665}
+.featuredMark{display:inline-block;margin-left:9px;padding:1px 7px;font:600 12px/1.5 'Segoe UI',sans-serif;border:1px solid #644923;background:#261d11;border-radius:5px;vertical-align:middle}
 
 .search:focus-within{box-shadow:0 0 16px #9963cc24}
 .row:focus-within{background-color:#b886ff08}
@@ -201,6 +201,10 @@ button:disabled{opacity:.55;cursor:default}
 .quantity span{min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
 .quantity button{width:38px;height:38px;padding:0;font-size:20px}
 .quantity button:disabled{opacity:.36}
+nav .fresh,.freshMark{background:#112426;border-color:#356761}
+nav .fresh,nav .fresh svg,.freshMark{color:#8ce4cd}
+nav .fresh:hover,nav .fresh[aria-pressed=true]{background:#193c39;border-color:#7ddac2}
+.reagent i.skinIcon{background-image:url(data:image/png;base64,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);background-size:cover}
 </style>
 <main>
 <header>
@@ -232,49 +236,29 @@ button:disabled{opacity:.55;cursor:default}
 <script>
 // Verified Forever recipes only. Required strings: slot (exact category below), name, effect.
 // Optional strings: stat, commission, notes. materials accepts a string or a list of strings.
-// Set rare: true on any enchant to add the gold badge and include it in Rare.
+// Append acquisitions to the end, oldest first. The last five are New.
+// Set featured: true independently of acquisition order.
 const enchants = [
-  // Necklaces
   {"slot":"Necklaces","name":"Enchant Necklace - Agility","effect":"Permanently enchant a necklace to increase Agility by 5.","materials":["2 Greater Nether Essence","6 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","2 Magenta Dye"]},
   {"slot":"Necklaces","name":"Enchant Necklace - Deflection","effect":"Permanently enchant a necklace to increase defense skill by 5.","materials":["8 Greater Nether Essence","2 Dream Dust","2 Large Radiant Shard","2 Cerulean Dye","2 Magenta Dye"]},
   {"slot":"Necklaces","name":"Enchant Necklace - Healing Power","effect":"Permanently enchant a necklace to increase healing by up to 11 and spell damage by up to 4.","materials":["3 Greater Nether Essence","4 Dream Dust","2 Large Radiant Shard","4 Pyrite","4 Rosecap"]},
   {"slot":"Necklaces","name":"Enchant Necklace - Spell Power","effect":"Permanently enchant a necklace to increase spell damage and healing by up to 6.","materials":["5 Greater Nether Essence","8 Dream Dust","2 Large Radiant Shard","2 Cerulean Dye","2 Magenta Dye"]},
   {"slot":"Necklaces","name":"Enchant Necklace - Strength","effect":"Permanently enchant a necklace to increase Strength by 5.","materials":["4 Greater Nether Essence","10 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","4 Bauxite"]},
-
-  // Cloaks
-  {"slot":"Cloaks","name":"Enchant Cloak - Agility","effect":"Permanently enchant a Cloak to add 5 to agility.","materials":["1 Essence of Fire","3 Greater Eternal Essence","9 Illusion Dust"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Defense","effect":"Permanently enchant a cloak to give 30 additional armor.","materials":["1 Soul Dust","1 Small Glowing Shard"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Fire Resistance","effect":"Permanently enchant a cloak to give 12 Fire Resistance.","materials":["1 Elemental Fire","1 Lesser Mystic Essence"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Greater Defense","effect":"Permanently enchant a cloak to give 60 additional armor.","materials":["1 Vision Dust"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Agility","effect":"Permanently enchant a cloak to give 3 Agility.","materials":["1 Lesser Nether Essence"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Fire Resistance","effect":"Permanently enchant a cloak so that it increases resistance to fire by 10.","materials":["1 Fire Oil","1 Lesser Astral Essence"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Protection","effect":"Permanently enchant a cloak to increase armor by 20.","materials":["3 Strange Dust","1 Small Glimmering Shard"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Minor Protection","effect":"Permanently enchant a cloak to increase armor by 10.","materials":["2 Strange Dust"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Minor Resistance","effect":"Permanently enchant a cloak so that it increases the resistance to all schools of magic by 2.","materials":["1 Lesser Magic Essence","1 Strange Dust"]},
-  {"slot":"Cloaks","name":"Enchant Cloak - Resistance","effect":"Permanently enchant a cloak to give 3 to all resistances.","materials":["1 Lesser Nether Essence"]},
-
-  // Chests
-  {"slot":"Chests","name":"Enchant Chest - Absorption","effect":"Enchant a piece of chest armor so it has a 25% chance per hit of giving you 50 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["4 Greater Nether Essence","10 Dream Dust","2 Large Radiant Shard"]},
-  {"slot":"Chests","name":"Enchant Chest - Greater Intellect","effect":"Permanently enchant a piece of chest armor to give +6 Intellect.","materials":["1 Lesser Mystic Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Greater Stamina","effect":"Permanently enchant a piece of chest armor to give +6 Stamina.","materials":["2 Soul Dust"]},
-  {"slot":"Chests","name":"Enchant Chest - Inferior Stamina","effect":"Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 2.","materials":["1 Strange Dust"]},
-  {"slot":"Chests","name":"Enchant Chest - Intellect","effect":"Permanently enchant a piece of chest armor to increase the Intellect of the wearer by 4.","materials":["1 Greater Astral Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Lesser Absorption","effect":"Enchant a piece of chest armor so it has a 5% chance per hit of giving you 25 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["1 Strange Dust","1 Lesser Astral Essence","1 Large Glimmering Shard"]},
-  {"slot":"Chests","name":"Enchant Chest - Lesser Stamina","effect":"Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 3.","materials":["1 Lesser Magic Essence","1 Strange Dust"]},
-  {"slot":"Chests","name":"Enchant Chest - Lesser Stats","effect":"Permanently enchant a piece of chest armor to grant +2 to all stats.","materials":["1 Greater Mystic Essence","1 Vision Dust","1 Large Glowing Shard"]},
-  {"slot":"Chests","name":"Enchant Chest - Minor Absorption","effect":"Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["1 Lesser Magic Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Minor Intellect","effect":"Permanently enchant a piece of chest armor so that it increases the Intellect of the wearer by 2.","materials":["1 Lesser Magic Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Minor Stats","effect":"Permanently enchant a piece of chest armor to grant +1 to all stats.","materials":["1 Lesser Astral Essence","1 Soul Dust","1 Large Glimmering Shard"]},
-  {"slot":"Chests","name":"Enchant Chest - Stamina","effect":"Permanently enchant a piece of chest armor to increase the Stamina of the wearer by 4.","materials":["2 Strange Dust","1 Lesser Astral Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Stats","effect":"Permanently enchant a piece of chest armor to grant +3 to all stats.","materials":["1 Greater Nether Essence","1 Dream Dust","1 Large Radiant Shard"]},
-  {"slot":"Chests","name":"Enchant Chest - Superior Intellect","effect":"Permanently enchant a piece of chest armor to give +8 Intellect.","materials":["1 Greater Nether Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Superior Stamina","effect":"Permanently enchant a piece of chest armor to grant +8 Stamina.","materials":["3 Vision Dust"]},
-
-  // Bracers
-  {"slot":"Bracers","name":"Enchant Bracer - Greater Spellpower","effect":"Permanently enchant Bracers to add 16 to spell power.","materials":["2 Purple Lotus","12 Essence of Undeath","3 Greater Eternal Essence","9 Illusion Dust"]},
+  {"slot":"Boots","name":"Enchant Boots - Agility","effect":"Permanently enchant boots to give +5 Agility.","materials":["1 Greater Nether Essence"]},
+  {"slot":"Boots","name":"Enchant Boots - Greater Agility","effect":"Permanently enchant boots to give +7 Agility.","materials":["8 Greater Eternal Essence"]},
+  {"slot":"Boots","name":"Enchant Boots - Greater Stamina","effect":"Permanently enchant boots to give +7 Stamina.","materials":["6 Dream Dust"]},
+  {"slot":"Boots","name":"Enchant Boots - Lesser Agility","effect":"Permanently enchant boots to give +4 Agility.","materials":["1 Soul Dust"]},
+  {"slot":"Boots","name":"Enchant Boots - Lesser Stamina","effect":"Permanently enchant boots to give +4 Stamina.","materials":["2 Soul Dust"]},
+  {"slot":"Boots","name":"Enchant Boots - Minor Agility","effect":"Permanently enchant a pair of boots so they increase the wearer's Agility by 3.","materials":["3 Strange Dust","1 Lesser Astral Essence"]},
+  {"slot":"Boots","name":"Enchant Boots - Minor Speed","effect":"Permanently enchant boots to increase movement speed by 4%.","materials":["1 Aquamarine","1 Lesser Nether Essence","1 Small Radiant Shard"]},
+  {"slot":"Boots","name":"Enchant Boots - Minor Stamina","effect":"Permanently enchant a pair of boots so they increase the wearer's Stamina by 3.","materials":["4 Strange Dust"]},
+  {"slot":"Boots","name":"Enchant Boots - Speed","effect":"Permanently enchant boots to increase movement speed by 8%.","materials":["2 Greater Nether Essence","8 Dream Dust","2 Large Radiant Shard","1 Blue Sapphire"],"featured":true},
+  {"slot":"Boots","name":"Enchant Boots - Spirit","effect":"Permanently enchant boots to give +5 Spirit.","materials":["1 Lesser Eternal Essence","2 Greater Eternal Essence"]},
+  {"slot":"Boots","name":"Enchant Boots - Stamina","effect":"Permanently enchant boots to give +5 Stamina.","materials":["2 Vision Dust"]},
+  {"slot":"Bracers","name":"Enchant Bracer - Greater Spellpower","effect":"Permanently enchant Bracers to add 16 to spell power.","materials":["2 Purple Lotus","12 Essence of Undeath","3 Greater Eternal Essence","9 Illusion Dust"],"featured":true},
   {"slot":"Bracers","name":"Enchant Bracer - Greater Stamina","effect":"Permanently enchant bracers to give +7 Stamina.","materials":["3 Dream Dust"]},
   {"slot":"Bracers","name":"Enchant Bracer - Greater Strength","effect":"Permanently enchant bracers to give +7 Strength.","materials":["2 Lesser Nether Essence","1 Dream Dust"]},
-  {"slot":"Bracers","name":"Enchant Bracer - Healing Power","effect":"Permanently enchant bracers to increase the effects of your healing spells by up to 24 and the effects of your damage spells by up to 8.","materials":["6 Living Essence","2 Large Brilliant Shard","4 Greater Eternal Essence","20 Illusion Dust"]},
+  {"slot":"Bracers","name":"Enchant Bracer - Healing Power","effect":"Permanently enchant bracers to increase the effects of your healing spells by up to 24 and the effects of your damage spells by up to 8.","materials":["6 Living Essence","2 Large Brilliant Shard","4 Greater Eternal Essence","20 Illusion Dust"],"featured":true},
   {"slot":"Bracers","name":"Enchant Bracer - Inferior Stamina","effect":"Permanently enchant bracers to increase the Stamina of the wearer by 2.","materials":["1 Mote of Magic"]},
   {"slot":"Bracers","name":"Enchant Bracer - Intellect","effect":"Permanently enchant bracers to give +5 Intellect.","materials":["1 Lesser Nether Essence"]},
   {"slot":"Bracers","name":"Enchant Bracer - Lesser Deflection","effect":"Permanently enchant bracers to give +5 Defense.","materials":["1 Soul Dust","1 Lesser Mystic Essence"]},
@@ -292,52 +276,64 @@ const enchants = [
   {"slot":"Bracers","name":"Enchant Bracer - Strength","effect":"Permanently enchant bracers to give +5 Strength.","materials":["1 Vision Dust"]},
   {"slot":"Bracers","name":"Enchant Bracer - Superior Spirit","effect":"Permanently enchant bracers to give +9 Spirit.","materials":["7 Dream Dust","2 Lesser Eternal Essence"]},
   {"slot":"Bracers","name":"Enchant Bracer - Superior Stamina","effect":"Permanently enchant bracers to give +9 Stamina.","materials":["15 Illusion Dust"]},
-
-  // Gloves
+  {"slot":"Chests","name":"Enchant Chest - Absorption","effect":"Enchant a piece of chest armor so it has a 25% chance per hit of giving you 50 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["4 Greater Nether Essence","10 Dream Dust","2 Large Radiant Shard"]},
+  {"slot":"Chests","name":"Enchant Chest - Greater Intellect","effect":"Permanently enchant a piece of chest armor to give +6 Intellect.","materials":["1 Lesser Mystic Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Greater Stamina","effect":"Permanently enchant a piece of chest armor to give +6 Stamina.","materials":["2 Soul Dust"]},
+  {"slot":"Chests","name":"Enchant Chest - Inferior Stamina","effect":"Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 2.","materials":["1 Strange Dust"]},
+  {"slot":"Chests","name":"Enchant Chest - Intellect","effect":"Permanently enchant a piece of chest armor to increase the Intellect of the wearer by 4.","materials":["1 Greater Astral Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Lesser Absorption","effect":"Enchant a piece of chest armor so it has a 5% chance per hit of giving you 25 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["1 Strange Dust","1 Lesser Astral Essence","1 Large Glimmering Shard"]},
+  {"slot":"Chests","name":"Enchant Chest - Lesser Stamina","effect":"Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 3.","materials":["1 Lesser Magic Essence","1 Strange Dust"]},
+  {"slot":"Chests","name":"Enchant Chest - Lesser Stats","effect":"Permanently enchant a piece of chest armor to grant +2 to all stats.","materials":["1 Greater Mystic Essence","1 Vision Dust","1 Large Glowing Shard"]},
+  {"slot":"Chests","name":"Enchant Chest - Minor Absorption","effect":"Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption. Cannot occur more often than once every 5 sec.","materials":["1 Lesser Magic Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Minor Intellect","effect":"Permanently enchant a piece of chest armor so that it increases the Intellect of the wearer by 2.","materials":["1 Lesser Magic Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Minor Stats","effect":"Permanently enchant a piece of chest armor to grant +1 to all stats.","materials":["1 Lesser Astral Essence","1 Soul Dust","1 Large Glimmering Shard"]},
+  {"slot":"Chests","name":"Enchant Chest - Stamina","effect":"Permanently enchant a piece of chest armor to increase the Stamina of the wearer by 4.","materials":["2 Strange Dust","1 Lesser Astral Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Stats","effect":"Permanently enchant a piece of chest armor to grant +3 to all stats.","materials":["1 Greater Nether Essence","1 Dream Dust","1 Large Radiant Shard"],"featured":true},
+  {"slot":"Chests","name":"Enchant Chest - Superior Intellect","effect":"Permanently enchant a piece of chest armor to give +8 Intellect.","materials":["1 Greater Nether Essence"]},
+  {"slot":"Chests","name":"Enchant Chest - Superior Stamina","effect":"Permanently enchant a piece of chest armor to grant +8 Stamina.","materials":["3 Vision Dust"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Agility","effect":"Permanently enchant a Cloak to add 5 to agility.","materials":["1 Essence of Fire","3 Greater Eternal Essence","9 Illusion Dust"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Defense","effect":"Permanently enchant a cloak to give 30 additional armor.","materials":["1 Soul Dust","1 Small Glowing Shard"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Fire Resistance","effect":"Permanently enchant a cloak to give 12 Fire Resistance.","materials":["1 Elemental Fire","1 Lesser Mystic Essence"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Greater Defense","effect":"Permanently enchant a cloak to give 60 additional armor.","materials":["1 Vision Dust"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Agility","effect":"Permanently enchant a cloak to give 3 Agility.","materials":["1 Lesser Nether Essence"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Fire Resistance","effect":"Permanently enchant a cloak so that it increases resistance to fire by 10.","materials":["1 Fire Oil","1 Lesser Astral Essence"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Lesser Protection","effect":"Permanently enchant a cloak to increase armor by 20.","materials":["3 Strange Dust","1 Small Glimmering Shard"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Minor Protection","effect":"Permanently enchant a cloak to increase armor by 10.","materials":["2 Strange Dust"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Minor Resistance","effect":"Permanently enchant a cloak so that it increases the resistance to all schools of magic by 2.","materials":["1 Lesser Magic Essence","1 Strange Dust"]},
+  {"slot":"Cloaks","name":"Enchant Cloak - Resistance","effect":"Permanently enchant a cloak to give 3 to all resistances.","materials":["1 Lesser Nether Essence"]},
   {"slot":"Gloves","name":"Enchant Gloves - Advanced Mining","effect":"Permanently enchant gloves to grant +5 mining skill.","materials":["1 Truesilver Bar","2 Vision Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Advanced Skinning","rare":true,"effect":"Permanently enchant gloves to grant +10 skinning skill.","materials":["2 Dream Dust","1 Cured Rugged Hide"]},
   {"slot":"Gloves","name":"Enchant Gloves - Agility","effect":"Permanently enchant gloves to grant +7 Agility.","materials":["1 Vision Dust"]},
+  {"slot":"Gloves","name":"Enchant Gloves - Arcane Power","materials":["1 Skin of Shadow","5 Large Brilliant Shard","2 Nexus Crystal"],"effect":"Permanently enchant gloves to increase arcane damage by up to 20."},
   {"slot":"Gloves","name":"Enchant Gloves - Fishing","effect":"Permanently enchant gloves to grant +2 fishing skill.","materials":["1 Blackmouth Oil","1 Soul Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Greater Agility","effect":"Permanently enchant gloves to grant +10 Agility.","materials":["2 Lesser Eternal Essence","2 Illusion Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Greater Strength","effect":"Permanently enchant gloves to grant +10 Strength.","materials":["4 Greater Eternal Essence","4 Illusion Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Holy Power","rare":true,"effect":"Permanently enchant gloves to increase holy damage by up to 20.","materials":["1 Frayed Abomination Stitching","2 Stratholme Holy Water","5 Large Brilliant Shard","2 Nexus Crystal"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Lotus Claw","rare":true,"effect":"Permanently enchant a pair of gloves to give a small chance to acquire Death Lotus when gathering any herb in Hyjal.","materials":["2 Small Brilliant Shard","4 Lesser Eternal Essence","12 Illusion Dust","1 Death Lotus"]},
+  {"slot":"Gloves","name":"Enchant Gloves - Holy Power","effect":"Permanently enchant gloves to increase holy damage by up to 20.","materials":["1 Frayed Abomination Stitching","2 Stratholme Holy Water","5 Large Brilliant Shard","2 Nexus Crystal"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Lotus Claw","effect":"Permanently enchant a pair of gloves to give a small chance to acquire Death Lotus when gathering any herb in Hyjal.","materials":["2 Small Brilliant Shard","4 Lesser Eternal Essence","12 Illusion Dust","1 Death Lotus"],"featured":true},
   {"slot":"Gloves","name":"Enchant Gloves - Mining","effect":"Permanently enchant gloves to grant +2 mining skill.","materials":["1 Iron Ore","1 Soul Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Minor Haste","effect":"Permanently enchant gloves to grant a +1% attack and casting speed bonus.","materials":["1 Wildvine","1 Large Radiant Shard"]},
   {"slot":"Gloves","name":"Enchant Gloves - Skinning","effect":"Permanently enchant gloves to grant +5 skinning skill.","materials":["1 Green Whelp Scale","1 Vision Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Strength","effect":"Permanently enchant gloves to grant +7 Strength.","materials":["2 Vision Dust","1 Lesser Nether Essence"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Superior Strength","effect":"Permanently enchant gloves to increase Strength by 15.","materials":["2 Essence of Earth","8 Greater Eternal Essence","4 Nexus Crystal"]},
-
-  // Boots
-  {"slot":"Boots","name":"Enchant Boots - Agility","effect":"Permanently enchant boots to give +5 Agility.","materials":["1 Greater Nether Essence"]},
-  {"slot":"Boots","name":"Enchant Boots - Greater Agility","effect":"Permanently enchant boots to give +7 Agility.","materials":["8 Greater Eternal Essence"]},
-  {"slot":"Boots","name":"Enchant Boots - Greater Stamina","effect":"Permanently enchant boots to give +7 Stamina.","materials":["6 Dream Dust"]},
-  {"slot":"Boots","name":"Enchant Boots - Lesser Agility","effect":"Permanently enchant boots to give +4 Agility.","materials":["1 Soul Dust"]},
-  {"slot":"Boots","name":"Enchant Boots - Lesser Stamina","effect":"Permanently enchant boots to give +4 Stamina.","materials":["2 Soul Dust"]},
-  {"slot":"Boots","name":"Enchant Boots - Minor Agility","effect":"Permanently enchant a pair of boots so they increase the wearer's Agility by 3.","materials":["3 Strange Dust","1 Lesser Astral Essence"]},
-  {"slot":"Boots","name":"Enchant Boots - Minor Speed","effect":"Permanently enchant boots to increase movement speed by 4%.","materials":["1 Aquamarine","1 Lesser Nether Essence","1 Small Radiant Shard"]},
-  {"slot":"Boots","name":"Enchant Boots - Minor Stamina","effect":"Permanently enchant a pair of boots so they increase the wearer's Stamina by 3.","materials":["4 Strange Dust"]},
-  {"slot":"Boots","name":"Enchant Boots - Speed","effect":"Permanently enchant boots to increase movement speed by 8%.","materials":["2 Greater Nether Essence","8 Dream Dust","2 Large Radiant Shard","1 Blue Sapphire"]},
-  {"slot":"Boots","name":"Enchant Boots - Spirit","effect":"Permanently enchant boots to give +5 Spirit.","materials":["1 Lesser Eternal Essence","2 Greater Eternal Essence"]},
-  {"slot":"Boots","name":"Enchant Boots - Stamina","effect":"Permanently enchant boots to give +5 Stamina.","materials":["2 Vision Dust"]},
-
-  // Shields
-  {"slot":"Shields","name":"Enchant Shield - Excellent Stamina","rare":true,"effect":"Permanently enchant a Shield to add 12 to stamina.","materials":["2 Essence of Earth","6 Large Brilliant Shard","18 Illusion Dust"]},
+  {"slot":"Gloves","name":"Enchant Gloves - Superior Strength","effect":"Permanently enchant gloves to increase Strength by 15.","materials":["2 Essence of Earth","8 Greater Eternal Essence","4 Nexus Crystal"],"featured":true},
+  {"slot":"Off-hands","name":"Enchant Off-Hand - Wisdom","effect":"Permanently enchant an Off-Hand to add 6 to intellect and 5 to spirit.","materials":["1 Essence of Water","1 Essence of Air","6 Large Brilliant Shard","18 Illusion Dust"]},
   {"slot":"Shields","name":"Enchant Shield - Greater Spirit","effect":"Permanently enchant a shield to give +7 Spirit.","materials":["2 Lesser Nether Essence","1 Dream Dust"]},
   {"slot":"Shields","name":"Enchant Shield - Greater Stamina","effect":"Permanently enchant a shield to give +9 Stamina.","materials":["6 Dream Dust"]},
   {"slot":"Shields","name":"Enchant Shield - Lesser Spirit","effect":"Permanently enchant a shield to give 3 spirit.","materials":["2 Strange Dust","1 Lesser Astral Essence"]},
   {"slot":"Shields","name":"Enchant Shield - Lesser Stamina","effect":"Permanently enchant a shield to give 5 Stamina.","materials":["1 Lesser Mystic Essence"]},
   {"slot":"Shields","name":"Enchant Shield - Minor Stamina","effect":"Permanently enchant a shield so that it increases the Stamina of the bearer by 3.","materials":["1 Strange Dust","1 Lesser Astral Essence"]},
   {"slot":"Shields","name":"Enchant Shield - Spirit","effect":"Permanently enchant a shield to give 5 Spirit.","materials":["1 Lesser Mystic Essence","1 Vision Dust"]},
-
-  // Off-hands
-  {"slot":"Off-hands","name":"Enchant Off-Hand - Wisdom","effect":"Permanently enchant an Off-Hand to add 6 to intellect and 5 to spirit.","materials":["1 Essence of Water","1 Essence of Air","6 Large Brilliant Shard","18 Illusion Dust"]},
-
-  // Weapons
-  {"slot":"Weapons","name":"Enchant Weapon - Agility","rare":true,"effect":"Permanently enchant a melee weapon to grant +15 Agility.","materials":["2 Essence of Air","6 Large Brilliant Shard","6 Greater Eternal Essence","4 Illusion Dust"]},
-  {"slot":"Weapons","name":"Enchant Weapon - Crusader","rare":true,"effect":"Permanently enchant a melee weapon so that often when attacking in melee it heals for 75 to 125 and increases Strength by 100 for 15 sec.","materials":["2 Righteous Orb","4 Large Brilliant Shard"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Agility","effect":"Permanently enchant a two-handed melee weapon to grant +25 Agility.","materials":["4 Essence of Air","10 Large Brilliant Shard","6 Greater Eternal Essence","14 Illusion Dust"],"featured":true},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Greater Impact","effect":"Permanently enchant a two-handed melee weapon to do +7 damage.","materials":["1 Dream Dust","1 Large Radiant Shard"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Impact","effect":"Permanently enchant a Two-handed Melee Weapon to do 6 additional points of damage.","materials":["2 Vision Dust","1 Large Glowing Shard"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Impact","effect":"Permanently enchant a Two-handed Melee Weapon to do 5 additional points of damage.","materials":["1 Soul Dust","1 Large Glimmering Shard"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Intellect","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Intellect.","materials":["4 Lesser Magic Essence"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Spirit","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Spirit.","materials":["3 Strange Dust","1 Lesser Astral Essence"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Healing Power","effect":"Permanently enchant a two-handed melee weapon to increase healing by up to 100 and damage by up to 34.","materials":["6 Greater Eternal Essence","4 Nexus Crystal","4 Fel Crystal","4 Torbernite","4 Stranglevine","4 Azerothium Bar"],"featured":true},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Minor Impact","effect":"Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.","materials":["1 Strange Dust","1 Small Glimmering Shard"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Spellblasting","effect":"Permanently enchant a 2H Weapon to add 65 Spell Power.","materials":["6 Purple Lotus","1 Blood of Heroes","24 Illusion Dust","3 Nexus Crystal"],"featured":true},
+  {"slot":"Weapons","name":"Enchant Weapon - Agility","effect":"Permanently enchant a melee weapon to grant +15 Agility.","materials":["2 Essence of Air","6 Large Brilliant Shard","6 Greater Eternal Essence","4 Illusion Dust"],"featured":true},
+  {"slot":"Weapons","name":"Enchant Weapon - Crusader","effect":"Permanently enchant a melee weapon so that often when attacking in melee it heals for 75 to 125 and increases Strength by 100 for 15 sec.","materials":["2 Righteous Orb","4 Large Brilliant Shard"],"featured":true},
   {"slot":"Weapons","name":"Enchant Weapon - Demonslaying","effect":"Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.","materials":["1 Potion of Demon Slaying","1 Dream Dust","1 Small Radiant Shard"]},
-  {"slot":"Weapons","name":"Enchant Weapon - Fiery Weapon","effect":"Permanently enchant a melee weapon to often strike for 40 additional fire damage.","materials":["1 Essence of Fire","2 Small Radiant Shard"]},
+  {"slot":"Weapons","name":"Enchant Weapon - Fiery Weapon","effect":"Permanently enchant a melee weapon to often strike for 40 additional fire damage.","materials":["1 Essence of Fire","2 Small Radiant Shard"],"featured":true},
   {"slot":"Weapons","name":"Enchant Weapon - Greater Striking","effect":"Permanently enchant a Melee Weapon to do 4 additional points of damage.","materials":["1 Greater Nether Essence","1 Large Radiant Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Insight","effect":"Permanently enchant a Melee Weapon to have a chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10 sec.","materials":["10 Strange Dust","4 Greater Astral Essence","4 Large Glimmering Shard","4 Pyrite","4 Frilled Lichen"]},
   {"slot":"Weapons","name":"Enchant Weapon - Lesser Striking","effect":"Permanently enchant a Melee Weapon to do 2 additional points of damage.","materials":["1 Soul Dust","1 Large Glimmering Shard"]},
@@ -347,24 +343,19 @@ const enchants = [
   {"slot":"Weapons","name":"Enchant Weapon - Striking","effect":"Permanently enchant a Melee Weapon to do 3 additional points of damage.","materials":["1 Greater Mystic Essence","1 Large Glowing Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Unholy Weapon","effect":"Permanently enchant a melee weapon to often inflict a curse on the target reducing their melee damage.","materials":["4 Essence of Undeath","4 Large Brilliant Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Winter's Might","effect":"Permanently enchant a weapon to grant up to 15 additional frost damage when casting frost spells.","materials":["1 Wintersbite","1 Greater Mystic Essence","1 Vision Dust","1 Large Glowing Shard"]},
-
-  // Two-handed weapons
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Agility","rare":true,"effect":"Permanently enchant a two-handed melee weapon to grant +25 Agility.","materials":["4 Essence of Air","10 Large Brilliant Shard","6 Greater Eternal Essence","14 Illusion Dust"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Greater Impact","effect":"Permanently enchant a two-handed melee weapon to do +7 damage.","materials":["1 Dream Dust","1 Large Radiant Shard"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Impact","effect":"Permanently enchant a Two-handed Melee Weapon to do 6 additional points of damage.","materials":["2 Vision Dust","1 Large Glowing Shard"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Impact","effect":"Permanently enchant a Two-handed Melee Weapon to do 5 additional points of damage.","materials":["1 Soul Dust","1 Large Glimmering Shard"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Intellect","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Intellect.","materials":["4 Lesser Magic Essence"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Spirit","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Spirit.","materials":["3 Strange Dust","1 Lesser Astral Essence"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Strength","rare":true,"effect":"Permanently enchant a Two-handed Melee Weapon to grant +15 Strength.","materials":["1 Vision Dust","1 Large Glowing Shard","2 Lesser Nether Essence"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Healing Power","rare":true,"effect":"Permanently enchant a two-handed melee weapon to increase healing by up to 100 and damage by up to 34.","materials":["6 Greater Eternal Essence","4 Nexus Crystal","4 Fel Crystal","4 Torbernite","4 Stranglevine","4 Azerothium Bar"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Minor Impact","effect":"Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.","materials":["1 Strange Dust","1 Small Glimmering Shard"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Spellblasting","rare":true,"effect":"Permanently enchant a 2H Weapon to add 65 Spell Power.","materials":["6 Purple Lotus","1 Blood of Heroes","24 Illusion Dust","3 Nexus Crystal"]},
+  {"slot":"Shields","name":"Enchant Shield - Excellent Stamina","effect":"Permanently enchant a Shield to add 12 to stamina.","materials":["2 Essence of Earth","6 Large Brilliant Shard","18 Illusion Dust"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Advanced Skinning","effect":"Permanently enchant gloves to grant +10 skinning skill.","materials":["2 Dream Dust","1 Cured Rugged Hide"],"featured":true},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Strength","effect":"Permanently enchant a Two-handed Melee Weapon to grant +15 Strength.","materials":["1 Vision Dust","1 Large Glowing Shard","2 Lesser Nether Essence"],"featured":true},
+  {"slot":"Bracers","name":"Enchant Bracer - Lesser Healing Power","materials":["2 Lesser Mystic Essence"],"effect":"Permanently enchant bracers to increase healing by up to 16 and damage by up to 6.","featured":true},
+  {"slot":"Bracers","name":"Enchant Bracer - Lesser Agility","materials":["1 Lesser Mystic Essence"],"effect":"Permanently enchant a bracer so it increases the wearer's Agility by 4."},
 ];
+const latest=enchants.slice(-5).reverse();
 
 // ForeverTome icon hues adjusted for contrast on the dark background.
-const bopMaterials=new Set(['Blood of Heroes','Stratholme Holy Water','Frayed Abomination Stitching']);
+const bopMaterials=new Set(['Skin of Shadow','Blood of Heroes','Stratholme Holy Water','Frayed Abomination Stitching']);
 let tipId=0;
 const materialColors = {
+  "Skin of Shadow":"#51e89b",
   "Aquamarine": "#75f2e3",
   "Azerothium Bar": "#98ce88",
   "Bauxite": "#ffad50",
@@ -517,211 +508,211 @@ const coins={"gold":"data:image/gif;base64,R0lGODlhDQANAMQfAF5RH9GyDOnLOdrMa4hzG
 const scan = {
   "market": "WoW Forever US PvP Alliance",
   "house": 110,
-  "scannedAt": "2026-12-22T23:15:58.000Z",
+  "scannedAt": "2026-12-23T01:16:06.000Z",
   "items": {
     "Aquamarine": {
       "id": 7909,
-      "copper": 1216
+      "copper": 1154
     },
     "Azerothium Bar": {
       "id": 249726,
-      "copper": 3220
+      "copper": 3199
     },
     "Bauxite": {
       "id": 249425,
-      "copper": 520
+      "copper": 999
     },
     "Blackmouth Oil": {
       "id": 6370,
-      "copper": 1524
+      "copper": 1475
     },
     "Blue Sapphire": {
       "id": 12361,
-      "copper": 135000
+      "copper": 177824
     },
     "Cerulean Dye": {
       "id": 249409,
-      "copper": 16930
+      "copper": 16939
     },
     "Cured Rugged Hide": {
       "id": 15407,
-      "copper": 63126
+      "copper": 62301
     },
     "Death Lotus": {
       "id": 248822,
-      "copper": 7293
+      "copper": 6496
     },
     "Dream Dust": {
       "id": 11176,
-      "copper": 2466
+      "copper": 2465
     },
     "Elemental Fire": {
       "id": 7068,
-      "copper": 2181
+      "copper": 2114
     },
     "Essence of Air": {
       "id": 7082,
-      "copper": 4097
+      "copper": 3813
     },
     "Essence of Earth": {
       "id": 7076,
-      "copper": 13441
+      "copper": 11553
     },
     "Essence of Fire": {
       "id": 7078,
-      "copper": 9760
+      "copper": 8446
     },
     "Essence of Undeath": {
       "id": 12808,
-      "copper": 8485
+      "copper": 7642
     },
     "Essence of Water": {
       "id": 7080,
-      "copper": 37677
+      "copper": 37792
     },
     "Fel Crystal": {
       "id": 248819,
-      "copper": 198580
+      "copper": 199815
     },
     "Fire Oil": {
       "id": 6371,
-      "copper": 195
+      "copper": 146
     },
     "Frilled Lichen": {
       "id": 249399,
-      "copper": 7850
+      "copper": 7998
     },
     "Greater Astral Essence": {
       "id": 11082,
-      "copper": 2899
+      "copper": 3325
     },
     "Greater Eternal Essence": {
       "id": 16203,
-      "copper": 31898
+      "copper": 32991
     },
     "Greater Mystic Essence": {
       "id": 11135,
-      "copper": 2236
+      "copper": 2201
     },
     "Greater Nether Essence": {
       "id": 11175,
-      "copper": 17483
+      "copper": 17679
     },
     "Green Whelp Scale": {
       "id": 7392,
-      "copper": 596
+      "copper": 588
     },
     "Illusion Dust": {
       "id": 16204,
-      "copper": 2490
+      "copper": 3239
     },
     "Iron Ore": {
       "id": 2772,
-      "copper": 410
+      "copper": 407
     },
     "Large Brilliant Shard": {
       "id": 14344,
-      "copper": 18323
+      "copper": 18474
     },
     "Large Glimmering Shard": {
       "id": 11084,
-      "copper": 6060
+      "copper": 6217
     },
     "Large Glowing Shard": {
       "id": 11139,
-      "copper": 3027
+      "copper": 3011
     },
     "Large Radiant Shard": {
       "id": 11178,
-      "copper": 9737
+      "copper": 9859
     },
     "Lesser Astral Essence": {
       "id": 10998,
-      "copper": 1141
+      "copper": 1058
     },
     "Lesser Eternal Essence": {
       "id": 16202,
-      "copper": 11252
+      "copper": 11139
     },
     "Lesser Magic Essence": {
       "id": 10938,
-      "copper": 233
+      "copper": 230
     },
     "Lesser Mystic Essence": {
       "id": 11134,
-      "copper": 823
+      "copper": 817
     },
     "Lesser Nether Essence": {
       "id": 11174,
-      "copper": 5943
+      "copper": 6011
     },
     "Living Essence": {
       "id": 12803,
-      "copper": 64370
+      "copper": 61920
     },
     "Magenta Dye": {
       "id": 249430,
-      "copper": 1763
+      "copper": 1766
     },
     "Mote of Magic": {
       "id": 247786,
-      "copper": 12
+      "copper": 9
     },
     "Nexus Crystal": {
       "id": 20725,
-      "copper": 466688
+      "copper": 463633
     },
     "Potion of Demon Slaying": {
       "id": 9224,
-      "copper": 7973
+      "copper": 7977
     },
     "Purple Lotus": {
       "id": 8831,
-      "copper": 457
+      "copper": 562
     },
     "Pyrite": {
       "id": 249391,
-      "copper": 2380
+      "copper": 2474
     },
     "Righteous Orb": {
       "id": 12811,
-      "copper": 24321
+      "copper": 25254
     },
     "Rosecap": {
       "id": 249424,
-      "copper": 757
+      "copper": 746
     },
     "Silver Ore": {
       "id": 2775,
-      "copper": 1115
+      "copper": 1123
     },
     "Small Brilliant Shard": {
       "id": 14343,
-      "copper": 8840
+      "copper": 8898
     },
     "Small Glimmering Shard": {
       "id": 10978,
-      "copper": 528
+      "copper": 484
     },
     "Small Glowing Shard": {
       "id": 11138,
-      "copper": 842
+      "copper": 888
     },
     "Small Radiant Shard": {
       "id": 11177,
-      "copper": 11448
+      "copper": 11374
     },
     "Soul Dust": {
       "id": 11083,
-      "copper": 573
+      "copper": 603
     },
     "Strange Dust": {
       "id": 10940,
-      "copper": 175
+      "copper": 180
     },
     "Stranglevine": {
       "id": 249274,
-      "copper": 323
+      "copper": 307
     },
     "Sulfuric Acid": {
       "id": 249410,
@@ -729,23 +720,23 @@ const scan = {
     },
     "Torbernite": {
       "id": 248820,
-      "copper": 18386
+      "copper": 18899
     },
     "Truesilver Bar": {
       "id": 6037,
-      "copper": 1868
+      "copper": 1828
     },
     "Vision Dust": {
       "id": 11137,
-      "copper": 752
+      "copper": 789
     },
     "Wildvine": {
       "id": 8153,
-      "copper": 149
+      "copper": 395
     },
     "Wintersbite": {
       "id": 3819,
-      "copper": 2378
+      "copper": 2400
     }
   }
 };
@@ -802,7 +793,8 @@ function drawMaterial(list,{name,qty,bop,price},showQty=true){
          entry.className='reagent';
          entry.setAttribute('role','listitem');
          entry.style.setProperty('--tint',materialColors[name] || '#d3c3e3');
-         if(iconPositions[name]) add(entry,'i').style.backgroundPosition=iconPositions[name];
+         if(name==='Skin of Shadow') add(entry,'i').className='skinIcon';
+         else if(iconPositions[name]) add(entry,'i').style.backgroundPosition=iconPositions[name];
          {
            if(bop) entry.className='reagent bop';
            entry.tabIndex=0;
@@ -942,12 +934,14 @@ openCart.onclick=()=>{setCollapsed(false);panel.focus({preventScroll:true});pane
 find('#clearCart').onclick=()=>{cart.clear();saveCart();panel.focus({preventScroll:true})};
 
 const filters=Object.entries(slots);
-filters.splice(1,0,['Rare','M12 2L15 8.5L22 9.5L17 14.5L18 22L12 18.5L6 22L7 14.5L2 9.5L9 8.5Z']);
+filters.splice(1,0,['Featured','M12 2L15 8.5L22 9.5L17 14.5L18 22L12 18.5L6 22L7 14.5L2 9.5L9 8.5Z']);
+filters.splice(2,0,['New','M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z M20 2V6M18 4H22']);
 for(const [slot,path] of filters){
  const button=add(find('nav'),'button');
  button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
  button.append(slot);
- if(slot==='Rare') button.className='rare';
+ if(slot==='New') button.className='fresh';
+ if(slot==='Featured') button.className='featured';
  button.onclick=()=>{if(selected!==slot){selected=slot;render()}};
 }
 function render(animate=true){
@@ -956,14 +950,16 @@ function render(animate=true){
  const terms=search.value.toLowerCase().trim().split(/\s+/);
  results.replaceChildren();
  let count=0;
- for(const slot of Object.keys(slots).slice(1)){
-   if(selected!=='All slots' && selected!=='Rare' && selected!==slot) continue;
-   const matches=enchants.filter(e=>{
-     if(selected==='Rare' && !e.rare) return false;
+ const isNew=selected==='New';
+ for(const slot of (isNew?['Recently acquired']:Object.keys(slots).slice(1))){
+   if(!isNew && selected!=='All slots' && selected!=='Featured' && selected!==slot) continue;
+   const matches=(isNew?latest:enchants).filter(e=>{
+     if(selected==='Featured' && !e.featured) return false;
      const text=[e.name,e.effect,e.stat,e.materials].flat().join(' ').toLowerCase();
-     return e.slot===slot && terms.every(term=>text.includes(term));
+     return (isNew||e.slot===slot) && terms.every(term=>text.includes(term));
    });
    if(!matches.length) continue;
+   if(!isNew) matches.sort((a,b)=>a.name.localeCompare(b.name));
    count+=matches.length;
    const chapter=add(results,'div');
    chapter.className='chapter';
@@ -975,7 +971,8 @@ function render(animate=true){
      row.className='row';
      const info=add(row,'div');
      add(info,'strong',e.name);
-     if(e.rare) add(info,'span','★ Rare').className='rareMark';
+     if(latest.includes(e)) add(info,'span','✦ New').className='featuredMark freshMark';
+     if(e.featured) add(info,'span','★ Featured').className='featuredMark';
      add(info,'p',e.effect);
      for(const [key,value] of Object.entries({Commission:e.commission,Notes:e.notes})){
        const detail=Array.isArray(value)?value.join(', '):value;
