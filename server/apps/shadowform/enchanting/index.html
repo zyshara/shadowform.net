@@ -79,7 +79,8 @@ nav .featured{background:#211a12;border-color:#644923}
 nav .featured,nav .featured svg,.featuredMark{color:#f3cb7e}
 nav .featured svg{fill:#eeb95333}
 nav .featured:hover,nav .featured[aria-pressed=true]{background:#443015;border-color:#e2b665}
-.featuredMark{display:inline-block;margin-left:9px;padding:1px 7px;font:600 12px/1.5 'Segoe UI',sans-serif;border:1px solid #644923;background:#261d11;border-radius:5px;vertical-align:middle}
+.badges{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.featuredMark{display:inline-block;white-space:nowrap;padding:1px 7px;font:600 12px/1.5 'Segoe UI',sans-serif;border:1px solid #644923;background:#261d11;border-radius:5px;vertical-align:middle}
 
 .search:focus-within{box-shadow:0 0 16px #9963cc24}
 .row:focus-within{background-color:#b886ff08}
@@ -200,6 +201,8 @@ button:disabled{opacity:.55;cursor:default}
 .quantity{display:flex;align-items:center;gap:5px}
 .quantity span{min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
 .quantity button{width:38px;height:38px;padding:0;font-size:20px}
+.quantity [hidden]{display:none}
+.quantity button.addItem{width:118px;font-size:14px;white-space:nowrap}
 .quantity button:disabled{opacity:.36}
 nav .fresh,.freshMark{background:#112426;border-color:#356761}
 nav .fresh,nav .fresh svg,.freshMark{color:#8ce4cd}
@@ -884,9 +887,14 @@ function refreshCart(){
  }else preview.textContent='Your cart is empty.';
  for(const group of results.querySelectorAll('.quantity')){
    const n=cart.get(group.recipe)||0;
-   group.children[0].disabled=n===0;
-   group.children[1].textContent=String(n);
-   group.children[2].disabled=n>=999;
+   const [minus,count,plus]=group.children;
+   const moveFocus=!n && document.activeElement===minus;
+   minus.hidden=count.hidden=n===0;
+   count.textContent=String(n);
+   plus.className=n?'buy':'buy addItem';
+   plus.textContent=n?'+':'Add to cart';
+   plus.disabled=n>=999;
+   if(moveFocus) plus.focus({preventScroll:true});
  }
  const list=find('#lines'),summary=find('#summary');
  list.replaceChildren();
@@ -970,9 +978,13 @@ function render(animate=true){
      const row=add(results,'article');
      row.className='row';
      const info=add(row,'div');
+     if(e.featured || latest.includes(e)){
+       const badges=add(info,'div');
+       badges.className='badges';
+       if(latest.includes(e)) add(badges,'span','✦ New').className='featuredMark freshMark';
+       if(e.featured) add(badges,'span','★ Featured').className='featuredMark';
+     }
      add(info,'strong',e.name);
-     if(latest.includes(e)) add(info,'span','✦ New').className='featuredMark freshMark';
-     if(e.featured) add(info,'span','★ Featured').className='featuredMark';
      add(info,'p',e.effect);
      for(const [key,value] of Object.entries({Commission:e.commission,Notes:e.notes})){
        const detail=Array.isArray(value)?value.join(', '):value;
