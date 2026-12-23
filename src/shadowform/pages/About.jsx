@@ -189,7 +189,7 @@ const About = ({ latestEntry }) => {
             description={(
               <>
                 <p>
-                  hi im <i style={{ color: "var(--text-heading)" }}>Jennifer</i>, a 31 year old software developer living in los angeles
+                  hi im <i style={{ color: "var(--text-heading)" }}>Jennifer</i>, a 32 year old software developer living in los angeles
                   currently working at <i style={{ color: "var(--text-heading)" }}>Blizzard Entertainment</i> on the front end web team.
                 </p>
                 <p>
