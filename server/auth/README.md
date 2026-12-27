@@ -7,9 +7,7 @@ or future app's own register/login UI could call them.
 
 **Currently not wired up** — `server/routes/api.js` does not call
 `registerAuthRoutes`. Not deleted, kept as-is, pending a full
-re-evaluation of the auth design. `src/shadowform/pages/ResetPassword.jsx`
-still calls `/api/auth/reset-password`, which will 404 until this is
-re-registered.
+re-evaluation of the auth design. There is no active password-reset page.
 
 ## Contents
 

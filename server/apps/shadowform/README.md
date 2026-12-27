@@ -6,7 +6,7 @@ adapter. Development HMR uses port 24681. `registerSsr.js` retains the
 request-scoped RouterContextProvider.
 
 `src/shadowform/app/routes.js` defines the entry screen, layout pages, legacy
-redirects, preserved-site viewer, password-reset landing page, and real 404s.
+redirects, preserved-site viewer, and real 404s.
 Navigation labels/redirect paths remain in `src/shadowform/data/routes.js`.
 
 - `engineering.js` exposes Strapi-backed server reads for the engineering page,

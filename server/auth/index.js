@@ -1,17 +1,6 @@
 // server/auth/index.js
 //
-// Generic, app-agnostic auth proxy over Strapi's users-permissions plugin.
-// Every shadowform.net subdomain shares the same Strapi user pool, so these
-// routes aren't jenis32-specific — any current or future app's own
-// register/login UI can call them. App-specific follow-up (e.g. creating a
-// jenis32-account row) happens separately, client-side, after a successful
-// register/login here. See server/jenis32/account.js for jenis32's own
-// piece of that.
-//
-// The browser never talks to Strapi directly: this is the same
-// Express-side proxy shape used by server/domeofdoom/contact.js and the
-// (unshipped) feat-wedding branch's server/api/wedding.js, just generalized
-// for the shared user pool instead of one app's own content types.
+// Shared Strapi authentication proxy. Registration is disabled in server/routes/api.js.
 
 import express from "express";
 import { requireAuth } from "#middleware/index.js";
@@ -49,14 +38,8 @@ async function strapiErrorMessage(res) {
 export function registerAuthRoutes(app) {
   // POST /api/auth/register — { email, password }
   //
-  // Deliberately does NOT call Strapi's own /api/auth/local/register.
-  // That endpoint is public and its "allow_register" setting is an
-  // instance-wide toggle with no way to scope it to "requests that came
-  // through jenis32" — turning it on would let anyone who finds the
-  // Strapi URL register directly, bypassing this app (and its rate
-  // limiting) entirely. So "allow_register" stays off permanently, and
-  // this creates users directly via the privileged API token instead —
-  // same technique the (unshipped) feat-wedding branch used.
+  // Public Strapi registration is instance-wide. This route instead uses the
+  // server API token so registration can be rate-limited here.
   app.post("/api/auth/register", jsonBody, async (req, res) => {
     if (!checkRegisterLimit(clientIp(req)).allowed) {
       return res.status(429).json({ error: "Too many attempts. Please try again later." });

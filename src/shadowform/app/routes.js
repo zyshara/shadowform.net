@@ -14,6 +14,5 @@ const redirects = navRoutes.flatMap(({ redirects = [] }) => redirects.map(path =
 export default [
   index("routes/enter.jsx"),
   route("engineering/archive/:slug/raw", "routes/raw.jsx"),
-  route("reset-password", "routes/reset-password.jsx"),
   layout("routes/layout.jsx", [...children, ...redirects, route("*", "routes/not-found.jsx")]),
 ];
