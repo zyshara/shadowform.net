@@ -1,5 +1,9 @@
 # Change notes
 
+## 2026-12-27 — Local Discord login
+
+Added a loopback-only sign-in pilot with state, PKCE, server sessions, logout and a private local Strapi worker. Simulated provider tests pass. Live consent still needs development credentials. See [setup](shared-accounts.md#discord-development-pilot).
+
 ## 2026-12-27 — Storage decision
 
 Use the existing Strapi database for the pilot. The CMS feature branch now tests an internal identity and membership service. Express remains responsible for provider verification and sessions. Neither service is exposed to real users yet.

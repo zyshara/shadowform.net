@@ -48,12 +48,23 @@ Missing session returns 401. Hide inaccessible guilds with 404. Deny unauthorize
 
 ## Verification and release
 
+### Discord development pilot
+
+Use sibling checkouts named `shadowform-accounts` and `shadowform-strapi-accounts` on their respective `feature/shared-accounts` branches. Install each lockfile with `npm ci`. This pilot runs independently of the deployed app.
+
+1. Register a Discord development application. Save the exact redirect `http://127.0.0.1:3100/api/account/callback/discord`. Use a confidential client. The pilot requests only `identify`.
+2. Set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in the web feature checkout's ignored .env file. No production .env or bot token is needed.
+3. Run `npm run dev:accounts` in the web checkout and visit `http://127.0.0.1:3100`. Restart after configuration changes. Check that signing out invalidates the previous session and a second login returns the same internal ID at /api/account/me.
+4. Run `npm test -- server/auth` for simulated OAuth and permission tests. Keep the actual Discord callback test separate.
+
+Express spawns the sibling Strapi worker over process IPC, with no CMS HTTP listener. Account records persist in that checkout's ignored development SQLite file. Sessions are local to the web process for eight hours. The cookie uses loopback HTTP. Do not expose this server through a tunnel or deploy it. Production requires HTTPS, Secure cookies, shared session and state storage, and an authenticated transport between the separate Heroku apps.
+
 Run `npm ci` and `npm test -- server/auth/prototype` under the repository Node version. Test identities are synthetic and all records disappear when each test finishes. No environment file is needed.
 
 Before any production rollout, test callback replay, wrong-host redirects, account blocking, session expiry, concurrent linking and guild isolation. Provision separate development and production OAuth applications. Trial additive migrations on a disposable PostgreSQL database with a verified backup and restore procedure. Deploy behind a disabled feature switch, test both providers with the owner, then invite a second guild. Roll back by disabling the routes and revoking affected sessions while preserving account records.
 
 ## Handoff
 
-The in-memory Express fixture is a behavior reference only. Use the Strapi service for persistence. Next milestone: authenticated server-to-server integration, session handling and a mock-provider HTTP test suite before live sign-in. No credentials, production migrations, email, DNS, costs or Heroku changes are part of this prototype.
+The in-memory Express fixture remains a behavior reference. Local Discord integration now uses Strapi. Next milestone is verifying a real Discord login before adding Battle.net linking. No production migrations, email, DNS, costs or Heroku changes are part of this prototype.
 
 References: [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2), [OAuth security guidance](https://datatracker.ietf.org/doc/html/rfc9700), [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
