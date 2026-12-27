@@ -2,6 +2,8 @@
 
 ## Running system
 
+The [shared account design](shared-accounts.md) is a local prototype. It adds no live routes or CMS schema changes.
+
 One Express process serves several React Router SSR applications. Hostnames, source paths, output directories and development ports live in `config/apps.json`. The server starts in `server.js`. Middleware and route registration live in `server/app.js`.
 
 | Change | Start here | Check |
