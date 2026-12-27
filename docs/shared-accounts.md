@@ -8,7 +8,7 @@ A player can register before joining a guild. One account can use Discord and Ba
 
 ## Architecture
 
-The first client is the proposed raid tenant. The Express account module owns identities and sessions. The planner owns guilds and memberships. Strapi continues to own CMS content. Leave its local registration proxy disabled. No CMS API token, content editor role, or Strapi JWT grants planner access.
+The first client is the proposed raid tenant. Express owns OAuth callbacks and sessions. The sibling Strapi feature branch owns account, identity, guild and membership persistence through an internal service. Leave the legacy local registration proxy disabled. No CMS API token, content editor role, or Strapi JWT grants planner access.
 
 The executable model in `server/auth/prototype/accounts.js` starts with **already verified** identity data. It models account and guild invariants using temporary SQLite tables. The fixture accepts internal IDs for testing. Never expose it directly over HTTP. There is no login bypass or seed account in the running site.
 
@@ -43,7 +43,7 @@ Missing session returns 401. Hide inaccessible guilds with 404. Deny unauthorize
 | Tested locally | One immutable ID, at most one identity per provider per account | Linking a second provider preserves all memberships. A second account at the same provider needs a future replacement flow. |
 | Tested locally | Single planner owner from trusted configuration | Register normally, verify the intended account privately, then configure its UUID. Missing configuration grants no owner. Recovery requires an operator. |
 | Tested locally | Only the owner promotes officers. Officers can admit ordinary members in their own guild | No global admin flag on a shared user. Preserve at least one active officer per guild. |
-| Proposed | Express-managed PostgreSQL storage, isolated from Strapi's schema synchronization | Test production transactions and concurrent links against PostgreSQL before release. Decide database provisioning and migration ownership before creating resources. |
+| Local pilot | Strapi-managed collections on the existing CMS database | Reuse the CMS connection pool and backups. Test transactions and concurrent links against isolated PostgreSQL before release. |
 | Proposed | No historical account merge on launch | If Strapi users need access, add a separately verified association. Never import password hashes or assume matching emails establish ownership. |
 
 ## Verification and release
@@ -54,6 +54,6 @@ Before any production rollout, test callback replay, wrong-host redirects, accou
 
 ## Handoff
 
-Next milestone: storage adapter, session handling and a mock-provider HTTP test suite before live sign-in. No credentials, database migrations, email, DNS, costs or Heroku changes are part of this prototype.
+The in-memory Express fixture is a behavior reference only. Use the Strapi service for persistence. Next milestone: authenticated server-to-server integration, session handling and a mock-provider HTTP test suite before live sign-in. No credentials, production migrations, email, DNS, costs or Heroku changes are part of this prototype.
 
 References: [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2), [OAuth security guidance](https://datatracker.ietf.org/doc/html/rfc9700), [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).

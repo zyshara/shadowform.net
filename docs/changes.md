@@ -1,5 +1,9 @@
 # Change notes
 
+## 2026-12-27 — Storage decision
+
+Use the existing Strapi database for the pilot. The CMS feature branch now tests an internal identity and membership service. Express remains responsible for provider verification and sessions. Neither service is exposed to real users yet.
+
 Use Git history for exact diffs. Record why behavior changed here. Keep proposals separate from shipped behavior.
 
 ## 2026-12-27 — Local shared account prototype
