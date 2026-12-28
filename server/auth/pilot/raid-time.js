@@ -19,6 +19,13 @@ export function displayTime(date, timeZone) {
 }
 if (typeof document !== "undefined") {
   for (const node of document.querySelectorAll("time[data-local]")) node.textContent = displayTime(node.dateTime);
+  for (const node of document.querySelectorAll(".raidWhen time")) {
+    const timeZone=node.hasAttribute("data-local") ? undefined : serverZone;
+    const date=new Date(node.dateTime);
+    const day=document.createElement("span");
+    day.textContent=date.toLocaleDateString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric"});
+    node.replaceChildren(day,date.toLocaleTimeString("en-US",{timeZone,hour:"numeric",minute:"2-digit",timeZoneName:"short"}));
+  }
   const form = document.querySelector("#schedule");
   if (form) {
     const fields = form.elements;

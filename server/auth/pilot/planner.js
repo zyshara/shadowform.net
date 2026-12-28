@@ -292,11 +292,11 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
     <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
-      ${!event.past && event.template && event.revision ? '<a class="button" href="#lineup">Manage groups ↓</a>' : ""}</div>` : ""}
+      ${!event.past && event.template && event.revision ? '<a class="button adminLink" href="#lineup">Manage groups ↓</a>' : ""}</div>` : ""}
     ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
-    <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button")}` : `<a href="${home}">← Guild overview</a>`}
+    <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button adminLink")}` : `<a href="${home}">← Guild overview</a>`}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${listing ? guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
@@ -309,7 +309,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
       : `<div class="dashboard"><div>${dashboard(account,myGuilds)}</div><aside>${characters}</aside></div>`}
-    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}${controls.menu || ""}</footer></main></html>`;
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;
 }
 
 function lineup(e) {

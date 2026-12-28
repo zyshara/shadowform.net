@@ -1,15 +1,30 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#e0bc81;--line:#352b40;--dim:#b7abc8}
-body{margin:0;background:radial-gradient(ellipse at top,#20162e,transparent 670px),#0c0a10;color:#f2e9fd;font:15px/1.55 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+:root{
+  color-scheme:dark;
+  --font-display:Georgia,"Times New Roman",serif;
+  --font-body:"Segoe UI",system-ui,sans-serif;
+  --text-title:clamp(34px,5vw,48px);
+  --text-heading:clamp(23px,3vw,26px);
+  --text-subheading:20px;
+  --text-value:16px;
+  --text-body:15px;
+  --text-caption:13px;
+  --text-label:11px;
+  --display-weight:400;
+  --heading:#f2eaf8;--subheading:#e3d8ef;--body:#ddd5e6;
+  --gold:#e9bd79;--line:#382d45;--dim:#ada2bb;--label:#b9a5cc;
+  --row-gap:16px;--panel-gap:24px;
+}
+body{margin:0;background:radial-gradient(ellipse at top,#20162e,transparent 670px),#0c0a10;color:var(--heading);font:var(--text-body)/1.55 var(--font-body);min-height:100vh}
 .wrap{width:min(1120px,92%);margin:auto}
 header{background:#0f0c14ed;border-bottom:1px solid var(--line)}
 header .wrap,.brand,nav,.line,.tools{display:flex;align-items:center;gap:12px}
 header .wrap,.line{justify-content:space-between}
-.brand{font:21px Georgia;color:#f9eddb;padding:16px 0}
+.brand{font:var(--display-weight) 21px/1.2 var(--font-display);color:#f9eddb;padding:16px 0}
 .brand svg,small{color:var(--gold);flex:none}
 a{color:#cfb2fb;text-decoration:none}
 a:hover{color:#ffe2b1}
-nav{gap:24px}
+nav{gap:var(--panel-gap)}
 nav a{padding:27px 0 25px;color:var(--dim);border-bottom:2px solid transparent}
 nav a[aria-current]{color:var(--gold);border-color:currentColor}
 .banner,section{border:1px solid #40334e;border-radius:15px;overflow:hidden}
@@ -18,25 +33,25 @@ nav a[aria-current]{color:var(--gold);border-color:currentColor}
 .banner:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#16101ff5,#1a1025c9 33%,transparent 78%)}
 .copy{padding:36px 40px}
 .copy h1{text-wrap:balance}
-small,.caption,footer{font-size:11px;font-weight:600;letter-spacing:.13em;text-transform:uppercase}
-h1,h2{font:normal 52px/1.1 Georgia,serif;margin:10px 0;letter-spacing:-.025em}
-h2{font-size:26px;margin:0}
+small,.caption,footer{font-size:var(--text-label);font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+h1,h2{color:var(--heading);font:var(--display-weight) var(--text-title)/1.12 var(--font-display);margin:10px 0;letter-spacing:-.025em}
+h2{font-size:var(--text-heading);line-height:1.2;margin:0}
 p,.line>span,footer{color:var(--dim)}
-p{margin:8px 0 18px}
-.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:start}
+p{margin:8px 0 var(--row-gap);color:var(--body)}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:var(--panel-gap);align-items:start}
 section{background:linear-gradient(125deg,#1b1522,#120f18);padding:28px}
 .account{max-width:520px;margin:auto}
 .account button{width:100%;margin-top:12px}
-article,.stat{border-top:1px solid var(--line);margin-top:18px;padding:18px 0 0}
+article,.stat{border-top:1px solid var(--line);margin-top:var(--row-gap);padding:var(--row-gap) 0 0}
 article{margin-bottom:24px}
 .characterCard{display:flex;gap:16px;align-items:center}
 .characterCard>img{flex:none;border-radius:10px;box-shadow:0 0 0 2px #191321,0 0 0 3px #776184,0 5px 14px #08050e99;margin-left:3px}
 .characterCard>div{min-width:0;display:grid;gap:4px}
 .characterCard .membership{letter-spacing:.09em;font-size:10px}
-.characterCard p{margin:0;font-size:13px;line-height:1.5;text-wrap:balance}
+.characterCard p{margin:0;font-size:var(--text-caption);line-height:1.5;text-wrap:balance}
 @media(max-width:440px){.characterCard{gap:12px}.characterCard>img{width:44px;height:44px}.characterCard strong{font-size:20px}}
 article p{margin:4px 0}
-article strong{font:23px Georgia}
+article strong{font:var(--display-weight) var(--text-subheading)/1.25 var(--font-display)}
 .stat{color:#e6dcef}
 .bar{display:grid;grid-template-columns:108px 1fr 24px;align-items:center;gap:12px;color:var(--ink);margin-top:14px;font-size:14px}
 .classLabel{display:flex;align-items:center;gap:8px}
@@ -69,8 +84,7 @@ nav a{padding:5px 0 13px}
 .brand svg{width:34px}
 .copy{padding:26px 20px}
 .banner{margin:20px 0}
-h1{font-size:36px}
-h2{font-size:22px}
+
 section{padding:18px}
 .line{flex-wrap:wrap}
 .row{grid-template-columns:1fr auto;gap:6px;font-size:14px}
@@ -93,7 +107,7 @@ section{padding:18px}
 .grid>*{min-width:0}
 @media(max-width:520px){.raids fieldset{grid-template-columns:1fr;gap:0}}
 
-.dashboard{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:24px}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:var(--panel-gap)}
 .dashboard section+section{margin-top:22px}
 .dashboard h2,.raids h2{margin-bottom:10px}
 .dashboard .line,.raids .line{flex-wrap:wrap}
@@ -105,7 +119,7 @@ section{padding:18px}
 .event .line{margin:6px 0}
 .event p{margin-bottom:0}
 .event .clocks{margin-bottom:10px}
-.raids h3{font-size:15px;color:#ded2eb;font-weight:500;margin-bottom:0}
+h3,.raids h3{font:var(--display-weight) var(--text-subheading)/1.25 var(--font-display);color:var(--subheading);margin:20px 0 8px}
 .raids form+form{margin-top:14px}
 .raids .templates{display:block}
 .raids .templates label{display:flex;gap:14px;align-items:center;cursor:pointer;padding:10px;background:#17121e;border:1px solid var(--line);border-radius:8px}
@@ -118,11 +132,11 @@ section{padding:18px}
 .raids label{margin:16px 0}
 .raids input,.raids select{color:#f2ecff}
 article,.copy{overflow-wrap:anywhere}
-@media(max-width:850px){.dashboard{grid-template-columns:minmax(0,1fr)}nav{font-size:13px}}
+@media(max-width:850px){.dashboard{grid-template-columns:minmax(0,1fr)}nav{font-size:var(--text-caption)}}
 @media(max-width:560px){.clocks{grid-template-columns:1fr;gap:5px}.clocks>div{padding:8px}.raids .line{align-items:stretch}nav{flex-wrap:wrap}}
 
 .guildCard{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;border-top:1px solid var(--line);margin-top:16px}
-.guildCard strong{font:24px Georgia;color:#f2e9fd}
+.guildCard strong{font:var(--display-weight) var(--text-subheading)/1.25 var(--font-display);color:var(--heading)}
 .guildIdentity{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
 .guildRealm{display:block;color:var(--dim);white-space:nowrap}
 .guildCard>span:last-child{flex:none}
@@ -164,19 +178,19 @@ article,.copy{overflow-wrap:anywhere}
 .roleHead{padding:10px 0}
 .roleHead small:not(:first-child){text-align:center}
 .roleHelp{position:relative;white-space:nowrap}
-.roleHelp button{padding:0;margin-left:5px;width:17px;height:17px;border-radius:50%;background:#2c2238;color:#dac4f5;border-color:#79608e;font:600 11px system-ui;cursor:help;vertical-align:middle}
-.roleHelp [role=tooltip]{display:none;position:absolute;z-index:5;right:0;bottom:calc(100% + 7px);width:min(235px,65vw);padding:10px 12px;background:#261d31;color:#f4ecff;border:1px solid #705785;border-radius:8px;box-shadow:0 5px 18px #08050ecc;white-space:normal;text-align:left;text-transform:none;letter-spacing:normal;font:13px/1.45 system-ui}
+.roleHelp button{padding:0;margin-left:5px;width:17px;height:17px;border-radius:50%;background:#2c2238;color:#dac4f5;border-color:#79608e;font:600 11px var(--font-body);cursor:help;vertical-align:middle}
+.roleHelp [role=tooltip]{display:none;position:absolute;z-index:5;right:0;bottom:calc(100% + 7px);width:min(235px,65vw);padding:10px 12px;background:#261d31;color:#f4ecff;border:1px solid #705785;border-radius:8px;box-shadow:0 5px 18px #08050ecc;white-space:normal;text-align:left;text-transform:none;letter-spacing:normal;font:13px/1.45 var(--font-body)}
 .roleHelp button:is(:hover,:focus)+[role=tooltip]{display:block}
 @media(max-width:700px){.roleCell:nth-child(2) .roleHelp [role=tooltip]{left:0;right:auto}}
 .roleIdentity,.roleCell{display:flex;align-items:center;gap:12px}
 .roleIdentity{overflow-wrap:anywhere}
 .roleIdentity img{flex:none;border-radius:6px;box-shadow:0 0 0 1px #655278}
-.roleIdentity div div{font-size:13px;color:var(--dim)}
+.roleIdentity div div{font-size:var(--text-caption);color:var(--dim)}
 .guildRank{font-weight:600}
 .guildRank>span{font-size:11px;margin-right:2px}
 .guildRank.officer{color:#c8a6fa}
 .guildRank.master{color:var(--gold)}
-.roleCell{justify-content:center;color:var(--dim);font-size:13px}
+.roleCell{justify-content:center;color:var(--dim);font-size:var(--text-caption)}
 .roleCell>span:first-child{display:none}
 .autoRole{color:#cfb8e9}
 .roleToggle button{width:30px;height:30px;padding:0;border-radius:8px;background:#100e17;border:1px solid #665274;font-weight:bold}
@@ -184,7 +198,7 @@ article,.copy{overflow-wrap:anywhere}
 .roleToggle button[aria-pressed=true]{background:#634483;border-color:#bb92df}
 .roleToggle button:hover{border-color:#f4ce96}
 .roleStatus{color:#bcdacb;font-size:14px}
-.siteBadge{display:inline-block;background:#382b20;color:#f3ce91;font:600 11px/1.6 system-ui;letter-spacing:.04em;padding:1px 7px;border-radius:6px;margin-left:5px;vertical-align:middle;white-space:nowrap}
+.siteBadge{display:inline-block;background:#382b20;color:#f3ce91;font:600 11px/1.6 var(--font-body);letter-spacing:.04em;padding:1px 7px;border-radius:6px;margin-left:5px;vertical-align:middle;white-space:nowrap}
 @media(max-width:700px){
 .roleGrid{grid-template-columns:1fr 1fr}
 .roleHead{display:none}
@@ -195,7 +209,7 @@ article,.copy{overflow-wrap:anywhere}
 @media(max-width:850px){.history li{grid-template-columns:1fr auto}.historyTime{grid-area:2/1/3/-1}.guildStats{grid-template-columns:1fr}}
 .artGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:28px}
 .guildImage{min-width:0;border-top:1px solid var(--line);padding-top:20px}
-.guildImage label{font:24px Georgia}
+.guildImage label{font:var(--display-weight) var(--text-subheading)/1.25 var(--font-display)}
 .sample{position:relative;display:grid;place-items:center;background:#21172e;color:var(--gold);border:1px solid #544161;border-radius:12px;overflow:hidden;aspect-ratio:4}
 .guildImage[data-kind=icon] .sample{aspect-ratio:1;width:min(100%,168px)}
 .sample img,.sample svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -220,18 +234,18 @@ article,.copy{overflow-wrap:anywhere}
 .raidHost a:hover{color:var(--gold)}
 .raidHost img{border:1px solid #775987;border-radius:10px}
 .raidHost svg{color:var(--gold)}
-.raidFacts b{display:block;overflow-wrap:anywhere;font-size:16px}
+.raidFacts b{display:block;overflow-wrap:anywhere;font-size:var(--text-value)}
 .raidWhen{grid-template-columns:1fr 2fr}
 .raidWhen .clocks{margin:0;gap:20px}
 .raidWhen .clocks>div{background:none;padding:0 14px}
-.raidWhen strong{font:20px Georgia}
+.raidWhen strong{font:var(--display-weight) var(--text-subheading)/1.25 var(--font-display)}
 .signupLayout{align-items:start}
 .signupLayout h2{margin:0}
 .signupLayout fieldset{border-radius:8px}
 .signupLayout fieldset label{margin:0}
 .signupLayout #signup button{width:100%}
 .signupLayout .signupRow{background:#110e18;padding:14px;border:1px solid var(--line);border-radius:10px;margin:10px 0 0}
-.signupRow .classLabel{font:600 16px system-ui}
+.signupRow .classLabel{font:600 16px var(--font-body)}
 .signupRow p{font-size:14px}
 .signupEmpty{text-align:center;padding:30px 0;border:1px dashed #54445e;border-radius:10px}
 .roleMeters{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0 12px;font-size:14px}
@@ -240,7 +254,7 @@ article,.copy{overflow-wrap:anywhere}
 .roleMeters>div:nth-child(2) .track{--ink:#8fd4b4}
 .roleMeters>div:last-child .track{--ink:#deb47e}
 @media(max-width:850px){.raidFacts{grid-template-columns:1fr 1fr}.raidWhen{grid-template-columns:1fr;gap:10px}.signupLayout{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.raidFacts{grid-template-columns:1fr}.raidWhen .clocks{gap:12px}.roleMeters{gap:9px;font-size:13px}}
+@media(max-width:520px){.raidFacts{grid-template-columns:1fr}.raidWhen .clocks{gap:12px}.roleMeters{gap:9px;font-size:var(--text-caption)}}
 .rosterHeading{padding:6px 2px 0}
 #hint{margin:6px 0 0;font-size:14px}
 .rosterActions{padding:16px 22px;border:1px solid #493959;border-radius:12px;background:#1b1522}
@@ -252,11 +266,11 @@ article,.copy{overflow-wrap:anywhere}
 .player{display:flex;align-items:center;gap:6px;padding-right:10px}
 .pick,.empty{height:auto;min-height:63px;background:none;border:none;display:flex;align-items:center;gap:11px;text-align:left;flex:1;padding:10px 12px;color:var(--class);font-size:15px;font-weight:600;overflow-wrap:anywhere;cursor:grab}
 .pick img{border-radius:6px;box-shadow:0 0 0 1px #705683;pointer-events:none}
-.pick em{display:block;font:normal 12px/1.45 system-ui;color:var(--dim);margin-top:2px}
+.pick em{display:block;font:normal 12px/1.45 var(--font-body);color:var(--dim);margin-top:2px}
 .empty{width:100%;color:var(--dim);font-weight:400;justify-content:center;cursor:pointer}
 .pick:hover,.empty:hover{background:#30243f}
 .pick[aria-pressed=true],.seat.target{outline:2px solid #cfb2fb;background:#322542}
-.player select{font-size:13px;padding:7px;background:#211a2b;color:#d8cce8}
+.player select{font-size:var(--text-caption);padding:7px;background:#211a2b;color:#d8cce8}
 .player select[data-mark=Present]{color:#9ddfbb}
 .player select[data-mark=Absent]{color:#f49d9d}
 .player select[data-mark=Late]{color:var(--gold)}
@@ -291,19 +305,37 @@ article,.copy{overflow-wrap:anywhere}
 .raidActions{margin-top:18px;align-items:stretch}
 .raidActions .button{display:inline-flex;align-items:center;justify-content:center;line-height:1.5}
 .reminders{display:flex;align-items:flex-start;gap:12px;border:1px solid #82653e;border-radius:12px;background:#2b211e;color:#f2dcbc;padding:14px 20px;margin:22px 0;line-height:1.5;overflow-wrap:anywhere}
-.reminders+ .banner{margin-top:0}
+.reminders+.banner{margin-top:0}
 .reminders svg{flex:none;color:#ffcb77;margin-top:1px}
 .reminders a{color:#ffcf82;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .reminders a:hover{color:#fff2d7}
 .reminders>div>div+div{margin-top:6px}
 #confirm-spot{scroll-margin-top:110px}
 footer{flex-wrap:wrap}
-.viewMenu,.previewBar{font:500 14px/1.5 system-ui;letter-spacing:normal;text-transform:none;white-space:normal}
+.viewMenu,.previewBar{font:500 14px/1.5 var(--font-body);letter-spacing:normal;text-transform:none;white-space:normal}
 .viewMenu summary{cursor:pointer;color:#e0c2ff;padding:5px 10px;border:1px solid var(--line);border-radius:7px}
-.viewMenu[open]{flex-basis:100%;max-width:620px}
-.viewMenu[open] summary{width:fit-content;margin:auto}
+footer:has(+.viewMenu){padding-bottom:12px}
+.viewMenu{max-width:620px;margin:0 auto 32px}
+.viewMenu summary{width:fit-content;margin:auto}
+
 .viewMenu form,.previewBar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px 18px;background:#21182c;border:1px solid #584368;border-radius:12px;color:#e8dcef;margin-top:14px}
 .viewMenu label{flex:1 1 180px;min-width:0}
 .viewMenu select{display:block;width:100%;margin-top:5px}
 .previewBar{align-items:center;justify-content:space-between;color:#f4d194;border-color:#896843}
 .previewBar+.banner{margin-top:16px}
+/* Metadata, descriptive copy and masthead actions */
+small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
+.copy>small,.raidDetails>.line>small,.clocks>div:first-child small{color:var(--gold)}
+.raidWhen strong,.guildImage label{color:var(--subheading)}
+.raidFacts small{display:block;line-height:1.3;margin-bottom:6px}
+.raidFacts b,.line.stat strong{font:600 var(--text-value)/1.4 var(--font-body)}
+.clocks>div{gap:6px;line-height:1.4;font-variant-numeric:tabular-nums}
+.clocks time{font-weight:500;color:var(--heading)}
+.raidNote,.raids details p{line-height:1.6;color:var(--body)}
+.characterCard p,.signupRow p{color:var(--dim)}
+.guildActions .button{display:inline-flex;align-items:center;justify-content:center;font:600 14px/1.5 var(--font-body)}
+.guildActions .adminLink{color:#ffe5b3;background:linear-gradient(#54402d,#36291f);border-color:#a27b45}
+.guildActions .adminLink:hover{background:#614829;color:#fff2d4}
+
+.raidWhen time{color:var(--body);font-weight:400}
+.raidWhen time span{display:block;font-weight:600;color:var(--heading);margin-bottom:2px}

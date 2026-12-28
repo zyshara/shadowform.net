@@ -90,3 +90,4 @@ Guild pages now count raiders and keep scheduling in the header. Leadership rows
 Raid headers use the guild action layout. Signed-in players see links to their upcoming unconfirmed primary and flex placements above the banner.
 Guild members can read attendance for non-cancelled guild, public and PUG raids in the last 30 days. Member history omits private fields and all management controls.
 Planner owner can preview a guild character and role from the footer. Preview is read-only, scoped to one guild and uses no other account session.
+Adopt Refined Shadowform typography, split raid dates and times, distinguish gold management actions from purple member actions, and place View As below the footer.
