@@ -161,7 +161,8 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect((await call("/guilds/kden", session)).body).toContain("Raids");
   const page = await call("/guilds/kden/roster", session);
   expect(page.referrerPolicy).toBe("same-origin");
-  expect(page.body.split("</style>")[1]).not.toMatch(/Raid role|Rank|Save role/i);
+  expect(page.body).toContain('<th scope="col">Rank</th>');
+  expect(page.body.split("</style>")[1]).not.toMatch(/Raid role|Save role/i);
   expect((await call("/guilds/kden/role", session, headers, body)).status).toBe(404);
 });
 it("checks the requested guild and preserves authoritative ranks", async () => {
@@ -191,12 +192,24 @@ it("gates the roster behind login and membership and searches by class", async (
   expect((await call(path, session)).url).toBe("/");
   accounts.mockImplementation(async action => action === "kden" ? {
     available: true, syncedAt: new Date().toISOString(), members: [
-      { name: "First", characterClass: "Priest", mine: true, rank: 4 },
+      { name: "First Hero", characterClass: "Priest", mine: true, inferred: "Officer", raidLeader:true },
       { name: "Other", characterClass: "Mage", rank: 3 },
     ],
   } : account);
   const page = await call(path + "?q=priest", session);
-  expect(page.body).toContain("✦ You");
+  expect(page.body).not.toMatch(/✦ You|name="sort"/);
+  expect(page.body).toContain("/class-icons/priest.jpg");
+  expect(page.body).toContain("Officer");
+  expect(page.body).toContain("Raid Leader");
+  expect(page.body).toContain("Main Spec");
+  expect(page.body).toContain("Off Spec");
+  expect(page.body).toContain(path+"?character=First%20Hero");
+  const profile=await call(path+"?character=First%20Hero",session);
+  expect(profile.status).toBe(200);
+  expect(profile.body).toContain('class="memberProfile"');
+  expect(profile.body).not.toContain("Other");
+  expect((await call(path+"?character=Unknown",session)).status).toBe(404);
+  expect((await call(path+"?character=First%20Hero")).url).toBe("/");
   expect(page.body).not.toContain("Other");
 });
 it.each([true, false])("checks Battle.net ownership before importing (matching = %s)", async matching => {

@@ -24,19 +24,39 @@ const seal = `<svg width="44" height="48" viewBox="0 0 44 48" aria-hidden="true"
   <path d="M22 2 40 12 37 33 22 46 7 33 4 12Z M22 6 36 14 33 31 22 41 11 31 8 14Z"/>
   <path fill="currentColor" stroke="none" d="M22 9 25 21 34 23 25 25 22 37 19 25 10 23 19 21Z"/></svg>`;
 
+function rankLabel(c) {
+  const rank = c.inferred === "Guild Master" ? '<span class="guildRank master">Guild Master</span>'
+    : c.inferred === "Officer" ? '<span class="guildRank officer">Officer</span>' : "Member";
+  return rank + (c.raidLeader ? ' · <span class="raidLeaderLabel">Raid Leader</span>' : "");
+}
+
 function roster(guild, query, list) {
-  const q = text(query.q), sort = text(query.sort);
+  const q = text(query.q);
   const rows = guild.members.filter(c =>
-    (c.name + " " + c.characterClass).toLowerCase().includes(q.toLowerCase()));
-  if (sort === "Class") rows.sort((a,b) => a.characterClass.localeCompare(b.characterClass));
-  return `<section><div class="line"><h2>Guild roster</h2><span>${rows.length} of ${guild.members.length} characters</span></div>
+    (c.name + " " + c.characterClass).toLowerCase().includes(q.toLowerCase()))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  const emptySpec = '<span class="emptySpec" aria-label="Not set">—</span>';
+  if (typeof query.character === "string") {
+    const c = guild.members.find(row=>row.name === query.character);
+    return `<section class="memberProfile">
+      <div class="line"><div class="classLabel">${classIcon(c.characterClass,52)}
+        <div><small>${escape(c.characterClass)}</small><h2 style="color:${color(c.characterClass)}">${escape(c.name)}</h2></div></div>
+        <a href="${list}">← Guild roster</a></div>
+      <dl><div><dt>Rank</dt><dd>${rankLabel(c)}</dd></div>
+      <div><dt>Main Spec</dt><dd>${emptySpec}</dd></div><div><dt>Off Spec</dt><dd>${emptySpec}</dd></div></dl>
+    </section>`;
+  }
+  return `<section class="guildRoster"><div class="line"><h2>Guild roster</h2><span>${rows.length} of ${guild.members.length} characters</span></div>
     <form class="tools"><input type="search" aria-label="Character or class" name="q" placeholder="Search character or class" value="${escape(q)}">
-    <select name="sort" aria-label="Sort by">${options(["Name", "Class"], sort)}</select>
-    <button>Apply</button><a href="${list}">Reset</a></form>
-    <div class="row caption"><span>Character</span><span>Class</span></div>
-    ${rows.map(c => `<div class="row" id="member-${escape(c.id || c.name)}">
-      <strong style="color:${color(c.characterClass)}">${escape(c.name)} ${c.mine ? "<small>✦ You</small>" : ""}</strong>
-      <span>${escape(c.characterClass)}</span></div>`).join("") || "<p>No characters match these filters.</p>"}
+    <button>Search</button><a href="${list}">Reset</a></form>
+    ${rows.length ? `<table aria-label="Guild roster"><thead><tr>
+      <th scope="col">Character</th><th scope="col">Class</th><th scope="col">Rank</th><th scope="col">Main Spec</th><th scope="col">Off Spec</th>
+    </tr></thead><tbody>${rows.map(c => `<tr id="member-${escape(c.id || c.name)}">
+      <th scope="row"><a class="classLabel" style="color:${color(c.characterClass)}" href="${list}?character=${encodeURIComponent(c.name)}">
+        ${classIcon(c.characterClass,28)}${escape(c.name)}</a></th>
+      <td>${escape(c.characterClass)}</td><td>${rankLabel(c)}</td>
+      <td data-label="Main Spec">${emptySpec}</td><td data-label="Off Spec">${emptySpec}</td></tr>`).join("")}
+      </tbody></table>` : "<p>No characters match these filters.</p>"}
   </section>`;
 }
 
@@ -102,13 +122,14 @@ function accessPanel(guild,home) {
     ${memberSearch("guild leadership")}
     <div class="roleStatus" role="status"></div>
     <div class="roleGrid roleHead"><small>Character</small><small>${help("Raid Leader","leader-help")}</small><small>${help("Planner Editor","editor-help")}</small></div>
+    <div class="leadershipScroll" tabindex="0" role="region" aria-label="Guild leadership assignments">
     ${guild.members.map(c=>`<div class="roleGrid roleEditor">
       <div class="roleIdentity">${classIcon(c.characterClass,30)}<div><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong> ${c.siteAdmin ? siteBadge : ""}
         <div>${["Officer","Guild Master"].includes(c.inferred)
           ? `<span class="guildRank ${c.inferred === "Officer" ? "officer" : "master"}"><span aria-hidden="true">✦</span> ${escape(c.inferred)}</span>`
           : "Member"}</div></div></div>
       ${toggle(c,"raidLeader","Raid Leader")}${toggle(c,"editor","Planner Editor")}
-    </div>`).join("")}</section>`;
+    </div>`).join("")}</div></section>`;
 }
 
 function guildAdmin(guild, home) {
@@ -350,7 +371,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button adminLink")}` : `<a href="${home}">← Guild overview</a>`}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${listing ? guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
+    <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}

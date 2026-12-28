@@ -1,5 +1,9 @@
 # Change notes
 
+## Guild roster and profiles
+
+Display guild rank and Raid Leader together, link names to roster profiles, reserve Main Spec and Off Spec for future data, and bound the leadership list.
+
 ## Raid scheduling controls
 
 Group days, hours and minutes for duration, signup cutoff and confirmation cutoff. Use the run icon grid and raid instance selector. Keep officer notes restricted to existing raid managers.

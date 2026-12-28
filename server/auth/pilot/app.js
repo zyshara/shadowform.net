@@ -289,6 +289,8 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     }
     const picker=owner && guild?.available ? {view,selected:sample?.selected} : null;
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
+    if (req.path.endsWith("/roster") && "character" in req.query &&
+        !guild.members.some(c=>c.name === req.query.character)) return sendError(req,res,404);
     if (req.path.endsWith("/admin") && !guild?.canBrand) return sendError(req,res,403);
     if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return sendError(req,res,403);
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return sendError(req,res,404);
