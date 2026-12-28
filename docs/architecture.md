@@ -54,3 +54,7 @@ Primary and flex signup choices use Tank, Healer and DPS. The CMS raid policy su
 ### Guild appearance
 
 The guild admin page at /guilds/:slug/admin allows planner owner, explicit guild admins and verified rank-zero guild masters to edit guild images. Guild master matching requires a current imported level 60 character and fresh Blizzard roster. This grants no scheduling or account permissions. Only guild viewers may fetch the images. The private sf-guild-image model holds center-cropped WebP images in local storage. The original file is discarded. Input limit is 5 MiB and 25 megapixels.
+
+## Guild beta
+
+New Discord registrations continue through a single-use Battle.net verification step. Existing Battle.net users must sign in directly and link Discord in Account. Battle.net login imports level 60 characters. Set SF_PLANNER_MODE to guild on both apps to open registration. Restore owner mode on both to restrict access. Other values disable the planner.

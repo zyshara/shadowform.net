@@ -95,3 +95,44 @@ it("uses an exclusive roster lease and rejects plaintext service URLs",async()=>
   await Promise.all([1,2].map(()=>refreshRosters({accounts,lookupGuild})));
   expect(lookupGuild).toHaveBeenCalledTimes(1);
 });
+
+it("requires a Battle.net roster check for new Discord users before issuing a guild session",async()=>{
+  const state=new Map();
+  let eligible=false;
+  vi.stubGlobal("fetch",async(url,options)=>{
+    if(url.endsWith("/token")) return Response.json({access_token:"test",token_type:"Bearer",scope:"identify"});
+    if(url.includes("discord.com")) return Response.json({id:"1723"});
+    if(url.endsWith("/userinfo")) return Response.json({sub:"2345"});
+    if(url.includes("blizzard.com")) return Response.json({wow_accounts:[{characters:[
+      {id:33,name:"Example",level:60},{id:44,name:"Low",level:12}
+    ]}]});
+    const {action,value}=JSON.parse(options.body);
+    if(action==="state"){
+      const key=value.kind+value.key;
+      let result=state.get(key)||null;
+      if(value.op==="set"){state.set(key,value.data);result=true}
+      if(["take","delete"].includes(value.op))state.delete(key);
+      return Response.json({result});
+    }
+    expect(action).toBe("betaLogin");
+    if(value.provider==="discord")return Response.json({result:{verify:true}});
+    expect(value.discord).toBe("1723");
+    expect(value.characters.map(c=>c.blizzardId)).toEqual(["33"]);
+    return Response.json({result:eligible?{id:"member",plannerOwner:false}:null});
+  });
+  const server=await web({...config,SF_PLANNER_MODE:"guild"});
+  const callback=(name,url,cookie)=>get(server,"/api/account/callback/"+name+"?code=test&state="+new URL(url).searchParams.get("state"),host,{...tls,cookie});
+  for(eligible of [false,true]){
+    const start=await post(server,"/api/account/login/discord");
+    expect(start.statusCode).toBe(303);
+    const next=await callback("discord",start.headers.location,start.headers["set-cookie"][0].split(";")[0]);
+    expect(next.status).toBe(303);
+    const target=next.headers.get("location");
+    expect(new URL(target).searchParams.get("scope")).toContain("wow.profile");
+    const cookie=next.headers.get("set-cookie").at(-1).split(";")[0];
+    const done=await callback("battlenet",target,cookie);
+    expect(done.status).toBe(eligible?303:403);
+    if(!eligible)expect(await done.text()).toContain("KDEN or CUZZOS");
+    expect([...state.keys()].some(k=>k.startsWith("session"))).toBe(eligible);
+  }
+});

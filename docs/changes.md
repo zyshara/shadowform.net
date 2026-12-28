@@ -81,3 +81,7 @@ The [account design](shared-accounts.md) separates provider identity from guild 
 ## 2026-12-27 — Retire the old reset page
 
 The wedding site was already absent from the tenant registry. Its remaining password reset page sent users to a retired subdomain and called an unmounted API. Remove the page and route. Leave shared auth disabled pending a new identity design. The companion CMS change retires the wedding collections.
+
+## December 28, 2026 · Phase 4
+
+New Discord registrations continue through a single-use Battle.net verification step. Existing Battle.net users must sign in directly and link Discord in Account. Battle.net login imports level 60 characters.

@@ -181,7 +181,7 @@ function attendanceBoard(e) {
     </form><script type="module" src="/raid-board.js"></script>`;
 }
 
-export function renderPlanner({path, query, account, guild, sync, providers, labels, hosted = false}) {
+export function renderPlanner({path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
   const settings = path === "/settings", directory = path === "/guilds";
   const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
   const full = path.startsWith("/guilds/") && !listing && !admin;
@@ -214,7 +214,10 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
   const nav = [["/dashboard","My Dashboard"], ["/guilds","Guilds"], ["/characters","Characters"], ["/settings","Account"]];
   const current = path === "/" || scheduling || event ? "/dashboard" : guildView ? "/guilds" : path;
   const editing = event?.manager && ("edit" in query || "duplicate" in query);
-  const notice = "registrationFailed" in query ? "Could not verify the guild. Check the name, faction and realm, then try again."
+  const notice = "guildRequired" in query ? "We couldn’t verify a level 60 character in KDEN or CUZZOS. Check your Battle.net account or try again after the next roster refresh."
+    : "profileUnavailable" in query ? "We couldn’t load your WoW Forever characters. Allow Battle.net profile access and try again."
+    : "privateBeta" in query ? "The planner is currently open only to the site owner."
+    : "registrationFailed" in query ? "Could not verify the guild. Check the name, faction and realm, then try again."
     : "registered" in query ? "Guild registered and roster synced."
     : "duty" in query ? "Choose one main tank and one off tank from the seated tanks."
     : "alreadySigned" in query ? "That character is already on the roster."
@@ -228,7 +231,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
     : "assigned" in query ? "Already placed in another run this week. Release that placement first."
     : "failed" in query ? "Could not save. Check your permissions, character and both fields for any flex choice."
     : "saved" in query ? "Raid updated."
-    : "conflict" in query ? "This login is already linked. No accounts were merged."
+    : "conflict" in query ? "This login is already linked. No accounts were merged. Sign in with your original provider and link the other login in Account."
     : "reauth" in query ? "Sign out and sign back in before linking another login."
     : "cancelled" in query ? "Sign-in cancelled. You can try again." : "";
   const actions = [...labels].map(([key,label]) => account?.providers?.includes(key)
@@ -236,7 +239,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
     : `<form method="post" action="/api/account/${account ? "link" : "login"}/${key}">
         <button ${providers.get(key) ? "" : "disabled"}>${account ? "Link" : "Continue with"} ${label}</button></form>`).join("");
   const accountPanel = `<section class="account"><h2>${account ? "Connected accounts" : "Sign in to Shadowform"}</h2>
-    <p>${account ? account.plannerOwner ? "Planner owner" : "Shadowform member" : "Already have an account? Use your original login, then link the other provider in Account."}</p>
+    <p>${account ? account.plannerOwner ? "Planner owner" : "Shadowform member" : guildBeta ? "KDEN and CUZZOS members can join with a level 60 WoW Forever character. New Discord logins continue to Battle.net to verify membership and link both logins." : "Already have an account? Use your original login, then link the other provider in Account."}</p>
     ${actions}${account ? '<form method="post" action="/api/account/logout"><button>Sign out</button></form>' : ""}</section>`;
   const status = sync?.mismatch ? "Choose the Battle.net account linked to this login."
     : sync?.error === "format" ? "Blizzard returned an unfamiliar character format."
@@ -278,7 +281,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
       : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
       : `<div class="dashboard"><div>${dashboard(account,myGuilds)}</div><aside>${characters}</aside></div>`}
-    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer></main></html>`;
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer></main></html>`;
 }
 
 function lineup(e) {

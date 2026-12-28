@@ -44,12 +44,12 @@ function setup(env) {
   const provider = discordProvider(env.DISCORD_CLIENT_ID,env.DISCORD_CLIENT_SECRET,fetch,origin);
   const battlenet = battleNetProvider(env.BATTLENET_CLIENT_ID,env.BATTLENET_CLIENT_SECRET,fetch,origin);
   const lookupGuild = name=>fetchForeverGuild(name,env.BATTLENET_CLIENT_ID,env.BATTLENET_CLIENT_SECRET);
-  return {accounts,provider,battlenet,origin,lookupGuild,storage:persistence(accounts)};
+  return {guildBeta:env.SF_PLANNER_MODE==="guild",accounts,provider,battlenet,origin,lookupGuild,storage:persistence(accounts)};
 }
 
 export function registerPlanner(app, env = process.env) {
   let planner;
-  const enabled = env.SF_PLANNER_MODE === "owner";
+  const enabled = ["owner","guild"].includes(env.SF_PLANNER_MODE);
   if (enabled) {
     try { planner = createPilot(setup(env)); }
     catch { console.error("Planner disabled due to incomplete configuration"); }
@@ -75,7 +75,7 @@ export async function refreshRosters({accounts,lookupGuild}) {
 }
 
 export function startPlannerSync(env = process.env) {
-  if (env.SF_PLANNER_MODE !== "owner") return;
+  if (!["owner","guild"].includes(env.SF_PLANNER_MODE)) return;
   async function run() {
     try { await refreshRosters(setup(env)); }
     catch { console.warn("Planner synchronization unavailable"); }

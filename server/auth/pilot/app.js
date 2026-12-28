@@ -13,7 +13,7 @@ function read(req, key) {
 }
 
 // Local development keeps Maps. The hosted planner requires an external state store.
-export function createPilot({ provider, battlenet, accounts, lookupGuild, now = Date.now, origin = localOrigin, storage }) {
+export function createPilot({ provider, battlenet, accounts, lookupGuild, now = Date.now, origin = localOrigin, guildBeta = false, storage }) {
   const hosted = origin !== localOrigin;
   if (hosted && (!storage || origin !== "https://raid.shadowform.net")) throw Error("Invalid hosted planner");
   const cookie = { httpOnly:true, sameSite:"lax", path:"/", secure:hosted };
@@ -54,7 +54,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     const returnPath = importing && req.query.from === "characters" ? "/characters" : "/";
     await attempts.set(digest(browser), { state, verifier, name, sessionKey, active, importing, returnPath, until: now() + 10 * minute });
     res.cookie(attempt, browser, { ...cookie, maxAge: 10 * minute });
-    res.redirect(303, selected.authorize(state, verifier, importing));
+    res.redirect(303, selected.authorize(state, verifier, importing || (guildBeta && !active && name==="battlenet")));
   });
   app.get("/api/account/callback/:name", async (req, res) => {
     const key = read(req, attempt);
@@ -88,12 +88,33 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
         (active.sync.empty ? "empty" : active.sync.mismatch ? "mismatch" : "error"));
       return res.redirect(303, pending.returnPath);
     }
-    const subject = await providers.get(name).exchange(req.query.code, pending.verifier);
-    if (!await valid()) return res.sendStatus(403);
-    const account = active
-      ? await accounts("link", { actor: active.actor, provider: name, subject })
-      : await accounts(name, subject);
-    if (hosted && !account?.plannerOwner && !account?.conflict) return res.sendStatus(403);
+    const deny = reason => res.status(403).type("html").send(renderPlanner({
+      path:"/", query:{[reason]:""}, providers, labels, hosted, guildBeta,
+    }));
+    let account;
+    if (guildBeta && !active) {
+      const profile = name==="battlenet"
+        ? await battlenet.exchange(req.query.code,pending.verifier,valid)
+        : {subject:await provider.exchange(req.query.code,pending.verifier)};
+      if (!await valid() || !profile.subject) return deny("profileUnavailable");
+      account = await accounts("betaLogin",{provider:name,...profile,discord:pending.discord});
+      if (account?.verify && name==="discord") {
+        // Carry the verified subject only in a fresh single-use server-side attempt.
+        const browser=nonce(), state=nonce(), verifier=nonce();
+        await attempts.set(digest(browser),{sessionKey,state,verifier,name:"battlenet",
+          discord:profile.subject,returnPath:"/",until:now()+10*minute});
+        res.cookie(attempt,browser,{...cookie,maxAge:10*minute});
+        return res.redirect(303,battlenet.authorize(state,verifier,true));
+      }
+      if (!account) return deny("guildRequired");
+    } else {
+      const subject = await providers.get(name).exchange(req.query.code, pending.verifier);
+      if (!await valid()) return res.sendStatus(403);
+      account = active
+        ? await accounts("link", { actor: active.actor, provider: name, subject })
+        : await accounts(name, subject);
+    }
+    if (hosted && !guildBeta && !account?.plannerOwner && !account?.conflict) return deny("privateBeta");
     if (account?.conflict) return res.redirect(303, "/?conflict");
     if (!account || !await valid() || (active && account.id !== active.actor)) return res.sendStatus(403);
     await sessions.delete(sessionKey);
@@ -208,7 +229,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return res.sendStatus(404);
     if (req.params.key && ("edit" in req.query || "duplicate" in req.query) && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
     res.type("html").send(renderPlanner({
-      path: req.path, query: req.query, account, guild, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted,
+      path: req.path, query: req.query, account, guild, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     }));
     if (active && ["/", "/dashboard", "/characters"].includes(req.path)) delete active.sync;
   });
