@@ -1,5 +1,9 @@
 # Change notes
 
+## Raid scheduling controls
+
+Group days, hours and minutes for duration, signup cutoff and confirmation cutoff. Use the run icon grid and raid instance selector. Keep officer notes restricted to existing raid managers.
+
 ## Horizon errors and planner styling
 
 Serve illustrated 403, 404 and 500 pages for planner navigation. Permit same-origin stylesheets for the raid composition grid. Retain API and sign-in responses.

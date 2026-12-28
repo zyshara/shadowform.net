@@ -18,6 +18,19 @@ export function managed(account,guild) {
   if (guild?.canManage && !groups.some(g => g.kden)) groups.push({ key:"forever:us:35728", name:"KDEN" });
   return groups;
 }
+function help(id,label,tip,required=false){
+  return `<div class="scheduleLabel"><label ${id==="runIcon"?"":`for="${id}"`}>${label}${required?' <span class="required" aria-hidden="true">*</span>':""}</label>
+    <button type="button" aria-label="About ${label}" aria-describedby="${id}Help">?</button>
+    <span role="tooltip" id="${id}Help">${tip}</span></div>`;
+}
+function interval(prefix,label,total,tip){
+  const units=[["Days",Math.floor(total/1440),prefix==="run"?1:7],["Hours",Math.floor(total/60)%24,23],["Minutes",total%60,59]];
+  return `<div class="interval" role="group" aria-label="${label}">
+    ${help(prefix+"Days",label,tip)}
+    <div class="units">${units.map(([unit,value,max])=>`<label>${unit}<input type="number" inputmode="numeric" id="${prefix+unit}" name="${prefix+unit}" required min="0" max="${max}" value="${value}"></label>`).join("")}</div>
+    ${times(null,prefix)}</div>`;
+}
+const runIcons=Array.from("🌺🌙🔥🌊🍀🦊🐉🌸⚡🌟🍄🌴🐙💎🌈🐺🦉🦋🌵🐢🍒🌻🍍🦄");
 export function schedule(account,guild,query,e = null) {
   const copy = e && "duplicate" in query;
   const locked = !copy && e && (e.past || e.signups.length);
@@ -29,27 +42,27 @@ export function schedule(account,guild,query,e = null) {
     ${e ? `<input type="hidden" name="key" value="${esc(e.key)}"><input type="hidden" name="revision" value="${esc(e.revision)}"><input type="hidden" name="guildKey" value="${esc(e.guildKey)}">
     <p>${guildTag(e.guildName)}</p>` : `
     <label>Guild<select name="guildKey">${groups.map(g=>`<option value="${esc(g.key)}" ${query.guild === g.key ? "selected" : ""}>${guildTag(g.name)}</option>`).join("")}</select></label>` }
-    <fieldset class="templates" ${locked ? "disabled" : ""}><legend>Raid template</legend>
-    ${Object.entries(account.templates || {}).map(([key,t], i) => `<label><input type="radio" name="template" value="${key}" ${(e ? key === e.templateKey : i===0)?"checked":""}>
-      <span><b>${esc(t.name)} · ${t.size} players</b><br>${t.tanks} tanks · ${t.healers} healers · ${t.size-t.tanks-t.healers} DPS</span></label>`).join("")}</fieldset>
-    <label>Title (mandatory)<input name="title" value="${esc(e?.title)}" maxlength="80" required></label>
+    ${help("raidTitle","Title","Give this run a name players will recognize on the calendar and in the planner.",true)}
+    <input id="raidTitle" name="title" value="${esc(e?.title)}" maxlength="80" required>
+    ${help("runIcon","Icon","Choose an emoji to distinguish this run from others in the raid planner.",true)}
+    <div class="emojiPicker" role="radiogroup" aria-label="Run icon" aria-required="true">
+      ${runIcons.map((icon,i)=>`<label><input type="radio" ${i===0?'id="runIcon"':""} name="icon" value="${icon}" ${icon===(e?.icon||runIcons[0])?"checked":""} required><span>${icon}</span></label>`).join("")}
+    </div>
+    <label>Raid instance<select name="template" ${locked?"disabled":""} required>
+      ${Object.entries(account.templates || {}).map(([key,t])=>`<option value="${esc(key)}" ${key===e?.templateKey?"selected":""} data-composition="${t.tanks} tanks · ${t.healers} healers · ${t.size-t.tanks-t.healers} DPS">${esc(t.name)} · ${t.size} players</option>`).join("")}
+    </select></label>
+    <p class="suggestion"><b>Recommended</b> <span id="recommended" aria-live="polite"></span></p>
     <label>Raid description<textarea name="description" maxlength="2000">${esc(e?.description)}</textarea></label>
-    <label>Officer notes · planners only<textarea name="officerNotes" maxlength="2000">${copy ? "" : esc(e?.officerNotes)}</textarea></label>
+    ${help("officerNotes","Officer notes","Only guild officers, planner editors and admins can see these notes.")}<textarea id="officerNotes" name="officerNotes" maxlength="2000">${copy ? "" : esc(e?.officerNotes)}</textarea>
     <label>Visibility<select name="visibility" ${locked ? "disabled" : ""}>${options(["Guild-only","Public","Invite-only","PUG-friendly"],e?.visibility)}</select></label>
     <label>Invited characters<textarea name="invites" ${locked ? "disabled" : ""} maxlength="2000" placeholder="Full character names, one per line">${esc(e?.invites?.join("\n"))}</textarea></label>
-    ${locked ? "<p>Raid template and visibility are locked after signups or raid start.</p>" : `<p>Public accepts eligible US PvP Alliance players. PUG-friendly highlights guests for officers. All runs require officer placement. Invite-only checks imported names against your list.</p>`}
+    ${locked ? "<p>Raid instance and visibility are locked after signups or raid start.</p>" : `<p>Public accepts eligible US PvP Alliance players. PUG-friendly highlights guests for officers. All runs require officer placement. Invite-only checks imported names against your list.</p>`}
     ${!copy && e && !e.past && e.signups.length ? "<p>Changing the start time keeps placements and asks seated players to confirm again.</p>" : ""}</section>
     <section><h2>Time and signups</h2>
     <label>Raid start (Server time)<input type="datetime-local" name="start" value="${start}" required></label>${times(null,"start")}
-    <label>Run icon<select name="icon">${options(Array.from("🌺🌙🔥🌊🍀🦊🐉🌸⚡🌟🍄🌴🐙💎🌈🐺🦉🦋🌵🐢🍒🌻🍍🦄"),e?.icon)}</select></label>
-    <label>Raid duration (minutes)<input type="number" name="duration" value="${e?.duration ?? 180}" min="1" max="1440" required></label>
-    <label>Confirm spot (hours before start)<input type="number" name="hours" value="${copy || !e ? 24 : e.hours ?? 0}" min="0" max="168" required></label>
-    <p>Use 0 to allow confirmations until the raid starts. Overlapping raids cannot share a player.</p>
-    <fieldset><legend>Close signups before start</legend>
-      <label>Days<input type="number" name="days" value="${Math.floor(minutes/1440)}" min="0" max="7" required></label>
-      <label>Minutes<input type="number" name="minutes" value="${minutes%1440}" min="0" max="1439" required></label>
-    </fieldset>
-    <p>Up to 7 days before the raid. Set both to 0 to close at raid start.</p>${times(null,"close")}
+    ${interval("run","Raid duration",e?.duration ?? 180,"How long the raid lasts, from one minute to one day. Players can join a second raid as soon as this one ends.")}
+    ${interval("confirm","Confirm spot before start",copy || !e ? 1440 : e.confirmMinutes ?? (e.hours ?? 0)*60,"How early assigned players must confirm. Set all fields to zero to allow confirmations until the raid starts. Maximum seven days.")}
+    ${interval("close","Close signups before start",minutes,"How early to stop accepting signups. Set all fields to zero to accept signups until the raid starts. Maximum seven days.")}
     <div class="line"><button>${e && !copy ? "Save changes" : "Schedule raid"}</button><a href="${e ? "/raids/"+esc(e.key) : "/dashboard"}">Cancel</a></div></section></form>`;
 }
 function counts(e) {

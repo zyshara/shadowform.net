@@ -70,3 +70,5 @@ A character may hold one seat per guild, raid template and week. Separate charac
 ### Planner error handling
 
 Horizon error pages render with static inline SVG and CSS independently of account state. Browser document requests use the relevant HTTP status. Keep the planner style policy compatible with both inline styles and same-origin composition.css.
+
+Schedule forms submit three offsets. Express validates and converts them to integer minutes. The CMS prefers confirmMinutes over legacy hours and accepts old requests. Existing raids retain their cutoff, while new and duplicated raids default to 1440 minutes. No schema migration is needed.

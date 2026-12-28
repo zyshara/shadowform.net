@@ -407,3 +407,36 @@ small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
   .directoryBody .dateTab{align-self:start}
   .directoryBody .guildActions .button{padding:9px 11px;font-size:13px}
 }
+
+/* Raid scheduling */
+#schedule .scheduleLabel{position:relative;display:flex;align-items:center;gap:7px;margin:16px 0 5px}
+#schedule .scheduleLabel label{display:inline;margin:0}
+#schedule .required{color:var(--gold)}
+#schedule .scheduleLabel button{width:18px;height:18px;min-width:18px;padding:0;border-radius:50%;font:600 12px/1 var(--font-body);color:#ddc6ff;background:#30223f;border:1px solid #785b91;cursor:help}
+#schedule .scheduleLabel [role=tooltip]{display:none;width:min(100%,300px);position:absolute;left:0;bottom:calc(100% + 6px);border:1px solid #795992;border-radius:9px;padding:10px 14px;color:#f6ecff;background:#2b2037;font:400 14px/1.5 var(--font-body);box-shadow:0 6px 24px #0009;z-index:6}
+#schedule .scheduleLabel button:is(:hover,:focus)+[role=tooltip]{display:block}
+#schedule textarea{width:100%;padding:10px 12px;resize:vertical}
+#schedule .emojiPicker{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:10px;background:#110e18;border:1px solid var(--line);border-radius:10px}
+#schedule .emojiPicker label{position:relative;display:block;margin:0;cursor:pointer}
+#schedule .emojiPicker input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+#schedule .emojiPicker span{display:grid;place-items:center;height:38px;font-size:21px;border-radius:7px;border:1px solid transparent}
+#schedule .emojiPicker label:hover span{background:#2f2240}
+#schedule .emojiPicker input:checked+span{background:#473258;border-color:#e4b979;box-shadow:inset 0 0 8px #ffcc8820}
+#schedule .emojiPicker input:focus-visible+span{outline:2px solid #dcc6ff;outline-offset:1px}
+#schedule .suggestion{font-size:14px;margin:-6px 0 18px;color:var(--dim)}
+#schedule .suggestion b{color:var(--gold);font-weight:500;margin-right:5px}
+#schedule .interval{background:linear-gradient(125deg,#231b2c,#18131f);padding:16px;border-radius:12px;border:1px solid #483856;margin:16px 0}
+#schedule .interval .scheduleLabel{margin:0 0 10px}
+#schedule .interval .scheduleLabel label{font:500 19px/1.3 var(--font-display);color:#f1e6fc}
+#schedule .units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#schedule .units label{margin:0;font-size:13px}
+#schedule .units input{padding:9px;font-size:16px}
+#schedule .interval .clocks{margin:14px 0 0}
+#schedule .interval .clocks>div{background:none;padding:1px 0 1px 10px;font-size:13px}
+#schedule section{container-type:inline-size}
+@container(max-width:370px){
+ #schedule .emojiPicker{grid-template-columns:repeat(6,minmax(0,1fr));padding:7px;gap:3px}
+ #schedule .interval{padding:12px}
+ #schedule .units{gap:6px}
+ #schedule .clocks{grid-template-columns:1fr}
+}

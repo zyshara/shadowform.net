@@ -5,6 +5,15 @@ export function deadlineMinutes(days, minutes) {
   const total = Number(days) * 1440 + Number(minutes);
   return total <= 10080 ? total : null;
 }
+export function intervalMinutes(values,prefix){
+  const parts=["Days","Hours","Minutes"].map(unit=>values[prefix+unit]);
+  if(parts.some(part=>!/^\d{1,2}$/.test(part)))return null;
+  const [days,hours,minutes]=parts.map(Number);
+  if(hours>23 || minutes>59)return null;
+  const total=days*1440+hours*60+minutes;
+  if(prefix==="run")return total>0 && total<=1440 ? total : null;
+  return total<=10080 ? total : null;
+}
 export function resolveStart(input) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(input)) return null;
   const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: serverZone, dateStyle: "short", timeStyle: "short" });
@@ -43,12 +52,20 @@ if (typeof document !== "undefined") {
       const start = resolveStart(fields.start.value);
       fields.invites.required = fields.visibility.value === "Invite-only";
       fields.invites.closest("label").hidden = !fields.invites.required;
-      const offset = deadlineMinutes(fields.days.value, fields.minutes.value);
-      const close = start && offset !== null && new Date(+start - offset * 60000);
+      document.getElementById("recommended").textContent=fields.template.selectedOptions[0]?.dataset.composition || "";
+      const values=Object.fromEntries(Array.from(form.querySelectorAll(".units input"),el=>[el.name,el.value]));
+      const clocks=[["start",start]];
+      for(const prefix of ["run","confirm","close"]){
+        const offset=intervalMinutes(values,prefix);
+        const date=start && offset!==null && new Date(+start+(prefix==="run"?1:-1)*offset*60000);
+        const invalid=offset===null ? (prefix==="run"?"Choose a duration from one minute to one day.":"Choose an offset up to seven days.") :
+          prefix==="close" && form.getAttribute("action")!=="/raids/edit" && date && +date<=Date.now() ? "Choose a signup deadline in the future." : "";
+        fields[prefix+"Minutes"].setCustomValidity(invalid);
+        clocks.push([prefix,date]);
+      }
       fields.namedItem("title").setCustomValidity(fields.namedItem("title").value.trim() ? "" : "Enter a raid title.");
       fields.start.setCustomValidity(fields.start.value && !start ? "Invalid or ambiguous server time. Choose another time." : "");
-      fields.minutes.setCustomValidity(offset === null ? "Choose a deadline up to seven days before the raid." : form.getAttribute("action") !== "/raids/edit" && close && +close <= Date.now() ? "Choose a signup deadline in the future." : "");
-      for (const [key, d] of [["start",start],["close",close]]) {
+      for (const [key, d] of clocks) {
         for (const side of ["server","local"]) {
           document.getElementById(key + side).textContent = d && Number.isFinite(+d)
             ? displayTime(d, side === "server" ? serverZone : undefined) : "—";

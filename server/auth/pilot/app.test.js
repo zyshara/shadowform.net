@@ -123,7 +123,17 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(others.match(/Sign Up →/g)).toHaveLength(1);
   const schedule = (await call("/raids/new",session)).body;
   expect(schedule).toContain("Raid start (Server time)");
-  expect(schedule).toContain("Title (mandatory)");
+  const grouped = "start=2099-01-01T19%3A00&title=Test&icon=🌺&runDays=0&runHours=3&runMinutes=15&confirmDays=1&confirmHours=1&confirmMinutes=10&closeDays=0&closeHours=2&closeMinutes=5";
+  accounts.mockResolvedValueOnce({saved:true,key:"test"});
+  await call("/raids/edit",session,headers,grouped);
+  expect(accounts.mock.calls.at(-1)[1].input).toMatchObject({duration:"195",confirmMinutes:"1510",deadline:"125"});
+  expect((await call("/raids/create",session,headers,grouped.replace("runHours=3","runHours=24"))).status).toBe(400);
+  expect(schedule).toContain('id="raidTitle"');
+  expect(schedule.indexOf('id="raidTitle"')).toBeLessThan(schedule.indexOf('class="emojiPicker"'));
+  expect(schedule.indexOf('class="emojiPicker"')).toBeLessThan(schedule.indexOf('name="template"'));
+  expect(schedule).toMatch(/name="confirmDays"[^>]*value="1"/);
+  expect(schedule).toContain("planner editors and admins");
+  expect(schedule.match(/class="interval"/g)).toHaveLength(3);
   expect(schedule).not.toMatch(/Attendance tracking|Enter start in|Custom title|name="confirmation"/);
   expect((await call("/raids/new",session)).body).toContain('id="schedule"');
   expect((await call("/raids/hidden",session)).status).toBe(404);

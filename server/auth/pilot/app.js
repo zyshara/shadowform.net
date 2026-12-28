@@ -1,5 +1,5 @@
 import { pageRequest, sendError } from "./errors.js";
-import { resolveStart, deadlineMinutes } from "./raid-time.js";
+import { resolveStart, deadlineMinutes, intervalMinutes } from "./raid-time.js";
 import { fileURLToPath } from "node:url";
 import { renderPlanner } from "./planner.js";
 import express from "express";
@@ -173,7 +173,15 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
       if (Object.values(input).some(v => typeof v !== "string")) return res.sendStatus(400);
       if (action === "create" || action === "edit") {
         const start = resolveStart(input.start);
-        const offset = deadlineMinutes(input.days, input.minutes);
+        const grouped = "runDays" in input;
+        const offset = grouped ? intervalMinutes(input,"close") : deadlineMinutes(input.days, input.minutes);
+        if(grouped){
+          const duration=intervalMinutes(input,"run"),confirm=intervalMinutes(input,"confirm");
+          if(duration===null || confirm===null || !input.icon || offset===null) return res.sendStatus(400);
+          input.duration=String(duration);
+          input.confirmMinutes=String(confirm);
+          delete input.hours;
+        }
         if (action === "edit" && (!start || offset === null)) return res.redirect(303, "/raids/" + encodeURIComponent(input.key || "") + "?edit&invalidTime");
         if (offset === null) return res.redirect(303, "/raids/new?deadline");
         input.deadline = String(offset);
