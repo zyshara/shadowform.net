@@ -64,7 +64,7 @@ function overview(guild, events, home) {
       <span class="classLabel">${classIcon(name)}${escape(name)}</span>
       <span class="track"><b style="width:${count / guild.members.length * 100}%"></b></span>${count}</a>`).join("");
   return `<section><h2>Upcoming Raids</h2>
-      ${summaries(events.filter(e => !e.cancelled && !e.past),"No upcoming raids.", { showGuild: false })}
+      ${summaries(events.filter(e => !e.cancelled && !e.past),"No upcoming raids.")}
     </section>
     <div class="grid guildStats">
       <section><div class="line"><h2>Class composition</h2><a href="${list}">Roster →</a></div>${bars || "No level 60 characters."}</section>
@@ -231,9 +231,17 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20Z M12 10v4 M12 17v.2"/></svg>
     <div>${pending.map(e => `<div>Confirm your spot for <a href="/raids/${encodeURIComponent(e.key)}#confirm-spot">${escape(e.title)} →</a></div>`).join("")}</div>
   </aside>` : "";
-  const myGuilds = memberships.map(g => `<section class="guildSection"><div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
+  function raidHost(event) {
+    const g=memberships.find(group=>group.key===event.guildKey);
+    const badge=g?.icon ? icon(g,guildPath(g)) :
+      '<span class="guildInitial" aria-hidden="true">'+escape(Array.from(event.guildName || "?")[0])+'</span>';
+    const name=badge+guildTag(event.guildName);
+    return `<div class="line eventHost">${g ? `<a href="${guildPath(g)}">${name}</a>` : `<span>${name}</span>`}<small>${escape(event.visibility)}</small></div>`;
+  }
+  const myGuilds = memberships.map(g => `<section class="guildSection">
+    <small class="guildEyebrow">Alliance · US PvP</small>
+    <div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
     <a href="${guildPath(g)}">Guild overview →</a></div>
-    ${g.kden && access ? "<p>Alliance · US PvP</p>" : ""}
     <small>Open for signup</small>
     ${summaries(events.filter(e => e.guildKey === g.key && e.open && e.choices.length && !e.signups.some(s => s.mine)), "No new raids open for signup.")}
   </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
@@ -308,7 +316,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
       : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
-      : `<div class="dashboard"><div>${dashboard(account,myGuilds)}</div><aside>${characters}</aside></div>`}
+      : `<div class="dashboard"><div>${dashboard(account,myGuilds,raidHost)}</div><aside>${characters}</aside></div>`}
     <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;
 }
 

@@ -304,10 +304,12 @@ it("shows open signups with the right guild and keeps private raid details gated
   const event = { key: "example", title: "Sample fight", guildName: "Alpha", guildKey: "a",
     visibility: "Guild-only", startsAt: "2027-07-05T05:00:00Z", deadline: "2027-07-05T04:00:00Z",
     open: true, choices: [{id:"123",name:"Test Priest",specs:["Discipline","Holy","Shadow Magic"]}], signups: [] };
-  const viewer = { ...account, events:[event], guilds:[{key:"a",name:"Alpha"},{key:"b",name:"Beta"}] };
+  const viewer = { ...account, events:[event], guilds:[{key:"a",name:"Alpha",icon:true},{key:"b",name:"Beta"}] };
   accounts.mockImplementation(async action => action === "kden" ? {available:false} : viewer);
   const page = (await call("/dashboard",session)).body;
   expect(page).toContain("You haven’t signed up for any upcoming raids.");
+  expect(page).toContain('class="guildEyebrow">Alliance · US PvP</small>');
+  expect(page).not.toContain("&lt;Alpha&gt; · Guild-only");
   expect(page.match(/Sample fight/g)).toHaveLength(1);
   expect(page.split("<h2>&lt;Beta&gt;</h2>")[1]).not.toContain("Sample fight");
   expect((await call("/raids/new",session)).status).toBe(403);
@@ -343,6 +345,8 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.signups = [{ mine:true, name:"Test Priest", status:"Available", assigned:{role:"Healer",spec:"Holy"},
     assignment:"primary", ticket:"sample", placement:"Awaiting confirmation" }];
   const signed = (await call("/dashboard",session)).body;
+  expect(signed.split('class="guildSection"')[0]).toContain('src="/guilds/a/images/icon">&lt;Alpha&gt;');
+  expect(signed).not.toContain("0/2 tanks");
   expect(signed.split("<h2>Alpha</h2>")[0]).toContain("Sample fight");
   expect(signed).toContain('href="/raids/example#confirm-spot">Sample fight');
   expect(signed.split('class="banner"').at(-1).match(/Sample fight/g)).toHaveLength(1);

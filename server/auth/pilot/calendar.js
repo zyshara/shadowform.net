@@ -62,20 +62,20 @@ export function needsConfirmation(event, signup) {
     !signup.confirmed && ["primary","flex"].includes(signup.assignment);
 }
 
-export function summaries(events, empty, { showGuild = true } = {}) {
+export function summaries(events, empty, { host, showCounts = true } = {}) {
   return events.map(e => {
     const mine = e.signups.find(s=>s.mine);
-    return `<article class="event"><small>${showGuild ? guildTag(e.guildName) + " · " : ""}${esc(e.visibility)}</small>
+    return `<article class="event">${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
       <div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
       <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>
-      ${times(e.startsAt)}<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p></article>`;
+      ${times(e.startsAt)}${showCounts ? `<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p>` : !e.open && !e.past ? "<p>Signups closed</p>" : ""}</article>`;
   }).join("") || `<p>${empty}</p>`;
 }
-export function dashboard(account, guildMarkup) {
+export function dashboard(account, guildMarkup, host) {
   const events = account.events || [];
   const upcoming = events.filter(e => !e.cancelled && !e.past && e.signups.some(s => s.mine));
   return `<section class="upcoming"><h2>My Upcoming Raids</h2>
-    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.")}</section>
+    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,showCounts:false})}</section>
     ${guildMarkup}`;
 }
 
