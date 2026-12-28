@@ -360,7 +360,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(detail.match(/>Shadow Magic<\/option>/g)).toHaveLength(2);
   expect(detail).toContain('select name="flexSpec"');
   expect(detail).toContain("Tentative");
-  expect(detail).toContain("Flex");
+  expect(detail).toContain("Off Spec");
   expect(detail).not.toContain("<option >Bench");
   event.signups = [{ mine:true, name:"Test Priest", status:"Available", assigned:{role:"Healer",spec:"Holy"},
     assignment:"primary", ticket:"sample", placement:"Awaiting confirmation" }];
@@ -413,8 +413,14 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.revision = "test";
   event.officerNotes = "Private assignment";
   const board = (await call("/raids/example",session)).body;
-  expect(board).toContain('action="/raids/compose"');
-  expect(board).toContain('data-pool="bench"');
+  expect(board).toContain('href="?plan"');
+  event.pool="2026-12-22";
+  const plan=await call("/raids/example?plan",session);
+  expect(plan.body).toContain("/composition.js");
+  expect(plan.body).not.toContain("Private assignment");
+  event.manager=false;
+  expect((await call("/raids/example?plan",session)).status).toBe(403);
+  event.manager=true;
   expect(board).toContain("Private assignment");
   expect(board).toContain('class="guildActions raidActions"');
   const copy = (await call("/raids/example?duplicate",session)).body;

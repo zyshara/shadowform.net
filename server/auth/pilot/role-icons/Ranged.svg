@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+ <linearGradient id="brass" x2=".28" y2="1"><stop stop-color="#fff2bd"/><stop offset=".42" stop-color="#966130"/><stop offset=".72" stop-color="#f8d58c"/><stop offset="1" stop-color="#855530"/></linearGradient>
+ <linearGradient id="metal" x2=".34" y2="1"><stop stop-color="#fffce5"/><stop offset=".58" stop-color="#ffe7ae"/><stop offset="1" stop-color="#c49658"/></linearGradient>
+ <radialGradient id="enamel" cx=".42" cy=".4" r=".6"><stop stop-color="#a63e49"/><stop offset=".89" stop-color="#420e21"/><stop offset="1" stop-color="#0e0912"/></radialGradient>
+ </defs><circle cx="32" cy="32" r="31.5" fill="url(#brass)"/><circle cx="32" cy="32" r="27.7" fill="url(#enamel)" stroke="#27191a" stroke-width="2"/>
+ <g fill="url(#metal)" stroke-linejoin="round"><path fill="none" stroke="#e0be84" stroke-width="2.5" d="m13 15 8 28 28 8"/><path fill="none" stroke="url(#metal)" stroke-width="5" d="M12 14Q43 21 50 52"/><path stroke="#38181c" stroke-width="1.5" d="m12 52 4-13 5 1 17-17-7-3 22-9-9 22-3-7-17 17 1 5Z"/></g></svg>

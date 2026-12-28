@@ -76,6 +76,18 @@ if (typeof document !== "undefined") {
       flexSpec.required = Boolean(flexRole.value);
       flexRole.required = Boolean(flexSpec.value.trim());
     }
+    signup.addEventListener("change",e=>{
+      for(const [name,role] of [["spec","role"],["flexSpec","flexRole"]]){
+        if(e.target.name!==name && e.target!==character)continue;
+        const tree=signup.elements[name].value;
+        signup.elements[role].value=!tree?"":tree==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(tree)?"Healer":"DPS";
+      }
+      if(e.target===character){
+        const previous=JSON.parse(character.selectedOptions[0].dataset.signup || "{}");
+        for(const name of ["spec","role","flexSpec","flexRole","status"])signup.elements[name].value=previous[name] || (name==="status"?"Available":"");
+      }
+      update();
+    });
     signup.addEventListener("input",update);
     update();
   }

@@ -304,8 +304,10 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     : admin && ["banner","icon","leadership","access"].includes(query.updated) ? "Guild " + query.updated + " updated."
     : "invalidTime" in query ? "Choose a future, unambiguous start time."
     : "deadline" in query ? "Choose a signup deadline in the future."
-    : "capacity" in query ? "That role is full. Choose a different role or place the player on the bench."
-    : "assigned" in query ? "Already placed in another run this week. Release that placement first."
+    : "capacity" in query ? "This raid is full. Release a seat or use the bench."
+    : "overlap" in query ? "A player is already rostered for an overlapping raid. Check start times and durations."
+    : "expired" in query ? "The confirmation deadline has passed. Adjust the deadline before requesting new confirmations."
+    : "assigned" in query ? "This character already has a spot in another run of this raid this week."
     : "failed" in query ? "Could not save. Check your permissions, character and both fields for any flex choice."
     : "saved" in query ? "Raid updated."
     : "conflict" in query ? "This login is already linked. No accounts were merged. Sign in with your original provider and link the other login in Account."
@@ -341,7 +343,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
     <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
-      ${!event.past && event.template && event.revision ? '<a class="button adminLink" href="#lineup">Manage groups ↓</a>' : ""}</div>` : ""}
+      ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}</div>` : ""}
     ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
@@ -362,42 +364,10 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
 }
 
 function lineup(e) {
-  const t = e.template;
   const fields = `<input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">`;
-  const slots = Array(t.size).fill("");
-  const pool = [], bench = [];
-  const seat = (pos,card="") => `<div class="seat" data-slot="${pos}">${card}</div>`;
-  const ordered = e.signups.map((s,i)=>({s,i})).sort((a,b)=>Number(!!b.s.slot)-Number(!!a.s.slot));
-  for (const {s,i} of ordered) {
-    const blocked = !["Available","Late"].includes(s.status) || s.otherRuns?.some(r=>r.placed);
-    const position = s.assigned ? s.slot || slots.indexOf("")+1 : 0;
-    const card = `<div class="player" draggable="${!blocked}" data-blocked="${!!blocked}">
-      <input type="hidden" name="slot${i}">
-      <button type="button" class="pick" aria-pressed="false" style="--class:${color(s.characterClass)}" ${blocked ? "disabled" : ""}>
-      ${classIcon(s.characterClass,28)}<span>${escape(s.name)}<em>${escape(blocked ? (s.otherRuns?.some(r=>r.placed) ? "Placed elsewhere" : s.status) : s.placement)}${s.manual ? " · Manual" : ""}</em></span></button>
-      <select name="choice${i}" aria-label="Role for ${escape(s.name)}" ${blocked ? "disabled" : ""}>
-        <option value="primary" data-role-name="${escape(s.role)}">${escape(s.role || s.status)}${s.spec ? " · "+escape(s.spec) : ""}</option>
-        ${s.flexRole ? `<option value="flex" data-role-name="${escape(s.flexRole)}" ${s.assignment==="flex"?"selected":""}>${escape(s.flexRole)} · ${escape(s.flexSpec)} (flex)</option>` : ""}
-      </select>
-      <select name="duty${i}" aria-label="Tank assignment for ${escape(s.name)}" hidden>
-        <option value="">Tank</option>${options(["Main Tank","Off Tank"],s.duty)}
-      </select>
-    </div>`;
-    if (position) slots[position-1] = card;
-    else if (s.assignment === "bench") bench.push(seat("bench",card));
-    else pool.push(seat(0,card));
-  }
-  return `<div id="lineup"><div class="line"><h2>Raid composition</h2><small>Planner controls</small></div>
-    <form id="board" action="/raids/compose" method="post" data-tanks="${t.tanks}" data-heals="${t.healers}" data-dps="${t.size-t.tanks-t.healers}">
-      ${fields}<p id="hint" role="status">Drag or select a player, then choose a slot. Only available or late players can be placed.</p>
-      <div class="parties">
-        <section data-pool="0"><div class="line"><h2>Unassigned</h2><small></small></div>${pool.join("")}${seat(0)}</section>
-        <section data-pool="bench"><div class="line"><h2>Bench</h2><small></small></div>${bench.join("")}${seat("bench")}</section>
-        ${Array.from({length:t.size/5},(_,i)=>`<section><div class="line"><h2>Group ${i+1}</h2><small></small></div>
-          ${slots.slice(i*5,i*5+5).map((v,j)=>seat(i*5+j+1,v)).join("")}</section>`).join("")}
-      </div>
-      <div class="line rosterActions"><strong id="tally" aria-live="polite"></strong><button id="commit" disabled>Save composition</button></div>
-    </form>
+  return `<div id="lineup"><div class="line"><h2>Run management</h2><a href="?plan">Raid Planner →</a></div>
+
+    ${e.signups.filter(s=>s.status==="Declined").map(s=>`<p role="status">⚠ ${escape(s.name)} declined. Their seat was released.</p>`).join("")}
     <section class="manageRun">
       <details><summary>Add a player or PUG</summary>
         <p>Manual entries reserve a spot when placed. They are separate from account signups and cannot confirm online.</p>
@@ -416,5 +386,5 @@ function lineup(e) {
       <details><summary>Cancel raid</summary><form method="post" action="/raids/cancel">${fields}
         <label><input type="checkbox" required name="confirm" value="cancel"> Cancel this run and release all placements</label><button>Cancel raid</button>
       </form></details>
-    </section></div><script type="module" src="/raid-board.js"></script>`;
+    </section></div>`;
 }

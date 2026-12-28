@@ -41,6 +41,10 @@ export function schedule(account,guild,query,e = null) {
     ${!copy && e && !e.past && e.signups.length ? "<p>Changing the start time keeps placements and asks seated players to confirm again.</p>" : ""}</section>
     <section><h2>Time and signups</h2>
     <label>Raid start (Server time)<input type="datetime-local" name="start" value="${start}" required></label>${times(null,"start")}
+    <label>Run icon<select name="icon">${options(Array.from("🌺🌙🔥🌊🍀🦊🐉🌸⚡🌟🍄🌴🐙💎🌈🐺🦉🦋🌵🐢🍒🌻🍍🦄"),e?.icon)}</select></label>
+    <label>Raid duration (minutes)<input type="number" name="duration" value="${e?.duration ?? 180}" min="1" max="1440" required></label>
+    <label>Confirm spot (hours before start)<input type="number" name="hours" value="${copy || !e ? 24 : e.hours ?? 0}" min="0" max="168" required></label>
+    <p>Use 0 to allow confirmations until the raid starts. Overlapping raids cannot share a player.</p>
     <fieldset><legend>Close signups before start</legend>
       <label>Days<input type="number" name="days" value="${Math.floor(minutes/1440)}" min="0" max="7" required></label>
       <label>Minutes<input type="number" name="minutes" value="${minutes%1440}" min="0" max="1439" required></label>
@@ -58,7 +62,7 @@ function counts(e) {
   return t ? `${seated.length}/${t.size} placed · ${confirmed} confirmed · ${tanks}/${t.tanks} tanks · ${heals}/${t.healers} healers · ${seated.length-tanks-heals}/${t.size-t.tanks-t.healers} DPS` : `${confirmed} confirmed`;
 }
 export function needsConfirmation(event, signup) {
-  return !event.cancelled && !event.past && signup?.mine && signup.ticket &&
+  return !event.cancelled && !event.past && (!event.confirmBy || Date.parse(event.confirmBy)>Date.now()) && signup?.mine && signup.ticket &&
     !signup.confirmed && ["primary","flex"].includes(signup.assignment);
 }
 
@@ -74,6 +78,8 @@ function dashboardHeading(e,mine) {
   if (!mine) state=action("Sign Up","signup","joinRaid");
   else if (mine.assignment==="bench") state=badge("Benched","standby");
   else if (needsConfirmation(e,mine)) state=action("Confirm Spot","confirm-spot","confirmRaid");
+  else if (mine.assignment && !mine.confirmed) state=badge("Overdue","uncertain");
+  else if (mine.status==="Declined") state=badge("Declined","absent");
   else if (mine.confirmed) state=badge("✓ Confirmed","ready");
   else if (mine.status==="Absent") state=badge("Absent","absent");
   else if (mine.status==="Tentative") state=badge("Tentative","uncertain");
@@ -87,7 +93,7 @@ function dashboardHeading(e,mine) {
 
 export function summaries(events, empty, { host, showCounts = true } = {}) {
   return events.map(e => {
-    const mine = e.signups.find(s=>s.mine);
+    const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
     return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
       ${!showCounts ? dashboardHeading(e,mine) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
       <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>`}
@@ -109,8 +115,8 @@ function capacity(e) {
   const roles = [["Tank","Tanks",t.tanks],["Healer","Healers",t.healers],["DPS","DPS",t.size-t.tanks-t.healers]];
   return `<div class="roleMeters">${roles.map(([role,label,max])=>{
     const n = seated.filter(s=>s.assigned.role === role).length;
-    return `<div><div class="line"><span>${label}</span><b>${n}/${max}</b></div>
-      <span class="track"><b style="width:${100*n/max}%"></b></span></div>`;
+    return `<div><div class="line"><span>${label}</span><b>${n}</b></div>
+      <span class="track"><b style="width:${Math.min(100,100*n/max)}%"></b></span></div>`;
   }).join("")}</div><p>${t.size-seated.length} open spots · ${seated.filter(s=>s.confirmed).length} confirmed</p>`;
 }
 
@@ -123,8 +129,10 @@ export function detail(e,classIcon,color) {
         <small>${esc(s.attended || "Unmarked")}</small></div>
         <p>${[s.group && "Group "+s.group,s.characterClass,s.msRole || s.duty || s.role].filter(Boolean).map(esc).join(" · ")}</p></article>`).join("") || "<p>No attendance recorded.</p>"}</section>`;
   }
-  const mine = e.signups.find(s=>s.mine);
-  const selected = e.choices.find(c => c.id === mine?.id) || e.choices[0];
+  const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
+  const signed=e.signups.filter(s=>s.mine);
+  const choices=e.choices.filter(c=>!signed.some(s=>s.id===c.id && s.assignment));
+  const selected = choices.find(c => c.id === mine?.id) || choices[0];
   const key = `<input type="hidden" name="key" value="${esc(e.key)}">`;
   function plannerControls(s) {
     if (e.template && e.revision) return "";
@@ -147,29 +155,33 @@ export function detail(e,classIcon,color) {
       <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(r.title)} →</a>` : esc(r.title)}
       ${times(r.startsAt)}</div>`).join("");
   }
+  const editingSignup=signed.find(s=>s.id===selected?.id);
   function pair(flex) {
     const role = flex ? "flexRole" : "role", spec = flex ? "flexSpec" : "spec";
-    return `<fieldset ${mine?.status === "Absent" ? "disabled" : ""}><legend>${flex ? "Flex · optional" : "Primary"}</legend>
+    return `<fieldset ${editingSignup?.status === "Absent" ? "disabled" : ""}><legend>${flex ? "Off Spec · optional" : "Main Spec"}</legend>
       <label>Role<select name="${role}" ${flex ? "" : "required"}><option value="">Choose role</option>
-        ${options(["Tank","Healer","DPS"],mine?.[role])}</select></label>
+        ${options(["Tank","Healer","DPS"],editingSignup?.[role])}</select></label>
       <label>Spec<select name="${spec}" ${flex ? "" : "required"}><option value="">Choose spec</option>
-        ${options(selected?.specs || [],mine?.[spec])}</select></label></fieldset>`;
+        ${options(selected?.specs || [],editingSignup?.[spec])}</select></label></fieldset>`;
   }
   if (e.past && !e.signups.length) return '<section><h2>Attendance</h2><p>No signups recorded.</p></section>';
   return `<div class="grid raids signupLayout"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
-    <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot before the raid starts.</b></p></details>
-    ${mine ? `<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
+    <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot by the confirmation deadline.</b></p></details>
+    <h3>Confirm by</h3>${times(e.confirmBy || e.startsAt)}
+    ${signed.map(mine=>`<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
       ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(mine.assigned.spec)}</p>` : ""}
       ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}
       ${needsConfirmation(e,mine) ? `<form id="confirm-spot" method="post" action="/raids/confirm">${key}
         <input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Confirm my spot</button></form>` : ""}
-      ${alternatives(mine)}</article>` : ""}
-    ${mine?.assignment ? "" : e.open && e.choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}
-      <label>Character<select name="id" required>${e.choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" ${mine?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
-      <label>Availability<select name="status">${options(["Available","Tentative","Absent","Late"],mine?.status)}</select></label>
-      ${pair(false)}${pair(true)}<button>${mine ? "Update signup" : "Sign up"}</button></form>` :
-      `<p>${e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}
-    ${mine && !e.past ? `<form method="post" action="/raids/withdraw">${key}<button>Withdraw</button></form>` : ""}`}
+      ${mine.ticket && mine.assigned ? `<form method="post" action="/raids/decline">${key}<input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Decline spot</button></form>` : !mine.assigned ? `<form method="post" action="/raids/withdraw">${key}<input type="hidden" name="id" value="${esc(mine.id)}"><button>Withdraw</button></form>` : ""}
+      ${mine.assigned && !mine.confirmed && !needsConfirmation(e,mine) ? "<p>Confirmation deadline passed. Contact an officer.</p>" : ""}
+      ${alternatives(mine)}</article>`).join("")}
+    ${e.open && choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}
+      <label>Character<select name="id" required>${choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" data-signup="${esc(JSON.stringify(signed.filter(s=>s.id===c.id).map(({role,spec,flexRole,flexSpec,status})=>({role,spec,flexRole,flexSpec,status}))[0]||{}))}" ${selected?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Availability<select name="status">${options(["Available","Tentative","Absent","Late"],editingSignup?.status)}</select></label>
+      ${pair(false)}${pair(true)}<button>${signed.length ? "Sign up or update character" : "Sign up"}</button></form>` :
+      `<p>${mine ? "" : e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}
+`}
     </section><section><div class="line"><h2>${e.past ? "Attendance" : "Raid Roster"}</h2><small>${e.signups.length} signed up</small></div>${e.past ? counts(e) : capacity(e)}
 
     ${e.signups.map(s => {
@@ -177,7 +189,7 @@ export function detail(e,classIcon,color) {
       return `<article class="signupRow"><div class="line"><strong class="classLabel" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,28)}${esc(s.name)}</strong>${e.past && s.group ? `<small>Group ${esc(s.group)}</small>` : ""}<small>${esc(e.past ? s.attended || "Unmarked" : s.placement)}</small></div>
         <p>${esc(s.characterClass)}${!e.past && s.status !== s.placement ? " · " + esc(s.status) : ""}${s.guest ? " · Guest" : ""}
         ${s.role ? `<br>${esc(s.role)} · ${esc(s.spec)}` : ""}
-        ${s.flexRole ? `<br>Flex · ${esc(s.flexRole)} · ${esc(s.flexSpec)}` : ""}</p>
+        ${s.flexRole ? `<br>Off Spec · ${esc(s.flexRole)} · ${esc(s.flexSpec)}` : ""}</p>
         ${s.group ? `<p>Group ${esc(s.group)}${s.duty ? " · "+esc(s.duty) : ""}</p>` : ""}
         ${s.assigned ? `<p>Assigned · ${esc(s.assigned.role)} · ${esc(s.assigned.spec)}</p>` : ""}
         ${!e.past && e.manager && !s.mine ? alternatives(s) : ""}${plannerControls(s)}

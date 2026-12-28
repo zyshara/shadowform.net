@@ -1,5 +1,9 @@
 # Change notes
 
+## Individual raid publication
+
+Added private weekly drafts, character signups, per-run publication, configurable durations and confirmation deadlines, declines and cross-guild overlap checks. Deploy the CMS before the web tenant.
+
 ## Phase 3B
 
 Added the isolated raid host, owner-only gate, authenticated CMS client, external session and OAuth state storage, secure host-only cookies and leased guild refresh. The local pilot keeps its loopback origin and in-memory login state. The SSR test uses the platform temporary directory on Windows. See [production integration](phase-3b.md) before enabling.
