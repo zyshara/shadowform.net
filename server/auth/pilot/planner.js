@@ -293,7 +293,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     : sync?.error ? "Blizzard could not load the roster. Try refreshing again."
     : sync?.empty ? "No level 60 characters found." : "";
   const chars = account?.characters || [];
-  const characters = `<section><h2>${characterPage ? "WoW Forever · US" : "My characters"}</h2>
+  const characters = `<section><h2>${characterPage ? "WoW Forever · US" : "My Characters"}</h2>
     ${chars.map(c => {
       const name = [c.firstName,c.lastName].filter(Boolean).join(" ");
       const verified = memberships.find(g => g.characterIds.includes(c.blizzardId));

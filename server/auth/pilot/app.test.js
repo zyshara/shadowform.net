@@ -83,6 +83,7 @@ it("renders the guild pages and submits raid signups with the session actor", as
   ], characters: [{ blizzardId: "123", firstName: "Test", level: 60, race: "Human", characterClass: "Mage", faction: "Alliance", ruleset: "PvP" }] });
   const dashboard = (await call("/dashboard", session)).body;
   expect(dashboard).toContain("My Upcoming Raids");
+  expect(dashboard).toContain("<h2>My Characters</h2>");
   expect(dashboard).not.toMatch(/Schedule a raid|level 60s/);
   expect(dashboard).not.toContain("Roster →");
   accounts.mockResolvedValueOnce({ ...account, guilds: [{name:"KDEN",kden:true},{name:"Alpha",key:"alpha"}] });
