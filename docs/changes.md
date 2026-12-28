@@ -1,5 +1,9 @@
 # Change notes
 
+## Guild raid picker and invitations
+
+Managers can open scheduled rosters by instance and reset week, browse the guild alongside signups, and privately propose unsigned members. Only published seats request confirmation.
+
 ## Guild roster and profiles
 
 Display guild rank and Raid Leader together, link names to roster profiles, reserve Main Spec and Off Spec for future data, and bound the leadership list.

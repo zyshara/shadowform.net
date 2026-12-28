@@ -1,5 +1,5 @@
 "use strict";
-const {runs,key}=JSON.parse(document.querySelector("#data").textContent);
+const {runs,key,members=[],guildSlug}=JSON.parse(document.querySelector("#data").textContent);
 const root=document.querySelector("#planner"), modal=document.querySelector("#modal");
 const template=runs[0].template, roles=["Tank","Healer","Melee","Ranged"];
 const esc=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -7,7 +7,7 @@ const button=(label,action,cls="",disabled=false)=>`<button class="${cls}" data-
 const icon=role=>`<img class="role" src="/role-icons/${role}.svg" alt="${role}">`;
 const fmt=(iso,timeZone,month=true)=>new Date(iso).toLocaleString("en-US",{weekday:"short",month:month?"short":undefined,day:month?"numeric":undefined,hour:"numeric",minute:"2-digit",timeZone,timeZoneName:month?"short":undefined});
 const title=r=>esc(r.icon+" "+r.title);
-const active=s=>["Available","Late"].includes(s.status);
+const active=s=>["Available","Late","Invited"].includes(s.status);
 const seated=s=>s.assignment==="primary"||s.assignment==="flex";
 const spec=(s,a)=>a==="flex"?s.flexSpec:s.spec;
 function role(s,a){
@@ -15,9 +15,17 @@ function role(s,a){
  if(type==="Tank"||type==="Healer")return type;
  return ["Warrior","Rogue","Paladin"].includes(s.characterClass)||["Feral Combat","Enhancement"].includes(spec(s,a))?"Melee":"Ranged";
 }
+members.sort((a,b)=>a.name.localeCompare(b.name)).forEach((m,index)=>m.index=index);
 const people=[];
+const eligible=s=>!s.proposed||!!s.assignment;
 for(const [i,r] of runs.entries()){
  r.i=i;
+ // Keep unsigned entries separate from real signup positions in the server payload.
+ for(const m of [...members,...(r.draft||[]).filter(d=>d.invited)]){
+  if(!m.id||r.rows.some(s=>s.id===m.id||s.name.toLowerCase()===m.name.toLowerCase()))continue;
+  const d=r.draft?.find(t=>t.id===m.id&&t.invited);
+  r.rows.push({id:m.id,name:m.name,characterClass:m.characterClass,proposed:true,status:"Invited",link:"proposed:"+m.id,role:d?.role,spec:d?.spec});
+ }
  r.work=r.rows.map((s,j)=>{
   let person=people.find(p=>p.id===s.id);
   if(!person){person={id:s.id,index:people.length,entries:[]};people.push(person)}
@@ -34,13 +42,13 @@ for(const r of runs){
  }
 }
 const live=(s)=>runs[s.i].rows[s.j];
-const positions=(r)=>r.work.map(s=>[s.assignment||null,s.slot||0,s.duty||""]);
+const positions=(r)=>r.work.map(s=>[s.assignment||null,s.slot||0,s.duty||"",s.proposed&&s.assignment?s.role:null,s.proposed&&s.assignment?s.spec:null]);
 const modified=r=>JSON.stringify(positions(r))!==JSON.stringify(positions({work:r.rows}));
 const overlap=(a,b)=>Date.parse(a.startsAt)<Date.parse(b.startsAt)+b.duration*60000&&Date.parse(b.startsAt)<Date.parse(a.startsAt)+a.duration*60000;
 const conflict=(s,t)=>seated(t)&&(s.id===t.id||s.link===t.link&&overlap(runs[s.i],runs[t.i]));
 let published=false,busy=false,tab=0,filter="All",query="",density="Comfortable",message="",drag=null,historyStack=[];
 const snapshot=()=>runs.map(positions);
-function display(s){return published?{...s,...live(s)}:s}
+function display(s){return published?{...live(s),i:s.i,j:s.j,person:s.person}:s}
 function specImage(s,a){
  const tree=spec(s,a);
  const short=tree==="Feral Combat"?(role(s,a)==="Tank"?"Bear":"Feral"):tree==="Shadow Magic"?"Shadow":tree;
@@ -56,7 +64,7 @@ function skills(s,pool=false){
 const classColor=s=>({Warrior:"#c79c6e",Paladin:"#f58cba",Druid:"#ff7d0a",Priest:"#fff",Warlock:"#ad98e2",Hunter:"#abd473",Mage:"#69ccf0",Shaman:"#449aff",Rogue:"#fff569"})[s.characterClass]||"#fff";
 function card(s,pool=false){
  const original=live(s),r=runs[s.i];
- const status=pool?people[s.person].entries.map(t=>`<span class="token" title="${title(runs[t.i])} · ${fmt(runs[t.i].startsAt,"America/Chicago")}">${esc(runs[t.i].icon)}</span>`).join(""):s.assignment==="bench"?"Benched":!published?"Assigned":s.manual?"Manual":original.confirmed?"✓ Confirmed":Date.now()>=Date.parse(r.confirmBy)?"Overdue":"Pending";
+ const status=pool?people[s.person].entries.filter(eligible).map(t=>`<span class="token" title="${title(runs[t.i])} · ${fmt(runs[t.i].startsAt,"America/Chicago")}">${esc(runs[t.i].icon)}</span>`).join(""):s.assignment==="bench"?"Benched":!published?"Assigned":s.manual?"Manual":original.confirmed?"✓ Confirmed":Date.now()>=Date.parse(r.confirmBy)?"Overdue":"Pending";
  const color=classColor(s);
  return `<div class="seat" style="--ink:${color}" draggable="${!published}" data-player="${s.i}:${s.j}">
  <button class="person" data-action="choose:${s.i}:${s.j}" ${published?"disabled":""}><img src="/class-icons/${esc(s.characterClass.toLowerCase())}.jpg" alt=""><span class="who"><b>${esc(s.name)}</b><em>${esc(s.characterClass)}${s.status==="Late"?" · Late":""}${s.duty?" · "+esc(s.duty):""}</em></span></button>
@@ -65,12 +73,59 @@ function card(s,pool=false){
 function matches(s){
  return (filter==="All"||role(s,"primary")===filter||s.flexSpec&&role(s,"flex")===filter)&&[s.name,s.spec,s.flexSpec,s.characterClass].join(" ").toLowerCase().includes(query.toLowerCase());
 }
+let directory=false;
+function memberRow(m,r){
+ return r.work.find(s=>s.id===m.id||s.name.toLowerCase()===m.name.toLowerCase());
+}
+function memberState(s){
+ if(!s)return "Not signed up";
+ const t=display(s);
+ if(t.assignment==="bench")return "Benched";
+ if(seated(t))return !published?"Assigned":t.confirmed?"Confirmed":"Placed";
+ if(t.proposed)return "Not signed up";
+ return t.status==="Available"?"Signed up":t.status;
+}
+function memberCard(m){
+ const states=runs.map(r=>`<span title="${title(r)}">${esc(r.icon)} ${esc(memberState(memberRow(m,r)))}</span>`).join("");
+ return `<button class="seat guildMember" data-action="member:${m.index}" style="--ink:${classColor(m)}">
+   <img src="/class-icons/${esc(m.characterClass.toLowerCase())}.jpg" alt="">
+   <span class="who"><b>${esc(m.name)}</b><em>${esc(m.characterClass)}</em></span>
+   <span class="memberStates">${states}</span></button>`;
+}
+function memberDialog(m){
+ const choices=runs.map(r=>{
+  const s=memberRow(m,r);
+  const unsigned=s?.proposed&&!s.assignment;
+  const canAdd=unsigned&&m.specs?.length&&!published;
+  const occupied=r.work.filter(seated).length;
+  return `<section class="optionRun"><div class="row"><h3>${title(r)}</h3><span class="availability">${esc(memberState(s))}</span></div>
+    <div class="times">${clocksFor(r)}</div>
+    ${canAdd?`<div class="proposalFields">
+     <label>Spec<select name="proposedSpec"><option value="">Choose spec</option>${m.specs.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label>
+     <label>Role<select name="proposedRole"><option>Tank</option><option>Healer</option><option>DPS</option></select></label></div>
+     <div class="pickActions">${button("Bench","invite:"+r.i+":"+s.j+":bench","",true)}${button(occupied>=template.size?"Run full":"Add to draft","invite:"+r.i+":"+s.j+":primary","purple",true)}</div>`:
+     !published && s && active(s) && !unsigned?button("Manage placement →","choose:"+s.i+":"+s.j,"purple"):""}
+    </section>`;
+ }).join("");
+ dialog(`<div class="assignPlayer"><div class="playerHead"><img src="/class-icons/${esc(m.characterClass.toLowerCase())}.jpg" alt=""><div><small>${esc(m.characterClass)} · Guild member</small><h2 style="color:${classColor(m)}">${esc(m.name)}</h2></div><button data-action="close" aria-label="Close">×</button></div>
+ ${published?"":'<p class="proposalNote">Drafts are private. Publishing a seat requests confirmation from the linked player. Bench spots do not require confirmation.</p>'}
+ <div class="optionsList">${choices}</div></div>`);
+ for(const spec of modal.querySelectorAll("[name=proposedSpec]")){
+  spec.onchange=()=>{
+   const box=spec.closest("section");
+   box.querySelector("[name=proposedRole]").value=spec.value==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(spec.value)?"Healer":"DPS";
+   for(const btn of box.querySelectorAll("[data-action^='invite:']"))btn.disabled=!spec.value||btn.textContent==="Run full";
+  };
+ }
+}
 function pool(){
- const players=people.map(p=>p.entries.map(display).find(s=>matches(s)&&!seated(s)&&!p.entries.some(t=>seated(display(t))))).filter(Boolean);
- return `<section class="panel pool ${tab===0?"active":""}"><div class="row"><h2>Available Raiders</h2><span class="counter">${players.length}</span></div>
- <input id="search" placeholder="Search name, class or spec…" aria-label="Find a raider" value="${esc(query)}">
- <div class="filters">${["All",...roles].map(v=>button((v==="All"?"":icon(v))+v,"filter:"+v,filter===v?"purple":"")).join("")}</div>
- <div class="poolList">${players.map(s=>card(s,true)).join("")||"<p>No available raiders match.</p>"}</div></section>`
+ const players=people.map(p=>p.entries.map(display).find(s=>!s.proposed&&s.status!=="Invited"&&matches(s)&&!seated(s)&&!p.entries.some(t=>seated(display(t))))).filter(Boolean);
+ const rows=directory?members.filter(m=>(m.name+" "+m.characterClass).toLowerCase().includes(query.toLowerCase())):players;
+ return `<section class="panel pool ${tab===0?"active":""}">
+ <div class="poolTabs">${button("Raider Signups","source:signups",directory?"":"purple")}${button("All Guild Members","source:members",directory?"purple":"")}</div>
+ <div class="poolSearch"><input id="search" aria-label="Find a raider" placeholder="Search name, class${directory?"":" or spec"}…" value="${esc(query)}"><span class="counter">${rows.length}</span></div>
+ ${directory?"":`<div class="filters">${["All",...roles].map(v=>button((v==="All"?"":icon(v))+v,"filter:"+v,filter===v?"purple":"")).join("")}</div>`}
+ <div class="poolList">${rows.map(s=>directory?memberCard(s):card(s,true)).join("")||(directory?"<p>No matching guild members.</p>":"<p>No unassigned signups match.</p>")}</div></section>`
 }
 function run(r){
  const rows=r.work.map(display),filled=rows.filter(seated),bench=rows.filter(s=>s.assignment==="bench");
@@ -96,7 +151,7 @@ function run(r){
 }
 function render(){
  document.body.className=density.toLowerCase();
- root.innerHTML=`<div class="hero"><small>WoW Forever · Raid Planner</small><h1>${esc(template.name)} · ${template.size}m</h1><a href="/raids/${esc(key)}">← Back to raid</a> · Suggested per run · 2 tanks, ${template.healers===2?"2–3":template.healers} healers</div>
+ root.innerHTML=`<div class="hero"><small>WoW Forever · Raid Planner</small><h1>${esc(template.name)} · ${template.size}m</h1><a href="/raids/${esc(key)}">← Back to raid</a> ${guildSlug?`· <a href="/guilds/${esc(guildSlug)}/planner">Raid Planner</a>`:""} · Suggested per run · 2 tanks, ${template.healers===2?"2–3":template.healers} healers</div>
  <div class="tools"><div class="actions">${button("Draft","draft",published?"":"purple")}${button("Published","live",published?"purple":"")} ${button("Undo","undo","",published||busy||!historyStack.length)}</div>
  <div class="actions">${["Comfortable","Compact","Overview"].map(d=>button(d,"density:"+d,density===d?"purple":"")).join("")}</div></div>
  <div class="note" role="status">${esc(message || (published?"Published rosters · Read only":"Choose a spec, then click the card or drag it to a run. MS = Main Spec · OS = Off Spec. Drafts save automatically."))}</div>
@@ -110,12 +165,14 @@ function dialog(html){
  if(!modal.open)modal.showModal();
 }
 function restore(snapshot){
- runs.forEach((r,i)=>r.work.forEach((s,j)=>{[s.assignment,s.slot,s.duty]=snapshot[i][j]}));
+ runs.forEach((r,i)=>r.work.forEach((s,j)=>{const [assignment,slot,duty,role,spec]=snapshot[i][j];Object.assign(s,{assignment,slot,duty});if(s.proposed)Object.assign(s,{role,spec})}));
 }
-const problems={stale:"Someone changed this raid. Refresh to see the latest roster.",overlap:"A player is rostered in an overlapping raid. Check start times and durations.",assigned:"This character is already rostered for another "+template.name+" run this week. Publish the removal first.",expired:"The confirmation deadline passed. Edit the raid deadline before requesting confirmations.",duty:"Choose only one main tank and one off tank."};
+const problems={membership:"Check that all invited characters are still on the synced guild roster.",invites:"Add this character to the raid's invite list before assigning them.",stale:"Someone changed this raid. Refresh to see the latest roster.",overlap:"A player is rostered in an overlapping raid. Check start times and durations.",assigned:"This character is already rostered for another "+template.name+" run this week. Publish the removal first.",expired:"The confirmation deadline passed. Edit the raid deadline before requesting confirmations.",duty:"Choose only one main tank and one off tank."};
 async function save(r,action){
  const body=new URLSearchParams({planner:"1",key:r.key,revision:r.revision});
- r.work.forEach((s,i)=>{
+ const rows=r.work.filter(eligible);
+ body.set("additions",JSON.stringify(rows.filter(s=>s.proposed).map(({id,role,spec})=>({id,role,spec}))));
+ rows.forEach((s,i)=>{
   body.set("slot"+i,seated(s)?s.slot:s.assignment==="bench"?"bench":"0");
   if(seated(s)){
    body.set("choice"+i,s.assignment);
@@ -124,6 +181,10 @@ async function save(r,action){
  });
  const response=await fetch("/raids/"+action,{method:"POST",body});
  const data=await response.json();
+ if(data?.reason==="unlinked"){
+  const name=r.work.find(t=>t.id===data.id)?.name || "A drafted character";
+  throw Error(name+" needs a linked Battle.net character before publication. The draft is saved. Release that spot or ask the player to import their character.");
+ }
  if(!data?.saved)throw Error(problems[data?.reason]||"Unable to save. Refresh the page and check your access.");
  r.revision=data.revision;
 }
@@ -170,7 +231,7 @@ function clocksFor(r,deadline=false){
  return ["America/Chicago",undefined].map(zone=>`<span><small>${zone?"Server time":"Your local time"}</small>${fmt(r.startsAt,zone)}${deadline?`<time>Confirm by ${fmt(r.confirmBy,zone,false)}</time>`:""}</span>`).join("");
 }
 function choose(s){
- const entries=people[s.person].entries;
+ const entries=people[s.person].entries.filter(eligible);
  const cards=entries.map(t=>{
   const r=runs[t.i],id=t.i+":"+t.j;
   const pick=seated(t)?t.assignment:selected(t);
@@ -250,10 +311,18 @@ document.addEventListener("click",async e=>{
  if(act==="reload")return location.reload();
  if(busy)return;
  if(act==="live"||act==="draft"){published=act==="live";message=""}
+ else if(act==="source"){directory=i==="members";query="";filter="All"}
+ else if(act==="member")return memberDialog(members[i]);
  else if(act==="filter")filter=i;
  else if(act==="tab")tab=+i;
  else if(act==="density")density=i;
  else if(published)return;
+ else if(act==="invite"){
+  const box=e.target.closest(".optionRun");
+  s.spec=box.querySelector("[name=proposedSpec]").value;
+  s.role=box.querySelector("[name=proposedRole]").value;
+  if(s.spec)return place(s,a,0);
+ }
  else if(act==="review")return review(r);
  else if(act==="undo"&&historyStack.length)return edit(()=>restore(historyStack.pop()),true);
  else if(act==="choose")return choose(s);
@@ -265,10 +334,10 @@ document.addEventListener("click",async e=>{
  else if(act==="spec"||act==="place"||act==="move")return place(s,a,Number(n)||0,act==="move");
  else if(act==="release")return edit(()=>clear(s));
  else if(act==="duty")return edit(()=>s.duty=["","Main Tank","Off Tank"][a]);
- else if(act==="pick")return dialog('<h2>'+title(r)+'</h2>'+ (r.work.filter(t=>active(t)&&!seated(t)).map(t=>'<div class="row"><b>'+esc(t.name)+'</b><div class="actions">'+(+j?["primary","flex"].filter(v=>spec(t,v)).map(v=>button(icon(role(t,v))+" "+esc(spec(t,v)),["place",i,t.j,v,j].join(":"))).join(""):button("Bench","place:"+i+":"+t.j+":bench:0"))+'</div></div>').join("")||"<p>No available signups.</p>"));
+ else if(act==="pick")return dialog('<h2>'+title(r)+'</h2>'+ (r.work.filter(t=>active(t)&&eligible(t)&&!seated(t)).map(t=>'<div class="row"><b>'+esc(t.name)+'</b><div class="actions">'+(+j?["primary","flex"].filter(v=>spec(t,v)).map(v=>button(icon(role(t,v))+" "+esc(spec(t,v)),["place",i,t.j,v,j].join(":"))).join(""):button("Bench","place:"+i+":"+t.j+":bench:0"))+'</div></div>').join("")||"<p>No available signups.</p>"));
  else if(act==="publish"){
   busy=true;modal.close();message="Publishing…";render();
-  try{await save(r,"compose");location.reload()}catch(err){failure(err)}
+  try{await save(r,"compose");location.reload()}catch(err){busy=false;message="Publication failed. Review the draft.";render();dialog("<h2>Check the roster</h2><p>"+esc(err.message)+"</p>"+button("Reload","reload"))}
   return;
  }
  render();
@@ -288,7 +357,7 @@ root.addEventListener("drop",e=>{
  if(!target||!drag||busy||published)return;
  e.preventDefault();
  const [i,slot]=target.dataset.drop.split(":").map(Number);
- const s=people[drag.s.person].entries.find(t=>t.i===i);
+ const s=people[drag.s.person].entries.find(t=>t.i===i&&eligible(t));
  const a=drag.a||(seated(drag.s)?drag.s.assignment:"primary");
  drag=null;
  if(!s||slot&&a==="flex"&&!s.flexSpec)return dialog("<p>This player or spec is unavailable for this run.</p>");

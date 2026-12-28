@@ -74,3 +74,7 @@ Horizon error pages render with static inline SVG and CSS independently of accou
 Schedule forms submit three offsets. Express validates and converts them to integer minutes. The CMS prefers confirmMinutes over legacy hours and accepts old requests. Existing raids retain their cutoff, while new and duplicated raids default to 1440 minutes. No schema migration is needed.
 
 Roster profile links use the guild roster route with a character name query because ordinary members do not receive other characters’ IDs. Resolve names only within the viewer’s authorized guild snapshot. A rename changes the profile URL. Profile specs are placeholders, independent of raid signup specs.
+
+### Guild planner and unsigned characters
+
+The guild planner route groups active runs by guild, template and reset week. Its roster comes from the same guild as the selected raid. Proposed members travel separately from indexed signup fields and live only in the private settings draft. The CMS rechecks the current guild roster, submitted class spec, invitation list and authenticated manager. Publication resolves the current Battle.net character owner on the server, checks overlaps, then creates an Invited row with a normal confirmation ticket for a seat. A bench placement has no ticket. Unlinked characters block publication until linked or removed. No account identifiers are accepted from the planner.

@@ -253,7 +253,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
       res.sendStatus(image?.status || 403);
     });
   app.use(imagePath, (err,_req,res,_next) => res.sendStatus(err.status === 413 ? 413 : 400));
-  app.get(["/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
+  app.get(["/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
     const active = await sessions.get(key);
     let account = active && await accounts("current", active.actor);
@@ -270,7 +270,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.path !== "/" && !account) return res.redirect(303, "/");
     const target=req.params.slug==="kden" ? "forever:us:35728" : req.params.slug;
     const raid=req.params.key && account?.events?.find(e=>e.key===req.params.key);
-    const focus=target || (owner && raid?.guildKey);
+    const focus=target || ((owner || (raid?.manager && "plan" in req.query)) && raid?.guildKey);
     if (sample && ((target && target!==view.key) || (req.params.key && !raid) ||
         (!sample.guild.canManage && (req.path.endsWith("/admin") || req.path==="/raids/new" || "edit" in req.query || "duplicate" in req.query)))) {
       return res.redirect(303,"/dashboard");
@@ -291,6 +291,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
     if (req.path.endsWith("/roster") && "character" in req.query &&
         !guild.members.some(c=>c.name === req.query.character)) return sendError(req,res,404);
+    if (req.path.endsWith("/planner") && (!guild?.canManage || sample)) return sendError(req,res,403);
     if (req.path.endsWith("/admin") && !guild?.canBrand) return sendError(req,res,403);
     if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return sendError(req,res,403);
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return sendError(req,res,404);
@@ -304,7 +305,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
           rows:e.signups.map(({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link})=>
             ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link}))
         }));
-      const data=JSON.stringify({runs,key:raid.key}).replaceAll("<","\\u003c");
+      const members=guild?.canManage && guild.key===raid.guildKey
+        ? guild.members.map(({id,name,characterClass,specs})=>({id,name,characterClass,specs})) : [];
+      const guildSlug=raid.guildKey==="forever:us:35728"?"kden":encodeURIComponent(raid.guildKey);
+      const data=JSON.stringify({runs,key:raid.key,members,guildSlug}).replaceAll("<","\\u003c");
       return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/composition.js"></script></body></html>');
     }
     const html=renderPlanner({

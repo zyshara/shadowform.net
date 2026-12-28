@@ -471,6 +471,26 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(copy).toContain('name="start" value=""');
 });
 
+it("gates the planner picker and groups only this guild’s upcoming raids by instance and week",async()=>{
+  const start=await begin();
+  const session=(await call(start.path,start.cookie)).cookie;
+  const path="/guilds/kden/planner";
+  const guild={key:"forever:us:35728",name:"KDEN",members:[{id:"101",name:"Example",characterClass:"Priest",specs:["Holy"]}],available:true};
+  const template={name:"Barrow Deeps",size:10,tanks:2,healers:2};
+  const raid={key:"one",manager:true,guildKey:guild.key,templateKey:"barrow",template,pool:"2027-01-05",title:"Saturday",signups:[]};
+  const events=[raid,{...raid,key:"two",title:"Sunday"},{...raid,key:"next",pool:"2027-01-12",title:"Next week"},
+    {...raid,key:"outside",guildKey:"another",title:"Wrong guild"},{...raid,key:"old",past:true,title:"History only"}];
+  accounts.mockImplementation(async action=>action==="current"?{...account,events,templates:{barrow:template}}:guild);
+  expect((await call(path,session)).status).toBe(403);
+  guild.canManage=true;
+  const page=await call(path,session);
+  expect(page.body).toContain("Plan 2 runs");
+  expect(page.body).toContain("/raids/next?plan");
+  expect(page.body).not.toMatch(/Wrong guild|History only/);
+  const plan=await call("/raids/one?plan",session);
+  expect(plan.body).toContain('"members":[{"id":"101"');
+  expect(plan.body).not.toMatch(/Next week|Wrong guild|History only/);
+});
 it("requires guild branding access for the editor and each upload", async () => {
   const path = "/guilds/kden/admin", url = "/guilds/kden/images/icon";
   const headers = { "content-type": "image/png" };
@@ -489,6 +509,7 @@ it("requires guild branding access for the editor and each upload", async () => 
   ]});
   const overview = (await call("/guilds/kden",session)).body;
   expect(overview).toContain("2 Raiders · Synced");
+  expect(overview).toContain('href="/guilds/kden/planner"');
   expect(overview.match(/Schedule a Raid →/g)).toHaveLength(1);
   expect(overview).toContain("Officer · Raid Leader");
   expect(overview).not.toContain("Site Admin");

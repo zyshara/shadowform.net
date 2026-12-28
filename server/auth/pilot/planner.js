@@ -76,6 +76,26 @@ function leadership(guild, home) {
       <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</section>`;
 }
 
+function plannerIndex(guild, account, events) {
+  const upcoming=events.filter(e=>e.guildKey===guild.key && e.manager && e.pool && !e.past && !e.cancelled);
+  return `<section class="planIndex"><div class="line"><h2>Raid instances</h2>${scheduleLink(guild,"button adminLink")}</div>
+    ${Object.entries(account.templates||{}).map(([id,t])=>{
+      const weeks=new Map();
+      for(const raid of upcoming.filter(e=>e.templateKey===id)){
+        if(!weeks.has(raid.pool))weeks.set(raid.pool,[]);
+        weeks.get(raid.pool).push(raid);
+      }
+      return `<article><h3>${escape(t.name)} · ${t.size} players</h3>
+        ${[...weeks].map(([date,runs])=>{
+          const week=new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+          return `<div class="planWeek"><div><small>Week of ${week}</small>
+            ${runs.map(r=>`<div>${escape(r.icon)} ${escape(r.title)}</div>`).join("")}</div>
+            <a class="button adminLink" href="/raids/${encodeURIComponent(runs[0].key)}?plan">Plan ${runs.length===1?"run":runs.length+" runs"} →</a></div>`;
+        }).join("")||'<p>No upcoming runs scheduled.</p>'}</article>`;
+    }).join("")}
+  </section>`;
+}
+
 function overview(guild, events, home) {
   const list = home + "/roster";
   const past = events.filter(e => !e.cancelled && e.past).reverse();
@@ -278,9 +298,10 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const controls=viewControls(picker,guild,path);
   const settings = path === "/settings", directory = path === "/guilds";
   const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
-  const full = path.startsWith("/guilds/") && !listing && !admin;
-  const home = path.replace(/\/(admin|roster)$/, ""), list = home + "/roster";
-  const guildView = full || listing || admin;
+  const planning=path.startsWith("/guilds/") && path.endsWith("/planner");
+  const full = path.startsWith("/guilds/") && !listing && !admin && !planning;
+  const home = path.replace(/\/(admin|roster|planner)$/, ""), list = home + "/roster";
+  const guildView = full || listing || admin || planning;
   const icon = (g, url) => g?.icon ? `<img class="guildIcon" alt="" src="${url}/images/icon">` : "";
   const guildName = guildTag(guild?.name || "KDEN");
   const access = guild?.available;
@@ -362,13 +383,14 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
-    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
       ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}</div>` : ""}
-    ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
+    ${admin || planning ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
     <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button adminLink")}` : `<a href="${home}">← Guild overview</a>`}
+    ${full && guild.canManage && !picker?.view ? `<a class="button adminLink" href="${home}/planner">Raid Planner →</a>` : ""}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
@@ -376,7 +398,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
     ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
-      : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
+      : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
       : event ? raidDetails(event,memberships) + (event.past && event.template ? attendanceBoard(event,event.manager && query.attendance==="edit" && event.signups.length) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`

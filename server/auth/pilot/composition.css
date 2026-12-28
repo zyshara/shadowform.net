@@ -139,3 +139,13 @@ dialog:has(.assignPlayer){width:min(598px,94vw);padding:0;border-color:#624b77;m
  .assignPlayer .pickSpecs{grid-template-columns:1fr}
  .assignPlayer .pickActions .purple{flex:1}
 }
+.poolTabs,.poolSearch,.proposalFields{display:flex;align-items:center;gap:8px}
+.poolTabs button{flex:1;align-self:stretch;font-size:13px;padding:9px 4px}
+.poolSearch{margin:12px 0}
+.poolSearch input{margin:0;flex:1;min-width:0}
+.guildMember{font-size:14px}
+.memberStates{display:flex;gap:6px 12px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.proposalFields label{display:grid;gap:6px;flex:1;min-width:0;font-size:13px;color:var(--dim)}
+.proposalFields select{width:100%;padding:10px 6px;background:#100c17;color:#f6edff;border:1px solid var(--line);border-radius:6px;font:inherit}
+dialog .proposalNote{margin:16px 22px 0;color:var(--dim)}
+dialog:has(.proposalNote)>.actions{margin:0 18px 18px}
