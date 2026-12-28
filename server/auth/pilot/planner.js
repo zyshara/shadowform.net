@@ -35,7 +35,7 @@ function roster(guild, query, list) {
     <button>Apply</button><a href="${list}">Reset</a></form>
     <div class="row caption"><span>Character</span><span>Class</span></div>
     ${rows.map(c => `<div class="row" id="member-${escape(c.id || c.name)}">
-      <strong style="color:${color(c.characterClass)}">${escape(c.name)} ${c.siteAdmin ? siteBadge : c.mine ? "<small>✦ You</small>" : ""}</strong>
+      <strong style="color:${color(c.characterClass)}">${escape(c.name)} ${c.mine ? "<small>✦ You</small>" : ""}</strong>
       <span>${escape(c.characterClass)}</span></div>`).join("") || "<p>No characters match these filters.</p>"}
   </section>`;
 }
@@ -50,9 +50,9 @@ function leadership(guild, home) {
     const title = c.inferred;
     return { c, labels: roles.filter(role => role === title || (role === "Raid Leader" && c.raidLeader)) };
   }).filter(row => row.labels.length).sort((a,b) => roles.indexOf(a.labels[0]) - roles.indexOf(b.labels[0]));
-  return `<section><div class="line"><h2>Guild Leadership</h2>
+  return `<section class="leaders"><div class="line"><h2>Guild Leadership</h2>
     ${guild.canBrand ? `<a href="${home}/admin#leadership">Edit roles →</a>` : ""}</div>
-    ${rows.map(({c,labels}) => `<div class="line leader"><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong>
+    ${rows.map(({c,labels}) => `<div class="leader"><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong>
       <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</section>`;
 }
 
@@ -63,7 +63,7 @@ function overview(guild, events, home) {
     `<a class="bar" href="${list}?q=${encodeURIComponent(name)}" style="--ink:${color(name)}">
       <span class="classLabel">${classIcon(name)}${escape(name)}</span>
       <span class="track"><b style="width:${count / guild.members.length * 100}%"></b></span>${count}</a>`).join("");
-  return `<section><div class="line"><h2>Upcoming Raids</h2>${scheduleLink(guild)}</div>
+  return `<section><h2>Upcoming Raids</h2>
       ${summaries(events.filter(e => !e.cancelled && !e.past),"No upcoming raids.", { showGuild: false })}
     </section>
     <div class="grid guildStats">
@@ -252,7 +252,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
       const verified = memberships.find(g => g.characterIds.includes(c.blizzardId));
       return `<article class="characterCard">${classIcon(c.characterClass, 56)}
       <div>${verified ? `<small class="membership">${guildTag(verified.name)} · Guild member</small>` : ""}
-      <strong style="color:${color(c.characterClass)}">${escape(name)}${account.plannerOwner ? siteBadge : ""}</strong>
+      <strong style="color:${color(c.characterClass)}">${escape(name)}</strong>
       <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
       </div></article>`;
     }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
@@ -267,7 +267,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
       ${!event.past && event.template && event.revision ? '<a class="button" href="#lineup">Manage groups ↓</a>' : ""}` : ""}
     ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
-    ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} level 60s · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
+    ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
     <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button")}` : `<a href="${home}">← Guild overview</a>`}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

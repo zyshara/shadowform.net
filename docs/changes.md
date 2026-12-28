@@ -85,3 +85,5 @@ The wedding site was already absent from the tenant registry. Its remaining pass
 ## December 28, 2026 · Phase 4
 
 New Discord registrations continue through a single-use Battle.net verification step. Existing Battle.net users must sign in directly and link Discord in Account. Battle.net login imports level 60 characters.
+
+Guild pages now count raiders and keep scheduling in the header. Leadership rows stack on narrow panels. Only guild permissions display Site Admin.

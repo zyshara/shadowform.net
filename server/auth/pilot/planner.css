@@ -148,8 +148,13 @@ article,.copy{overflow-wrap:anywhere}
 .historyTime{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim)}
 .guildStats{align-items:stretch}
 .guildStats .line,.roleEditor{flex-wrap:wrap}
-.leader,.roleEditor{border-top:1px solid var(--line);padding:14px 0;gap:8px}
-.leader span{font-size:14px}
+.roleEditor{border-top:1px solid var(--line);padding:14px 0;gap:8px}
+.leaders{container-type:inline-size}
+.leaders>.line{margin-bottom:14px}
+.leader{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 14px;line-height:1.4;padding:11px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.leader span{font-size:14px;color:var(--dim)}
+.leader:last-child{padding-bottom:0}
+@container (max-width:360px){.leader{grid-template-columns:1fr}}
 #leadership,.registry{margin-top:24px}
 .adminNav{margin-top:14px;flex-wrap:wrap;gap:14px}
 .adminNav a{padding:0;color:#ddc6ff}

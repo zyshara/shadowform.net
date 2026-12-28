@@ -374,7 +374,18 @@ it("requires guild branding access for the editor and each upload", async () => 
   expect((await call(path,session)).status).toBe(403);
   expect((await call(url,session,headers,"data")).status).toBe(403);
   guild.canBrand = true;
+  Object.assign(guild,{canManage:true,key:"forever:us:35728",syncedAt:new Date().toISOString(),members:[
+    {name:"Example",characterClass:"Priest",siteAdmin:true,id:"1"},
+    {name:"Leader",characterClass:"Mage",inferred:"Officer",raidLeader:true,id:"2"},
+  ]});
+  const overview = (await call("/guilds/kden",session)).body;
+  expect(overview).toContain("2 Raiders · Synced");
+  expect(overview.match(/Schedule a Raid →/g)).toHaveLength(1);
+  expect(overview).toContain("Officer · Raid Leader");
+  expect(overview).not.toContain("Site Admin");
+  expect((await call("/guilds/kden/roster",session)).body).not.toContain("Site Admin");
   const page = await call(path,session);
+  expect(page.body).toContain("Site Admin");
   expect(page.body).toContain("Save banner");
   expect(page.body).toContain("Save icon");
   expect((await call(url,session,{"content-type":"image/svg+xml"},"data")).status).toBe(415);
