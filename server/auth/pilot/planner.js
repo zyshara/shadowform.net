@@ -242,8 +242,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     <small class="guildEyebrow">Alliance · US PvP</small>
     <div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
     <a href="${guildPath(g)}">Guild overview →</a></div>
-    <small>Open for signup</small>
-    ${summaries(events.filter(e => e.guildKey === g.key && e.open && e.choices.length && !e.signups.some(s => s.mine)), "No new raids open for signup.")}
+    ${summaries(events.filter(e => e.guildKey === g.key && e.open && e.choices.length && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false})}
   </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
   const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
   const characterPage = path === "/characters";

@@ -340,7 +340,7 @@ small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
 .raidWhen time{color:var(--body);font-weight:400}
 .raidWhen time span{display:block;font-weight:600;color:var(--heading);margin-bottom:2px}
 .guildEyebrow{display:block;color:var(--gold);margin-bottom:8px}
-.guildSection>.line{margin-bottom:16px}
+.guildSection>.line{margin-bottom:0}
 .event .eventHost{margin:0 0 12px;gap:8px 14px}
 .eventHost>a,.eventHost>span{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:var(--text-value);color:var(--heading)}
 .eventHost>a:hover{color:var(--gold)}

@@ -314,6 +314,9 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(page.split("<h2>&lt;Beta&gt;</h2>")[1]).not.toContain("Sample fight");
   expect((await call("/raids/new",session)).status).toBe(403);
   event.template = { name: "Barrow Deeps", size: 10, tanks: 2, healers: 2 };
+  const signupPanel = (await call("/dashboard",session)).body;
+  expect(signupPanel).not.toMatch(/Open for signup|0\/10 placed|0\/2 tanks/);
+  expect(signupPanel).toContain("Sign up →");
   const detail = (await call("/raids/example",session)).body;
   expect(detail).toContain("WoW Forever · &lt;Alpha&gt;");
   expect(detail).toContain("<h2>Raid Details</h2>");

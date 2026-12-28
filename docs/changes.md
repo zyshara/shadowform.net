@@ -92,3 +92,4 @@ Guild members can read attendance for non-cancelled guild, public and PUG raids 
 Planner owner can preview a guild character and role from the footer. Preview is read-only, scoped to one guild and uses no other account session.
 Adopt Refined Shadowform typography, split raid dates and times, distinguish gold management actions from purple member actions, and place View As below the footer.
 Dashboard upcoming raids identify the host with a guild icon or initial and omit composition totals. Guild signup panels show realm and faction above the guild and visibility alone per raid.
+Dashboard guild raid lists retain the upcoming raid divider and omit the signup heading and composition totals.
