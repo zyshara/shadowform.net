@@ -5,6 +5,7 @@ import { sslRedirect, noCacheHtml, stripTrailingSlash } from "#middleware/index.
 import { canonicalHostRedirect } from "#lib/appsConfig.js";
 import { registerApiRoutes } from "#routes/api.js";
 import { registerSsrRoutes } from "#routes/ssr.js";
+import { registerPlanner } from "#apps/raid/index.js";
 
 // Building the app never starts a listener or schedules background work.
 export function createApp() {
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(compression());
   app.use(noCacheHtml);
   app.use(stripTrailingSlash);
+  registerPlanner(app);
   registerApiRoutes(app);
   registerSsrRoutes(app);
   return app;

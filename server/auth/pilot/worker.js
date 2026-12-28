@@ -5,6 +5,10 @@ import { randomUUID } from "node:crypto";
 export async function startWorker({ test = false } = {}) {
   const cwd = fileURLToPath(new URL("../../../../shadowform-strapi-accounts/", import.meta.url));
   const env = { NODE_ENV: test ? "test" : "development" };
+  const owner = process.env.SF_PLANNER_OWNER_ID;
+  if (!test && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(owner)) {
+    env.SF_PLANNER_OWNER_ID = owner;
+  }
   for (const key of ["PATH", "SystemRoot", "HOME", "USERPROFILE", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA"]) {
     if (process.env[key]) env[key] = process.env[key];
   }
@@ -20,7 +24,7 @@ export async function startWorker({ test = false } = {}) {
       for (const item of pending.values()) item.reject(failure);
       pending.clear();
     });
-    worker.on("message", ({ ready, id, account, denied }) => {
+    worker.on("message", ({ ready, id, account, denied, conflict }) => {
       if (ready) {
         clearTimeout(timer);
         return resolve();
@@ -28,7 +32,8 @@ export async function startWorker({ test = false } = {}) {
       const item = pending.get(id);
       if (!item) return;
       pending.delete(id);
-      if (account || denied) item.resolve(account ?? null);
+      if (conflict) item.resolve({ conflict: true });
+      else if (account || denied) item.resolve(account ?? null);
       else item.reject(new Error("Account operation failed"));
     });
   });

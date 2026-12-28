@@ -1,9 +1,10 @@
+import { resolveStart, deadlineMinutes } from "./raid-time.js";
+import { fileURLToPath } from "node:url";
+import { renderPlanner } from "./planner.js";
 import express from "express";
 import { rateLimit } from "#lib/rateLimit.js";
-import { nonce, digest, origin } from "./discord.js";
+import { nonce, digest, origin as localOrigin } from "./discord.js";
 
-const cookie = { httpOnly: true, sameSite: "lax", path: "/" };
-const attempt = "sf_pilot_attempt", session = "sf_pilot_session";
 const minute = 60000;
 function read(req, key) {
   const prefix = key + "=";
@@ -11,78 +12,205 @@ function read(req, key) {
   return digest(value || "");
 }
 
-// Single-process loopback development only. The server forgets sessions on restart.
-export function createPilot({ provider, accounts, now = Date.now }) {
+// Local development keeps Maps. The hosted planner requires an external state store.
+export function createPilot({ provider, battlenet, accounts, lookupGuild, now = Date.now, origin = localOrigin, storage }) {
+  const hosted = origin !== localOrigin;
+  if (hosted && (!storage || origin !== "https://raid.shadowform.net")) throw Error("Invalid hosted planner");
+  const cookie = { httpOnly:true, sameSite:"lax", path:"/", secure:hosted };
+  const attempt = hosted ? "__Host-zzrp_attempt" : "sf_pilot_attempt";
+  const session = hosted ? "__Host-zzrp_session" : "sf_pilot_session";
   const app = express();
-  const attempts = new Map(), sessions = new Map();
+  const attempts = storage?.attempts || new Map(), sessions = storage?.sessions || new Map();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     res.set({
-      "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      // Keep the form POST's Origin intact while withholding referrers from Discord.
+      "Cache-Control": "no-store", "Referrer-Policy": req.method === "GET" && !req.path.startsWith("/api/") ? "same-origin" : "no-referrer",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
       "X-Content-Type-Options": "nosniff",
     });
     if (req.get("host") !== new URL(origin).host) return res.sendStatus(404);
     if (req.method === "POST" && req.get("origin") !== origin) return res.sendStatus(403);
-    for (const store of [attempts, sessions]) {
+    if (!hosted) for (const store of [attempts, sessions]) {
       for (const [key, entry] of store) if (entry.until <= now()) store.delete(key);
     }
     next();
   });
-  app.post("/api/account/login/discord", rateLimit({ windowMs: minute, max: 10 }), (req, res) => {
-    if (!provider) return res.sendStatus(503);
-    if (sessions.has(read(req, session))) return res.sendStatus(409);
-    attempts.delete(read(req, attempt));
+  const providers = new Map([["discord", provider], ["battlenet", battlenet]]);
+  const labels = new Map([["discord", "Discord"], ["battlenet", "Battle.net"]]);
+  app.post(["/api/account/login/:name", "/api/account/link/:name", "/api/account/characters"], rateLimit({ windowMs: minute, max: 10 }), async (req, res) => {
+    const importing = req.path === "/api/account/characters";
+    const name = importing ? "battlenet" : req.params.name;
+    const selected = providers.get(name);
+    if (!selected) return res.sendStatus(503);
+    const linking = req.path.startsWith("/api/account/link/");
+    const sessionKey = read(req, session);
+    const active = await sessions.get(sessionKey);
+    if ((linking || importing) && !active) return res.sendStatus(401);
+    if (linking && active.freshUntil <= now()) return res.redirect(303, "/?reauth");
+    if (!linking && !importing && active) return res.sendStatus(409);
+    await attempts.delete(read(req, attempt));
     const browser = nonce(), state = nonce(), verifier = nonce();
-    attempts.set(digest(browser), { state, verifier, until: now() + 10 * minute });
+    const returnPath = importing && req.query.from === "characters" ? "/characters" : "/";
+    await attempts.set(digest(browser), { state, verifier, name, sessionKey, active, importing, returnPath, until: now() + 10 * minute });
     res.cookie(attempt, browser, { ...cookie, maxAge: 10 * minute });
-    res.redirect(303, provider.authorize(state, verifier));
+    res.redirect(303, selected.authorize(state, verifier, importing));
   });
-  app.get("/api/account/callback/discord", async (req, res) => {
+  app.get("/api/account/callback/:name", async (req, res) => {
     const key = read(req, attempt);
-    const pending = attempts.get(key);
-    if (!pending || pending.state !== req.query.state) return res.sendStatus(400);
-    attempts.delete(key);
+    const pending = hosted ? await attempts.take(key) : attempts.get(key);
+    if (!pending || pending.name !== req.params.name || pending.state !== req.query.state) return res.sendStatus(400);
+    if (!hosted) await attempts.delete(key);
     res.clearCookie(attempt, cookie);
-    if (req.query.error) return res.redirect(303, "/?cancelled");
+    const { sessionKey, active, name } = pending;
+    const valid = async () => {
+      const current = await sessions.get(sessionKey);
+      return read(req, session) === sessionKey && current?.actor === active?.actor &&
+        current?.until === active?.until && (!active || (pending.importing ? active.until : active.freshUntil) > now());
+    };
+    if (!await valid()) return res.sendStatus(403);
+    if (req.query.error) return res.redirect(303, pending.returnPath + "?cancelled");
     if (typeof req.query.code !== "string" || !req.query.code) return res.sendStatus(400);
-    const subject = await provider.exchange(req.query.code, pending.verifier);
-    const account = await accounts("discord", subject);
-    if (!account) return res.sendStatus(403);
-    sessions.delete(read(req, session));
+    if (pending.importing) {
+      const result = await battlenet.exchange(req.query.code, pending.verifier, async subject => {
+        const owner = await accounts("verifyBattleNet", { actor: active.actor, subject });
+        return await valid() && owner?.id === active.actor;
+      });
+      if (!await valid()) return res.sendStatus(403);
+      if (result.characters) {
+        const synced = await accounts("syncForever", {
+          actor: active.actor, subject: result.subject, characters: result.characters,
+        });
+        if (!await valid() || synced?.id !== active.actor) return res.sendStatus(403);
+        active.sync = result.characters.length ? undefined : { empty: true };
+      } else active.sync = result;
+      if (hosted && active.sync) return res.redirect(303, pending.returnPath + "?sync=" +
+        (active.sync.empty ? "empty" : active.sync.mismatch ? "mismatch" : "error"));
+      return res.redirect(303, pending.returnPath);
+    }
+    const subject = await providers.get(name).exchange(req.query.code, pending.verifier);
+    if (!await valid()) return res.sendStatus(403);
+    const account = active
+      ? await accounts("link", { actor: active.actor, provider: name, subject })
+      : await accounts(name, subject);
+    if (hosted && !account?.plannerOwner && !account?.conflict) return res.sendStatus(403);
+    if (account?.conflict) return res.redirect(303, "/?conflict");
+    if (!account || !await valid() || (active && account.id !== active.actor)) return res.sendStatus(403);
+    await sessions.delete(sessionKey);
     const token = nonce(), maxAge = 8 * 60 * minute;
-    sessions.set(digest(token), { actor: account.id, until: now() + maxAge });
+    await sessions.set(digest(token), { actor: account.id, freshUntil: now() + 10 * minute, until: now() + maxAge });
     res.cookie(session, token, { ...cookie, maxAge });
     res.redirect(303, "/");
   });
-  app.post("/api/account/logout", (req, res) => {
-    sessions.delete(read(req, session));
-    attempts.delete(read(req, attempt));
+  app.post("/api/account/logout", async (req, res) => {
+    await sessions.delete(read(req, session));
+    await attempts.delete(read(req, attempt));
     res.clearCookie(attempt, cookie).clearCookie(session, cookie).redirect(303, "/");
   });
-  app.get(["/", "/api/account/me"], async (req, res) => {
+  app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
+  app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
+  app.post(["/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm", "/raids/attendance"],
+    express.urlencoded({ extended: false, limit: "32kb" }), async (req, res) => {
+      const active = await sessions.get(read(req, session));
+      if (!active) return res.sendStatus(401);
+      const action = req.path.split("/").at(-1);
+      const input = req.body || {};
+      if (Object.values(input).some(v => typeof v !== "string")) return res.sendStatus(400);
+      if (action === "create" || action === "edit") {
+        const start = resolveStart(input.start);
+        const offset = deadlineMinutes(input.days, input.minutes);
+        if (action === "edit" && (!start || offset === null)) return res.redirect(303, "/raids/" + encodeURIComponent(input.key || "") + "?edit&invalidTime");
+        if (offset === null) return res.redirect(303, "/raids/new?deadline");
+        input.deadline = String(offset);
+        if (!start || (action === "create" && +start <= Date.now())) return res.redirect(303, "/raids/new?invalidTime");
+        input.startsAt = start.toISOString();
+      }
+      const result = await accounts("raidAction", { actor: active.actor, action, input });
+      if (!result?.saved) {
+        const target = action === "create" ? "/raids/new" : "/raids/" + encodeURIComponent(input.key || "");
+        const reason = ["deadline","capacity","assigned","stale","alreadySigned","duty"].includes(result?.reason) ? result.reason : "failed";
+        return res.redirect(303, target + (action === "edit" ? "?edit&" : "?") + reason);
+      }
+      res.redirect(303, "/raids/" + result.key + "?saved" + (["compose","manual","remove"].includes(action) ? "#lineup" : ""));
+    });
+  app.use("/class-icons", express.static(fileURLToPath(new URL("./class-icons/", import.meta.url)), { index: false }));
+  app.get("/guild-images.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./guild-images.js", import.meta.url))));
+  const imagePath = "/guilds/:slug/images/:kind";
+  app.post("/guilds/register",rateLimit({windowMs:minute,max:10}),express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
+    const active = await sessions.get(read(req,session));
+    if (!active) return res.sendStatus(401);
+    if (!(await accounts("current",active.actor))?.plannerOwner) return res.sendStatus(403);
+    try {
+      const guild = await lookupGuild(req.body?.name);
+      const result = await accounts("registerGuild",{actor:active.actor,guild});
+      if (result?.saved) return res.redirect(303,"/guilds/"+(guild.key==="forever:us:35728"?"kden":encodeURIComponent(guild.key))+"?registered");
+    } catch {
+      // Keep upstream errors and OAuth details private.
+    }
+    return res.redirect(303,"/guilds?registrationFailed");
+  });
+  app.post("/guilds/:slug/leadership", express.urlencoded({ extended:false, limit:"2kb" }), async (req,res) => {
+    const active = await sessions.get(read(req, session));
+    if (!active) return res.sendStatus(401);
+    const { slug } = req.params;
+    const key = slug === "kden" ? "forever:us:35728" : slug;
+    const { id, field, enabled } = req.body || {};
+    if (!["true","false"].includes(enabled)) return res.sendStatus(400);
+    const result = await accounts("setLeadership", { actor:active.actor, key, id, field, enabled:enabled === "true" });
+    if (!result?.saved) return res.sendStatus(403);
+    if (req.get("accept") === "application/json") return res.sendStatus(204);
+    res.redirect(303, "/guilds/" + encodeURIComponent(slug) + "/admin?updated=leadership#leadership");
+  });
+  app.all(imagePath, async (req, res, next) => {
+    const active = await sessions.get(read(req, session));
+    if (!active) return res.sendStatus(401);
+    const { slug, kind } = req.params;
+    if (!["icon","banner"].includes(kind)) return res.sendStatus(404);
+    const key = slug === "kden" ? "forever:us:35728" : slug;
+    const info = { actor: active.actor, key, kind };
+    if (req.method === "GET") {
+      const image = await accounts("guildImage", { ...info, operation:"read" });
+      if (!image?.data) return res.sendStatus(image?.status || 403);
+      return res.type("image/webp").send(Buffer.from(image.data, "base64"));
+    }
+    if (req.method !== "POST") return res.sendStatus(405);
+    const rights = await accounts("guildPage", { actor: active.actor, key });
+    if (!rights?.canBrand) return res.sendStatus(403);
+    res.locals.info = info;
+    next();
+  });
+  app.post(imagePath, rateLimit({windowMs: minute, max: 15}),
+    express.raw({ type: ["image/jpeg","image/png","image/webp"], limit:"5mb", inflate:false }),
+    async (req,res) => {
+      const remove = req.query.remove === "1";
+      if (!remove && !Buffer.isBuffer(req.body)) return res.sendStatus(415);
+      const image = await accounts("guildImage", { ...res.locals.info, operation: remove ? "remove" : "save",
+        data: remove ? undefined : req.body.toString("base64") });
+      res.sendStatus(image?.status || 403);
+    });
+  app.use(imagePath, (err,_req,res,_next) => res.sendStatus(err.status === 413 ? 413 : 400));
+  app.get(["/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
-    const active = sessions.get(key);
+    const active = await sessions.get(key);
     const account = active && await accounts("current", active.actor);
     if (active && !account) {
-      sessions.delete(key);
+      await sessions.delete(key);
       res.clearCookie(session, cookie);
     }
-    if (req.path !== "/") return account ? res.json(account) : res.sendStatus(401);
-    const heading = account ? "Discord connected" : "Sign in to Shadowform";
-    const message = account ? (account.plannerOwner ? "Planner owner" : "Your account is ready.")
-      : !provider ? "Add your Discord client ID and secret to the local .env file and restart."
-      : "cancelled" in req.query ? "Sign-in cancelled. You can try again."
-      : "Only your Discord identity is requested.";
-    res.type("html").send(`<!doctype html><html lang="en"><meta charset="utf-8">
-      <meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadowform · Accounts</title>
-      <style>body{margin:0;display:grid;place-items:center;min-height:100svh;background:radial-gradient(ellipse at top,#251937,#0d0a11 70%);color:#f6efff;font:16px/1.5 system-ui}
-      main{width:min(86%,410px);text-align:center}small{color:#dbbd8a;letter-spacing:.18em}
-      h1{font:normal 34px Georgia;margin:18px 0}p{color:#c1b5ce}button{background:#493169;color:white;border:1px solid #9676bf;padding:14px 22px;border-radius:8px;font:inherit;cursor:pointer}
-      button:hover{background:#604286}button:disabled{opacity:.5;cursor:default}</style>
-      <main><small>✦ SHADOWFORM · LOCAL</small><h1>${heading}</h1><p>${message}</p>
-      <form method="post" action="/api/account/${account ? "logout" : "login/discord"}">
-      <button ${provider || account ? "" : "disabled"}>${account ? "Sign out" : "Continue with Discord"}</button></form></main></html>`);
+    if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
+    if (req.path !== "/" && !account) return res.redirect(303, "/");
+    const guild = account && (req.params.slug && req.params.slug !== "kden"
+      ? await accounts("guildPage", { actor: account.id, key: req.params.slug })
+      : await accounts("kden", account.id));
+    if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
+    if (req.path.endsWith("/admin") && !guild?.canBrand) return res.sendStatus(403);
+    if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return res.sendStatus(403);
+    if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return res.sendStatus(404);
+    if (req.params.key && ("edit" in req.query || "duplicate" in req.query) && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
+    res.type("html").send(renderPlanner({
+      path: req.path, query: req.query, account, guild, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted,
+    }));
+    if (active && ["/", "/dashboard", "/characters"].includes(req.path)) delete active.sync;
   });
   app.use((_error, _req, res, _next) => res.status(502).send("Sign-in unavailable. Return to the start page and try again."));
   return app;

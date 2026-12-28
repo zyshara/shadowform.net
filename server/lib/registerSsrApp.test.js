@@ -4,7 +4,9 @@ import express from "express";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { listen, get } from "../test/http.js";
 
-const root = vi.hoisted(() => `/tmp/shadowform-ssr-test-${process.pid}-${Date.now()}`);
+const root = await vi.hoisted(async () => (await import("node:path")).join(
+  (await import("node:os")).tmpdir(), `shadowform-ssr-test-${process.pid}-${Date.now()}`
+));
 vi.mock("#lib/paths.js", () => ({ projectRoot: root }));
 vi.mock("./paths.js", () => ({ projectRoot: root }));
 vi.mock("./appsConfig.js", () => ({

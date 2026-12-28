@@ -1,0 +1,65 @@
+// Also loaded as a browser module so the scheduling preview and server agree.
+export const serverZone = "America/Chicago";
+export function deadlineMinutes(days, minutes) {
+  if (!/^\d{1,2}$/.test(days) || !/^\d{1,4}$/.test(minutes) || Number(minutes) >= 1440) return null;
+  const total = Number(days) * 1440 + Number(minutes);
+  return total <= 10080 ? total : null;
+}
+export function resolveStart(input) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(input)) return null;
+  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: serverZone, dateStyle: "short", timeStyle: "short" });
+  const candidates = ["-05:00","-06:00"]
+    .map(offset => new Date(input + offset))
+    .filter(d => Number.isFinite(+d) && fmt.format(d).replace(" ", "T") === input);
+  return candidates.length === 1 ? candidates[0] : null;
+}
+export function displayTime(date, timeZone) {
+  return new Intl.DateTimeFormat("en-US", { timeZone, weekday:"short", month:"short", day:"numeric",
+    year:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short" }).format(new Date(date));
+}
+if (typeof document !== "undefined") {
+  for (const node of document.querySelectorAll("time[data-local]")) node.textContent = displayTime(node.dateTime);
+  const form = document.querySelector("#schedule");
+  if (form) {
+    const fields = form.elements;
+    function update() {
+      const start = resolveStart(fields.start.value);
+      fields.invites.required = fields.visibility.value === "Invite-only";
+      fields.invites.closest("label").hidden = !fields.invites.required;
+      const offset = deadlineMinutes(fields.days.value, fields.minutes.value);
+      const close = start && offset !== null && new Date(+start - offset * 60000);
+      fields.namedItem("title").setCustomValidity(fields.namedItem("title").value.trim() ? "" : "Enter a raid title.");
+      fields.start.setCustomValidity(fields.start.value && !start ? "Invalid or ambiguous server time. Choose another time." : "");
+      fields.minutes.setCustomValidity(offset === null ? "Choose a deadline up to seven days before the raid." : form.getAttribute("action") !== "/raids/edit" && close && +close <= Date.now() ? "Choose a signup deadline in the future." : "");
+      for (const [key, d] of [["start",start],["close",close]]) {
+        for (const side of ["server","local"]) {
+          document.getElementById(key + side).textContent = d && Number.isFinite(+d)
+            ? displayTime(d, side === "server" ? serverZone : undefined) : "—";
+        }
+      }
+    }
+    form.addEventListener("input", update);
+    update();
+  }
+  const signup = document.querySelector("#signup");
+  if (signup) {
+    const character = signup.elements.namedItem("id");
+    character.addEventListener("change", () => {
+      const specs = JSON.parse(character.selectedOptions[0].dataset.specs);
+      for (const name of ["spec", "flexSpec"]) {
+        const field = signup.elements.namedItem(name);
+        field.replaceChildren(new Option("Choose spec", ""), ...specs.map(s => new Option(s, s)));
+      }
+      update();
+    });
+    function update() {
+      const absent = signup.elements.status.value === "Absent";
+      for (const group of signup.querySelectorAll("fieldset")) group.disabled = absent;
+      const { flexRole, flexSpec } = signup.elements;
+      flexSpec.required = Boolean(flexRole.value);
+      flexRole.required = Boolean(flexSpec.value.trim());
+    }
+    signup.addEventListener("input",update);
+    update();
+  }
+}

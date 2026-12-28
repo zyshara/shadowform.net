@@ -1,0 +1,340 @@
+import { dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
+import { displayTime, serverZone } from "./raid-time.js";
+import { readFileSync } from "node:fs";
+const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
+const art = readFileSync(new URL("./horizon.svg", import.meta.url), "utf8");
+const title = "Zyshara's Zealous Raid Planner";
+const guildPath = g => "/guilds/" + (g.kden ? "kden" : encodeURIComponent(g.key));
+const colors = new Map(Object.entries({ Priest: "#fff", Mage: "#69ccf0", Rogue: "#fff569", Druid: "#ff9d41",
+  Warlock: "#b39ddb", Warrior: "#c79c6e", Shaman: "#64aaff", Hunter: "#abd473", Paladin: "#f58cba" }));
+const escape = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const color = name => colors.get(name) || "#dbbd8a";
+const classIcon = (name, size = 22) => colors.has(name) ? `<img src="/class-icons/${name.toLowerCase()}.jpg" width="${size}" height="${size}" alt="">` : "";
+const options = (items, selected) => items.map(item =>
+  `<option ${selected === item ? "selected" : ""}>${escape(item)}</option>`).join("");
+const text = value => typeof value === "string" ? value.trim().slice(0, 80) : "";
+const group = (rows, key) => {
+  const counts = new Map();
+  for (const row of rows) counts.set(row[key], (counts.get(row[key]) || 0) + 1);
+  return [...counts].sort((a,b) => b[1] - a[1]);
+};
+const cog = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-width="3"/><circle cx="12" cy="12" r="10" stroke-width="3" stroke-dasharray="4 3.854"/></svg>`;
+const seal = `<svg width="44" height="48" viewBox="0 0 44 48" aria-hidden="true" fill="none" stroke="currentColor">
+  <path d="M22 2 40 12 37 33 22 46 7 33 4 12Z M22 6 36 14 33 31 22 41 11 31 8 14Z"/>
+  <path fill="currentColor" stroke="none" d="M22 9 25 21 34 23 25 25 22 37 19 25 10 23 19 21Z"/></svg>`;
+
+function roster(guild, query, list) {
+  const q = text(query.q), sort = text(query.sort);
+  const rows = guild.members.filter(c =>
+    (c.name + " " + c.characterClass).toLowerCase().includes(q.toLowerCase()));
+  if (sort === "Class") rows.sort((a,b) => a.characterClass.localeCompare(b.characterClass));
+  return `<section><div class="line"><h2>Guild roster</h2><span>${rows.length} of ${guild.members.length} characters</span></div>
+    <form class="tools"><input type="search" aria-label="Character or class" name="q" placeholder="Search character or class" value="${escape(q)}">
+    <select name="sort" aria-label="Sort by">${options(["Name", "Class"], sort)}</select>
+    <button>Apply</button><a href="${list}">Reset</a></form>
+    <div class="row caption"><span>Character</span><span>Class</span></div>
+    ${rows.map(c => `<div class="row" id="member-${escape(c.id || c.name)}">
+      <strong style="color:${color(c.characterClass)}">${escape(c.name)} ${c.siteAdmin ? siteBadge : c.mine ? "<small>✦ You</small>" : ""}</strong>
+      <span>${escape(c.characterClass)}</span></div>`).join("") || "<p>No characters match these filters.</p>"}
+  </section>`;
+}
+
+function scheduleLink(guild, style = "") {
+  return guild.canManage ? `<a class="${style}" href="/raids/new?guild=${encodeURIComponent(guild.key)}">Schedule a Raid →</a>` : "";
+}
+
+function leadership(guild, home) {
+  const roles = ["Guild Master", "Officer", "Raid Leader"];
+  const rows = guild.members.filter(c=>!c.siteAdmin).map(c => {
+    const title = c.inferred;
+    return { c, labels: roles.filter(role => role === title || (role === "Raid Leader" && c.raidLeader)) };
+  }).filter(row => row.labels.length).sort((a,b) => roles.indexOf(a.labels[0]) - roles.indexOf(b.labels[0]));
+  return `<section><div class="line"><h2>Guild Leadership</h2>
+    ${guild.canBrand ? `<a href="${home}/admin#leadership">Edit roles →</a>` : ""}</div>
+    ${rows.map(({c,labels}) => `<div class="line leader"><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong>
+      <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</section>`;
+}
+
+function overview(guild, events, home) {
+  const list = home + "/roster";
+  const past = guild.canManage ? events.filter(e => !e.cancelled && e.past).reverse() : guild.history || [];
+  const bars = group(guild.members,"characterClass").map(([name,count]) =>
+    `<a class="bar" href="${list}?q=${encodeURIComponent(name)}" style="--ink:${color(name)}">
+      <span class="classLabel">${classIcon(name)}${escape(name)}</span>
+      <span class="track"><b style="width:${count / guild.members.length * 100}%"></b></span>${count}</a>`).join("");
+  return `<section><div class="line"><h2>Upcoming Raids</h2>${scheduleLink(guild)}</div>
+      ${summaries(events.filter(e => !e.cancelled && !e.past),"No upcoming raids.", { showGuild: false })}
+    </section>
+    <div class="grid guildStats">
+      <section><div class="line"><h2>Class composition</h2><a href="${list}">Roster →</a></div>${bars || "No level 60 characters."}</section>
+      ${leadership(guild,home)}
+    </div>
+      <section><h2>Raid History</h2>
+        ${past.length ? '<ul class="history">' + past.map(e => `<li>
+          <strong>${e.key ? `<a href="/raids/${escape(e.key)}">${escape(e.title)}</a>` : escape(e.title)}</strong>
+          <div class="historyTime"><small>Server time</small><time datetime="${escape(e.startsAt)}">${displayTime(e.startsAt,serverZone)}</time></div>
+          ${e.key ? `<a href="/raids/${escape(e.key)}">Attendance →</a>` : ""}
+        </li>`).join("") + "</ul>" : "<p>No raids in the last 30 days.</p>"}</section>`;
+}
+
+const memberSearch = label => `<div class="tools"><input type="search" placeholder="Find a character" aria-label="Find a character in ${label}" data-member-search><span role="status"></span></div>`;
+
+const siteBadge = '<span class="siteBadge">✦ Site Admin</span>';
+
+function accessPanel(guild,home) {
+  const help = (label,id) => `<span class="roleHelp">${label}<button type="button" aria-label="About ${label}" aria-describedby="${id}">?</button><span id="${id}" role="tooltip">${label === "Raid Leader"
+    ? "Shows this character as a Raid Leader on the guild page. It grants no extra permissions."
+    : "Can edit guild settings and manage raids. Guild masters and officers have this access automatically."}</span></span>`;
+  function toggle(c,field,label) {
+    const automatic = field==="editor" && (c.siteAdmin || ["Officer","Guild Master"].includes(c.inferred));
+    const checked = !!c[field];
+    const control = automatic ? '<span class="autoRole">Automatic</span>' :
+      field==="editor" && !guild.canGrant ? (checked ? "Granted" : "—") :
+      `<form method="post" action="${home}/leadership" class="roleToggle">
+        <input type="hidden" name="id" value="${escape(c.id)}">
+        <input type="hidden" name="field" value="${field}">
+        <button name="enabled" value="${!checked}" aria-pressed="${checked}" aria-label="${label} for ${escape(c.name)}"><span aria-hidden="true">✓</span></button>
+      </form>`;
+    return `<div class="roleCell">${help(label,field+"-"+escape(c.id))}${control}</div>`;
+  }
+  return `<section id="leadership"><div id="access"><h2>Guild Leadership</h2></div>
+    ${memberSearch("guild leadership")}
+    <div class="roleStatus" role="status"></div>
+    <div class="roleGrid roleHead"><small>Character</small><small>${help("Raid Leader","leader-help")}</small><small>${help("Planner Editor","editor-help")}</small></div>
+    ${guild.members.map(c=>`<div class="roleGrid roleEditor">
+      <div class="roleIdentity">${classIcon(c.characterClass,30)}<div><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong> ${c.siteAdmin ? siteBadge : ""}
+        <div>${["Officer","Guild Master"].includes(c.inferred)
+          ? `<span class="guildRank ${c.inferred === "Officer" ? "officer" : "master"}"><span aria-hidden="true">✦</span> ${escape(c.inferred)}</span>`
+          : "Member"}</div></div></div>
+      ${toggle(c,"raidLeader","Raid Leader")}${toggle(c,"editor","Planner Editor")}
+    </div>`).join("")}</section>`;
+}
+
+function guildAdmin(guild, home) {
+  return `<section><h2>Guild appearance</h2>
+    <p>Choose a still JPG, PNG or WebP up to 5 MB and 25 megapixels. Images are cropped from the center.</p>
+    <div class="artGrid">${["banner","icon"].map(kind => {
+      const label = kind === "banner" ? "Banner" : "Icon";
+      const url = home + "/images/" + kind;
+      return `<form method="post" class="guildImage" action="${url}" data-kind="${kind}">
+        <label for="file-${kind}">${label}</label>
+        <p>${kind === "banner" ? "1600 × 400 · Guild and roster pages" : "256 × 256 · Guild pages and lists"}</p>
+        <div class="sample">${kind === "banner" ? art : seal}
+          <img ${guild[kind] ? `src="${url}"` : "hidden"} alt="${label} preview"></div>
+        <input id="file-${kind}" type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+        <p role="status"></p><button type="submit" disabled>Save ${kind}</button>
+        ${guild[kind] ? '<button type="button" class="restore">Restore default</button>' : ""}
+      </form>`;
+    }).join("")}</div></section><script type="module" src="/guild-images.js"></script>
+    ${accessPanel(guild,home)}`;
+}
+
+function raidDetails(e, memberships) {
+  const host = memberships.find(g=>g.key === e.guildKey);
+  const logo = host?.icon ? `<img width="44" height="44" src="${guildPath(host)}/images/icon" alt="">` : seal;
+  const identity = logo + `<span><small>Guild</small><b>${guildTag(e.guildName)}</b></span>`;
+  return `<section class="raidDetails">
+    <div class="line"><h2>Raid Details</h2><small>${escape(e.visibility)}</small></div>
+    <div class="raidFacts">
+      <div class="raidHost">${host ? `<a href="${guildPath(host)}">${identity}</a>` : identity}</div>
+      <div><small>Raid</small><b>${escape(e.template?.name || e.title)}${e.template ? " · " + e.template.size + " players" : ""}</b></div>
+    </div>
+    <div class="raidWhen"><strong>Raid start</strong>${times(e.startsAt)}</div>
+    ${e.past ? "" : `<div class="raidWhen"><strong>Signup deadline</strong>${times(e.deadline)}</div>`}
+    ${e.description ? `<p class="raidNote">${escape(e.description)}</p>` : ""}
+    ${e.manager && e.officerNotes ? `<p class="raidNote"><small>Officer notes</small><br>${escape(e.officerNotes)}</p>` : ""}
+  </section>`;
+}
+
+function attendanceBoard(e) {
+  const slots = Array(e.template.size).fill("");
+  const others = [];
+  e.signups.forEach((s,i) => {
+    const group = s.group || (s.assigned ? 1 : 0);
+    const index = s.slot != null ? s.slot-1 : group ? slots.findIndex((v,j) => !v && j >= (group-1)*5) : -1;
+    const seated = index >= 0 && index < slots.length && !slots[index];
+    const ms = s.msRole ?? s.duty ?? s.role ?? "";
+    const player = `<div class="player" draggable="true">
+      <input type="hidden" name="slot${i}" value="${seated ? index+1 : 0}">
+      <button type="button" class="pick" aria-pressed="false" style="--class:${color(s.characterClass)}">
+        ${classIcon(s.characterClass,32)}<span>${escape(s.name)}<em>${escape(s.characterClass)}${s.spec ? `<span data-role="${escape(s.role)}" ${ms === s.role ? "" : "hidden"}> · ${escape(s.spec)}</span>` : ""}</em></span>
+      </button>
+      <select name="ms${i}" aria-label="Role for ${escape(s.name)}">
+        <option value="">Role</option>${options(["DPS","Tank","Main Tank","Off Tank"],ms)}<option value="Healer" ${ms === "Healer" ? "selected" : ""}>Heals</option>
+      </select>
+      <select name="mark${i}" aria-label="Attendance for ${escape(s.name)}">${options(["Unmarked","Present","Late","Absent","Excused"],s.attended)}</select>
+    </div>`;
+    if (seated) slots[index] = player;
+    else others.push(player);
+  });
+  return `<form id="board" method="post" action="/raids/roster">
+    <input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">
+
+    <div class="rosterHeading"><h2>Roster &amp; Attendance</h2>
+      <p id="hint" role="status">Drag a player or select two slots to swap. Attendance moves with the player.</p></div>
+    <div class="parties">${Array.from({length:slots.length/5},(_,i) => `<section><div class="line"><h2>Group ${i+1}</h2><small></small></div>
+      ${slots.slice(i*5,i*5+5).map((v,j)=>`<div class="seat" data-slot="${i*5+j+1}">${v}</div>`).join("")}</section>`).join("")}</div>
+    ${others.length ? `<section><h2>Other signups</h2>${others.map(v=>`<div class="seat" data-slot="0">${v}</div>`).join("")}</section>` : ""}
+    <div class="line rosterActions"><strong id="tally" aria-live="polite"></strong>
+      <button id="commit" disabled>Save changes</button></div>
+    </form><script type="module" src="/raid-board.js"></script>`;
+}
+
+export function renderPlanner({path, query, account, guild, sync, providers, labels, hosted = false}) {
+  const settings = path === "/settings", directory = path === "/guilds";
+  const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
+  const full = path.startsWith("/guilds/") && !listing && !admin;
+  const home = path.replace(/\/(admin|roster)$/, ""), list = home + "/roster";
+  const guildView = full || listing || admin;
+  const icon = (g, url) => g?.icon ? `<img class="guildIcon" alt="" src="${url}/images/icon">` : "";
+  const guildName = guildTag(guild?.name || "KDEN");
+  const access = guild?.available;
+  const memberships = account?.guilds || [];
+  const cards = memberships.map(g => `<a class="guildCard" href="${guildPath(g)}">
+    <span class="guildIdentity">${icon(g,guildPath(g))}<span><strong>${guildTag(g.name)}</strong><span class="guildRealm">${g.kden ? "Alliance · US PvP" : "WoW Forever"}</span></span></span>
+    <span>View guild →</span></a>`).join("");
+  const directoryPage = `<section><h2>My guilds</h2>${cards || "<p>No registered guild memberships yet.</p>"}</section>
+    ${account?.plannerOwner ? `<section class="registry"><div class="line"><h2>Guild registry</h2><small>Planner owner</small></div>
+      <p>Register a WoW Forever US PvP Alliance guild by its in-game name. Registered rosters refresh every 30 minutes.</p>
+      <form class="tools" action="/guilds/register" method="post"><input required maxlength="80" name="name" aria-label="Guild name" placeholder="Guild name"><button>Register guild</button></form>
+      ${(account.directory || []).map(g=>`<a class="guildCard" href="${guildPath({...g,kden:g.key==="forever:us:35728"})}"><strong>${guildTag(g.name)}</strong>Manage guild →</a>`).join("")}
+    </section>` : ""}`;
+  const scheduling = path === "/raids/new";
+  const event = account?.events?.find(e => path === "/raids/" + e.key);
+  const events = account?.events || [];
+  const myGuilds = memberships.map(g => `<section class="guildSection"><div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
+    <a href="${guildPath(g)}">Guild overview →</a></div>
+    ${g.kden && access ? "<p>Alliance · US PvP</p>" : ""}
+    <small>Open for signup</small>
+    ${summaries(events.filter(e => e.guildKey === g.key && e.open && e.choices.length && !e.signups.some(s => s.mine)), "No new raids open for signup.")}
+  </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
+  const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
+  const characterPage = path === "/characters";
+  const nav = [["/dashboard","My Dashboard"], ["/guilds","Guilds"], ["/characters","Characters"], ["/settings","Account"]];
+  const current = path === "/" || scheduling || event ? "/dashboard" : guildView ? "/guilds" : path;
+  const editing = event?.manager && ("edit" in query || "duplicate" in query);
+  const notice = "registrationFailed" in query ? "Could not verify the guild. Check the name, faction and realm, then try again."
+    : "registered" in query ? "Guild registered and roster synced."
+    : "duty" in query ? "Choose one main tank and one off tank from the seated tanks."
+    : "alreadySigned" in query ? "That character is already on the roster."
+    : "stale" in query ? "This raid changed while you were editing. Review the latest details and save again."
+    : editing && "failed" in query ? "Check the title and time. Upcoming raids must stay in the future and historical raids in the past."
+    : editing && "invalidTime" in query ? "Check the server time and signup deadline."
+    : admin && ["banner","icon","leadership","access"].includes(query.updated) ? "Guild " + query.updated + " updated."
+    : "invalidTime" in query ? "Choose a future, unambiguous start time."
+    : "deadline" in query ? "Choose a signup deadline in the future."
+    : "capacity" in query ? "That role is full. Choose a different role or place the player on the bench."
+    : "assigned" in query ? "Already placed in another run this week. Release that placement first."
+    : "failed" in query ? "Could not save. Check your permissions, character and both fields for any flex choice."
+    : "saved" in query ? "Raid updated."
+    : "conflict" in query ? "This login is already linked. No accounts were merged."
+    : "reauth" in query ? "Sign out and sign back in before linking another login."
+    : "cancelled" in query ? "Sign-in cancelled. You can try again." : "";
+  const actions = [...labels].map(([key,label]) => account?.providers?.includes(key)
+    ? `<div class="line stat">${label}<small>Connected ✓</small></div>`
+    : `<form method="post" action="/api/account/${account ? "link" : "login"}/${key}">
+        <button ${providers.get(key) ? "" : "disabled"}>${account ? "Link" : "Continue with"} ${label}</button></form>`).join("");
+  const accountPanel = `<section class="account"><h2>${account ? "Connected accounts" : "Sign in to Shadowform"}</h2>
+    <p>${account ? account.plannerOwner ? "Planner owner" : "Shadowform member" : "Already have an account? Use your original login, then link the other provider in Account."}</p>
+    ${actions}${account ? '<form method="post" action="/api/account/logout"><button>Sign out</button></form>' : ""}</section>`;
+  const status = sync?.mismatch ? "Choose the Battle.net account linked to this login."
+    : sync?.error === "format" ? "Blizzard returned an unfamiliar character format."
+    : sync?.error ? "Blizzard could not load the roster. Try refreshing again."
+    : sync?.empty ? "No level 60 characters found." : "";
+  const chars = account?.characters || [];
+  const characters = `<section><h2>${characterPage ? "WoW Forever · US" : "My characters"}</h2>
+    ${chars.map(c => {
+      const name = [c.firstName,c.lastName].filter(Boolean).join(" ");
+      const verified = memberships.find(g => g.characterIds.includes(c.blizzardId));
+      return `<article class="characterCard">${classIcon(c.characterClass, 56)}
+      <div>${verified ? `<small class="membership">${guildTag(verified.name)} · Guild member</small>` : ""}
+      <strong style="color:${color(c.characterClass)}">${escape(name)}${account.plannerOwner ? siteBadge : ""}</strong>
+      <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
+      </div></article>`;
+    }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
+    ${status ? `<p role="status">${status}</p>` : ""}
+    ${account?.providers?.includes("battlenet") && providers.get("battlenet")
+      ? `<form method="post" action="/api/account/characters${characterPage ? "?from=characters" : ""}"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
+      : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
+  const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
+  const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    ${event?.manager && !editing && !event.cancelled ? `<a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
+      ${!event.past && event.template && event.revision ? '<a class="button" href="#lineup">Manage groups ↓</a>' : ""}` : ""}
+    ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
+    ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
+    ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} level 60s · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
+    <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button")}` : `<a href="${home}">← Guild overview</a>`}
+    ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${listing ? guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
+    <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
+    ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
+    <main class="wrap">${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
+    ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
+      : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
+      : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
+      : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
+      : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
+      : `<div class="dashboard"><div>${dashboard(account,myGuilds)}</div><aside>${characters}</aside></div>`}
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer></main></html>`;
+}
+
+function lineup(e) {
+  const t = e.template;
+  const fields = `<input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">`;
+  const slots = Array(t.size).fill("");
+  const pool = [], bench = [];
+  const seat = (pos,card="") => `<div class="seat" data-slot="${pos}">${card}</div>`;
+  const ordered = e.signups.map((s,i)=>({s,i})).sort((a,b)=>Number(!!b.s.slot)-Number(!!a.s.slot));
+  for (const {s,i} of ordered) {
+    const blocked = !["Available","Late"].includes(s.status) || s.otherRuns?.some(r=>r.placed);
+    const position = s.assigned ? s.slot || slots.indexOf("")+1 : 0;
+    const card = `<div class="player" draggable="${!blocked}" data-blocked="${!!blocked}">
+      <input type="hidden" name="slot${i}">
+      <button type="button" class="pick" aria-pressed="false" style="--class:${color(s.characterClass)}" ${blocked ? "disabled" : ""}>
+      ${classIcon(s.characterClass,28)}<span>${escape(s.name)}<em>${escape(blocked ? (s.otherRuns?.some(r=>r.placed) ? "Placed elsewhere" : s.status) : s.placement)}${s.manual ? " · Manual" : ""}</em></span></button>
+      <select name="choice${i}" aria-label="Role for ${escape(s.name)}" ${blocked ? "disabled" : ""}>
+        <option value="primary" data-role-name="${escape(s.role)}">${escape(s.role || s.status)}${s.spec ? " · "+escape(s.spec) : ""}</option>
+        ${s.flexRole ? `<option value="flex" data-role-name="${escape(s.flexRole)}" ${s.assignment==="flex"?"selected":""}>${escape(s.flexRole)} · ${escape(s.flexSpec)} (flex)</option>` : ""}
+      </select>
+      <select name="duty${i}" aria-label="Tank assignment for ${escape(s.name)}" hidden>
+        <option value="">Tank</option>${options(["Main Tank","Off Tank"],s.duty)}
+      </select>
+    </div>`;
+    if (position) slots[position-1] = card;
+    else if (s.assignment === "bench") bench.push(seat("bench",card));
+    else pool.push(seat(0,card));
+  }
+  return `<div id="lineup"><div class="line"><h2>Raid composition</h2><small>Planner controls</small></div>
+    <form id="board" action="/raids/compose" method="post" data-tanks="${t.tanks}" data-heals="${t.healers}" data-dps="${t.size-t.tanks-t.healers}">
+      ${fields}<p id="hint" role="status">Drag or select a player, then choose a slot. Only available or late players can be placed.</p>
+      <div class="parties">
+        <section data-pool="0"><div class="line"><h2>Unassigned</h2><small></small></div>${pool.join("")}${seat(0)}</section>
+        <section data-pool="bench"><div class="line"><h2>Bench</h2><small></small></div>${bench.join("")}${seat("bench")}</section>
+        ${Array.from({length:t.size/5},(_,i)=>`<section><div class="line"><h2>Group ${i+1}</h2><small></small></div>
+          ${slots.slice(i*5,i*5+5).map((v,j)=>seat(i*5+j+1,v)).join("")}</section>`).join("")}
+      </div>
+      <div class="line rosterActions"><strong id="tally" aria-live="polite"></strong><button id="commit" disabled>Save composition</button></div>
+    </form>
+    <section class="manageRun">
+      <details><summary>Add a player or PUG</summary>
+        <p>Manual entries reserve a spot when placed. They are separate from account signups and cannot confirm online.</p>
+        <form method="post" action="/raids/manual">${fields}
+          <label>Full character name<input required name="name" maxlength="64"></label>
+          <label>Class<select name="characterClass" required><option value="">Choose class</option>${options([...colors.keys()])}</select></label>
+          <label>Role<select name="role" required><option value="">Choose role</option>${options(["Tank","Healer","DPS"])}</select></label>
+          <label>Spec (optional)<input name="spec" maxlength="48"></label>
+          <label><input type="checkbox" name="guest"> PUG</label><button>Add player</button>
+        </form>
+      </details>
+      ${e.signups.length ? `<details><summary>Remove a player</summary><form method="post" action="/raids/remove">${fields}
+        <select name="id" required aria-label="Player to remove"><option value="">Choose player</option>${e.signups.map(s=>`<option value="${escape(s.id)}">${escape(s.name)}</option>`).join("")}</select>
+        <label><input type="checkbox" required name="confirm" value="remove"> Remove their signup and placement</label><button>Remove player</button>
+      </form></details>` : ""}
+      <details><summary>Cancel raid</summary><form method="post" action="/raids/cancel">${fields}
+        <label><input type="checkbox" required name="confirm" value="cancel"> Cancel this run and release all placements</label><button>Cancel raid</button>
+      </form></details>
+    </section></div><script type="module" src="/raid-board.js"></script>`;
+}

@@ -1,4 +1,8 @@
 {
+  "raid": {
+    "hostnames": ["raid.shadowform.net"],
+    "canonicalHost": "raid.shadowform.net"
+  },
   "domeofdoom": {
     "hostnames": [
       "domeofdoom.org",

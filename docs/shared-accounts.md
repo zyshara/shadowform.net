@@ -48,7 +48,7 @@ Missing session returns 401. Hide inaccessible guilds with 404. Deny unauthorize
 
 ## Verification and release
 
-### Discord development pilot
+### Discord development pilot and Battle.net linking
 
 Use sibling checkouts named `shadowform-accounts` and `shadowform-strapi-accounts` on their respective `feature/shared-accounts` branches. Install each lockfile with `npm ci`. This pilot runs independently of the deployed app.
 
@@ -65,6 +65,8 @@ Before any production rollout, test callback replay, wrong-host redirects, accou
 
 ## Handoff
 
-The in-memory Express fixture remains a behavior reference. Local Discord integration now uses Strapi. Next milestone is verifying a real Discord login before adding Battle.net linking. No production migrations, email, DNS, costs or Heroku changes are part of this prototype.
+The in-memory Express fixture remains a behavior reference. Real Discord login and planner owner access have been verified locally with Strapi. Set SF_PLANNER_OWNER_ID in the ignored web .env to the verified owner's internal account UUID. The development worker receives only this role setting, and tests ignore it. Restarting clears sessions. Never grant ownership automatically on first login.
+
+Battle.net uses the authorization code flow and openid scope. Register http://127.0.0.1:3100/api/account/callback/battlenet and set BATTLENET_CLIENT_ID and BATTLENET_CLIENT_SECRET alongside Discord in the web .env. Restart the pilot. Sign in with the existing provider first and link the other provider within ten minutes. A standalone login with an unknown identity creates a separate account. Verify both logins return the same account and role. Both logins resolve to the same local owner after a one-time duplicate-account merge. To test the US Forever profile, sign in and choose Import characters. Live preview succeeded. The first persistent import requires a fresh authorization. Only level 60 characters are saved. No production migrations, email, DNS, costs or Heroku changes are part of this prototype.
 
 References: [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2), [OAuth security guidance](https://datatracker.ietf.org/doc/html/rfc9700), [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).

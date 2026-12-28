@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 
 export const origin = "http://127.0.0.1:3100";
-const callback = origin + "/api/account/callback/discord";
+
 export const nonce = () => randomBytes(32).toString("base64url");
 export const digest = value => createHash("sha256").update(value).digest("base64url");
 
-export function discordProvider(clientId, secret, request = fetch) {
+export function discordProvider(clientId, secret, request = fetch, baseOrigin = origin) {
+  const callback = baseOrigin + "/api/account/callback/discord";
   if (!/^\d{1,32}$/.test(clientId) || !secret) throw new Error("Missing Discord configuration");
   return {
     authorize(state, verifier) {

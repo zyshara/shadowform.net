@@ -27,6 +27,7 @@
     "#cron/*": "./server/cron/*",
     "#apps/domeofdoom/*": "./server/apps/domeofdoom/*",
     "#apps/shadowform/*": "./server/apps/shadowform/*",
+    "#apps/raid/*": "./server/apps/raid/*",
     "#apps/redspear/*": "./server/apps/redspear/*",
     "#apps/low-poly/*": "./server/apps/low-poly/*",
     "#apps/familytree/*": "./server/apps/familytree/*"

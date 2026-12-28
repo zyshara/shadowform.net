@@ -1,5 +1,6 @@
 import { createLogger } from "./logger.js";
 import path from "path";
+import { pathToFileURL } from "node:url";
 import express from "express";
 import { projectRoot } from "./paths.js";
 import { getApp, matchesAppHost } from "./appsConfig.js";
@@ -79,7 +80,7 @@ export function registerSsrApp(app, appId, { services, preserved = false } = {})
     serveClientAssets(req, res, async (err) => {
       if (err) return next(err);
       try {
-        const { build, handler } = await (handlerPromise ??= import(path.join(BUILD_DIR, "server/index.js"))
+        const { build, handler } = await (handlerPromise ??= import(pathToFileURL(path.join(BUILD_DIR, "server/index.js")).href)
           .then(build => ({ build, handler: createRequestHandler(build, "production") })));
         req.url = req.originalUrl;
         const webRequest = createRequest(req, res);

@@ -2,11 +2,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { request } from "node:http";
 import { listen } from "../../test/http.js";
+import { battleNetProvider } from "./battlenet.js";
+import { resolveStart, deadlineMinutes } from "./raid-time.js";
 import { createPilot } from "./app.js";
+import { parseKden, fetchForeverGuild } from "./kden.js";
 import { discordProvider, digest, origin } from "./discord.js";
 
 let server, accounts, exchange, clock, call;
-const account = { id: "test-account", plannerOwner: false };
+const account = { id: "test-account", plannerOwner: false, providers: ["battlenet"] };
+let profile;
 beforeEach(async () => {
   clock = 0;
   accounts = vi.fn(async () => account);
@@ -19,9 +23,24 @@ beforeEach(async () => {
     return Response.json({ id: "123456789012345678" });
   });
   const provider = discordProvider("123", "test-secret", exchange);
-  server = await listen(createPilot({ provider, accounts, now: () => clock }));
-  call = (path, cookie = "", headers = {}) => new Promise((resolve, reject) => {
-    const method = /login|logout/.test(path) ? "POST" : "GET";
+  profile = vi.fn(() => Response.json({ wow_accounts: [
+    { characters: [{ name: "Test", surname: "<Example>", level: 60 }] },
+    { characters: [{ name: "Second", level: 60 }, { name: "Lower", level: 9 }, { name: "Higher", level: 61 }] },
+  ] }));
+  const battlenet = battleNetProvider("client", "secret", async (url, options) => {
+    if (url.startsWith("https://us.api.blizzard.com/")) return profile(url, options);
+    if (url === "https://oauth.battle.net/token") {
+      expect(options.headers.Authorization).toBe("Basic " + Buffer.from("client:secret").toString("base64"));
+      expect(options.body.get("redirect_uri")).toBe(origin + "/api/account/callback/battlenet");
+      return Response.json({ access_token: "battle-token", token_type: "bearer" });
+    }
+    expect(url).toBe("https://oauth.battle.net/userinfo");
+    expect(options.headers.Authorization).toBe("Bearer battle-token");
+    return Response.json({ sub: "456" });
+  });
+  server = await listen(createPilot({ provider, battlenet, accounts, now: () => clock }));
+  call = (path, cookie = "", headers = {}, form) => new Promise((resolve, reject) => {
+    const method = form || /^\/api\/account\/(login|logout|link|characters)\b/.test(path) ? "POST" : "GET";
     const req = request({
       hostname: "127.0.0.1", port: server.address().port, method, path,
       headers: { host: new URL(origin).host, origin, cookie, ...headers },
@@ -30,16 +49,149 @@ beforeEach(async () => {
       res.on("data", data => { body += data; });
       res.on("end", () => resolve({
         status: res.statusCode, body, url: res.headers.location,
+        referrerPolicy: res.headers["referrer-policy"],
         cookie: res.headers["set-cookie"]?.at(-1).split(";")[0],
       }));
     });
     req.on("error", reject);
-    req.end();
+    req.end(form);
   });
 });
 afterEach(() => new Promise(resolve => server.close(resolve)));
 
 const login = "/api/account/login/discord";
+it("renders the guild pages and submits raid signups with the session actor", async () => {
+  const route = "/raids/signup";
+  const headers = { "content-type": "application/x-www-form-urlencoded" };
+  const body = "id=123&role=Tank&actor=forged";
+  expect((await call(route, "", headers, body)).status).toBe(401);
+  const start = await begin();
+  const session = (await call(start.path, start.cookie)).cookie;
+  accounts.mockImplementation(async action => action === "kden" ? {
+    available: true, canManage: true, syncedAt: new Date().toISOString(),
+    members: [{ id: "123", name: "Test", characterClass: "Mage", raidRole: "Unassigned", rank: 4 }],
+  } : account);
+  accounts.mockResolvedValueOnce({ saved: true, key: "test" });
+  expect((await call(route, session, headers, body)).url).toBe("/raids/test?saved");
+  expect(accounts).toHaveBeenLastCalledWith("raidAction", expect.objectContaining({ actor: account.id, action: "signup" }));
+  accounts.mockResolvedValueOnce({ saved: true, key: "test" });
+  await call("/raids/create", session, headers, "start=2099-01-01T19%3A00&title=Test&days=1&minutes=45&zone=Pacific%2FHonolulu");
+  expect(accounts.mock.calls.at(-1)[1].input.startsAt).toBe("2099-01-02T01:00:00.000Z");
+  expect(accounts.mock.calls.at(-1)[1].input.deadline).toBe("1485");
+  accounts.mockResolvedValueOnce({ ...account, events:[{past:true, title:"Old raid",signups:[]}], guilds: [
+    { name: "KDEN", kden: true, characterIds: ["123"] }, { name: "Second guild", characterIds: [] },
+  ], characters: [{ blizzardId: "123", firstName: "Test", level: 60, race: "Human", characterClass: "Mage", faction: "Alliance", ruleset: "PvP" }] });
+  const dashboard = (await call("/dashboard", session)).body;
+  expect(dashboard).toContain("My Upcoming Raids");
+  expect(dashboard).not.toMatch(/Schedule a raid|level 60s/);
+  expect(dashboard).not.toContain("Roster →");
+  accounts.mockResolvedValueOnce({ ...account, guilds: [{name:"KDEN",kden:true},{name:"Alpha",key:"alpha"}] });
+  const directory = (await call("/guilds", session)).body;
+  expect(directory).toContain('href="/guilds/alpha"');
+  expect(directory).not.toMatch(/Class composition|<h2>Raids/);
+  const schedule = (await call("/raids/new",session)).body;
+  expect(schedule).toContain("Raid start (Server time)");
+  expect(schedule).toContain("Title (mandatory)");
+  expect(schedule).not.toMatch(/Attendance tracking|Enter start in|Custom title|name="confirmation"/);
+  expect((await call("/raids/new",session)).body).toContain('id="schedule"');
+  expect((await call("/raids/hidden",session)).status).toBe(404);
+  expect((await call("/raid-time.js")).status).toBe(200);
+  expect(dashboard).toContain("<h1>My Dashboard</h1>");
+  const nav = dashboard.split("<nav>")[1].split("</nav>")[0];
+  expect(nav).toContain(">Guilds</a>");
+  expect(nav).toContain(">Characters</a>");
+  expect(nav).not.toContain("Roster");
+  expect((await call("/characters")).url).toBe("/");
+  accounts.mockResolvedValueOnce({...account, guilds:[{name:"KDEN",characterIds:["123"]}], characters:[{blizzardId:"123",firstName:"Test",characterClass:"Mage",lastSyncedAt:new Date()}]});
+  const characters = (await call("/characters", session)).body;
+  expect(characters).not.toContain("Last imported");
+  expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership">&lt;KDEN&gt; · Guild member<\/small>\s*<strong[^>]*>Test/);
+  expect(characters).toContain("<h1>Characters</h1>");
+  expect(characters).toContain("/api/account/characters?from=characters");
+  expect(characters).not.toContain("My guilds");
+  expect(dashboard).toContain("Second guild");
+  expect(dashboard).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership">&lt;KDEN&gt; · Guild member<\/small>\s*<strong[^>]*>Test/);
+  expect(dashboard).not.toContain("Recent attendance");
+  expect(dashboard).toContain("Level 60 · Human · Mage · Alliance · PvP");
+  expect(dashboard).not.toMatch(/Class composition|Characters saved|<small>Level 60/);
+  expect((await call("/guilds/kden", session)).body).toContain("Class composition");
+  expect((await call("/settings", session)).body).toContain("Sign out");
+  expect((await call("/guilds/kden", session)).body).toContain("Raids");
+  const page = await call("/guilds/kden/roster", session);
+  expect(page.referrerPolicy).toBe("same-origin");
+  expect(page.body.split("</style>")[1]).not.toMatch(/Raid role|Rank|Save role/i);
+  expect((await call("/guilds/kden/role", session, headers, body)).status).toBe(404);
+});
+it("checks the requested guild and preserves authoritative ranks", async () => {
+  const guild = {id:812,name:"Second Guild",faction:{type:"ALLIANCE"},ruleset:{id:1},member_count:2};
+  const members = [0,1].map(rank=>({rank,character:{id:rank+1,name:"Player",level:60}}));
+  const request = async url => Response.json(url.includes("oauth") ? {access_token:"test"} :
+    url.includes("/roster?") ? {guild,members} : guild);
+  const data = await fetchForeverGuild("Second Guild","id","secret",request);
+  expect(data.key).toBe("forever:us:812");
+  expect(data.roster[0].guildMaster).toBe(true);
+  expect(data.roster[1].officer).toBe(true);
+  await expect(fetchForeverGuild("Different","id","secret",request)).rejects.toThrow();
+  await expect(fetchForeverGuild("../bad","id","secret",request)).rejects.toThrow();
+});
+it("filters KDEN by level and rejects partial or wrong-guild responses", () => {
+  const guild = { id: 35728, name: "KDEN", faction: { type: "ALLIANCE" }, ruleset: { id: 1 }, member_count: 2 };
+  const members = [60, 59].map(level => ({ rank: 4, character: { id: level, level, name: "Example", playable_class: { id: 5 } } }));
+  expect(parseKden(guild, { guild, members })).toEqual([{ name: "Example", characterClass: "Priest", id: "60" }]);
+  expect(() => parseKden(guild, { guild, members: members.slice(1) })).toThrow();
+  expect(() => parseKden(guild, { guild: { id: 1 }, members })).toThrow();
+});
+it("gates the roster behind login and membership and searches by class", async () => {
+  const path = "/guilds/kden/roster";
+  expect((await call(path)).url).toBe("/");
+  const start = await begin();
+  const session = (await call(start.path, start.cookie)).cookie;
+  expect((await call(path, session)).url).toBe("/");
+  accounts.mockImplementation(async action => action === "kden" ? {
+    available: true, syncedAt: new Date().toISOString(), members: [
+      { name: "First", characterClass: "Priest", mine: true, rank: 4 },
+      { name: "Other", characterClass: "Mage", rank: 3 },
+    ],
+  } : account);
+  const page = await call(path + "?q=priest", session);
+  expect(page.body).toContain("✦ You");
+  expect(page.body).not.toContain("Other");
+});
+it.each([true, false])("checks Battle.net ownership before importing (matching = %s)", async matching => {
+  const route = "/api/account/characters";
+  expect((await call(route)).status).toBe(401);
+  const start = await begin();
+  const session = (await call(start.path, start.cookie)).cookie;
+  const redirect = await call(route, session);
+  const params = new URL(redirect.url).searchParams;
+  expect(params.get("scope")).toBe("openid wow.profile");
+  if (!matching) accounts.mockResolvedValueOnce(null);
+  const callback = "/api/account/callback/battlenet?code=test&state=" + params.get("state");
+  expect((await call(callback, redirect.cookie + "; " + session)).url).toBe("/");
+  expect(accounts).toHaveBeenCalledWith("verifyBattleNet", { actor: account.id, subject: "456" });
+  if (matching) {
+    const [action, payload] = accounts.mock.calls.at(-1);
+    expect(action).toBe("syncForever");
+    expect(payload.characters.map(c => c.firstName)).toEqual(["Test", "Second"]);
+    accounts.mockResolvedValueOnce({ ...account, characters: payload.characters });
+  } else expect(accounts).not.toHaveBeenCalledWith("syncForever", expect.anything());
+  const page = (await call("/", session)).body;
+  if (matching) {
+    expect(profile.mock.calls[0][0]).toContain("/profile/user/wow?namespace=profile-forever-us");
+    expect(page).toContain("Test &lt;Example&gt;");
+    expect(page).toContain("Second");
+    expect(page).not.toContain("Characters saved");
+    expect((await call("/")).body).not.toContain("Second");
+  } else {
+    expect(profile).not.toHaveBeenCalled();
+    expect(page).toContain("Choose the Battle.net account");
+  }
+});
+it("preserves the browser form origin and rejects opaque origins", async () => {
+  expect((await call("/")).referrerPolicy).toBe("same-origin");
+  expect((await call(login, "", { origin: "null" })).status).toBe(403);
+  expect((await call(login)).referrerPolicy).toBe("no-referrer");
+});
 async function begin() {
   const start = await call(login);
   expect(start.status).toBe(303);
@@ -96,4 +248,138 @@ it.each(["blocked", "expired"])("revokes a %s session", async reason => {
   else clock += 8 * 3600000;
   expect((await call("/api/account/me", cookie)).status).toBe(401);
   expect((await call("/api/account/me", cookie)).status).toBe(401);
+});
+
+async function battle(session = "") {
+  const start = await call("/api/account/" + (session ? "link" : "login") + "/battlenet", session);
+  const url = new URL(start.url);
+  expect(url.origin).toBe("https://oauth.battle.net");
+  expect(url.searchParams.get("scope")).toBe("openid");
+  return {
+    path: "/api/account/callback/battlenet?code=test&state=" + url.searchParams.get("state"),
+    cookie: start.cookie + (session ? "; " + session : ""),
+  };
+}
+it("signs in via Battle.net and rejects provider mixups", async () => {
+  const { path, cookie } = await battle();
+  expect((await call(path.replace("battlenet", "discord"), cookie)).status).toBe(400);
+  expect((await call(path, cookie)).url).toBe("/");
+  expect(accounts).toHaveBeenCalledWith("battlenet", "456");
+});
+it("links only to the original recent Discord session", async () => {
+  const link = "/api/account/link/battlenet";
+  expect((await call(link)).status).toBe(401);
+  const start = await begin();
+  const session = (await call(start.path, start.cookie)).cookie;
+  const stolen = await battle(session);
+  expect((await call(stolen.path, stolen.cookie.split(";")[0])).status).toBe(403);
+  const { path, cookie } = await battle(session);
+  const result = await call(path, cookie);
+  expect(result.url).toBe("/");
+  expect(accounts).toHaveBeenLastCalledWith("link", { actor: account.id, provider: "battlenet", subject: "456" });
+  expect((await call("/api/account/me", session)).status).toBe(401);
+  clock += 601000;
+  expect((await call(link, result.cookie)).url).toBe("/?reauth");
+});
+it("preserves the current account on a conflicting link", async () => {
+  const start = await begin();
+  const session = (await call(start.path, start.cookie)).cookie;
+  const { path, cookie } = await battle(session);
+  accounts.mockResolvedValueOnce({ conflict: true });
+  expect((await call(path, cookie)).url).toBe("/?conflict");
+  expect((await call("/api/account/me", session)).status).toBe(200);
+});
+
+it("resolves Central wall times and rejects Central DST gaps and folds", () => {
+  expect(deadlineMinutes("0","0")).toBe(0);
+  expect(deadlineMinutes("7","1")).toBeNull();
+  expect(deadlineMinutes("-1","30")).toBeNull();
+  expect(resolveStart("2027-07-04T19:00").toISOString()).toBe("2027-07-05T00:00:00.000Z");
+  expect(resolveStart("2027-03-14T02:30")).toBeNull();
+  expect(resolveStart("2027-11-07T01:30")).toBeNull();
+});
+it("shows open signups with the right guild and keeps private raid details gated", async () => {
+  const start = await begin();
+  const session = (await call(start.path,start.cookie)).cookie;
+  const event = { key: "example", title: "Sample fight", guildName: "Alpha", guildKey: "a",
+    visibility: "Guild-only", startsAt: "2027-07-05T05:00:00Z", deadline: "2027-07-05T04:00:00Z",
+    open: true, choices: [{id:"123",name:"Test Priest",specs:["Discipline","Holy","Shadow Magic"]}], signups: [] };
+  const viewer = { ...account, events:[event], guilds:[{key:"a",name:"Alpha"},{key:"b",name:"Beta"}] };
+  accounts.mockImplementation(async action => action === "kden" ? {available:false} : viewer);
+  const page = (await call("/dashboard",session)).body;
+  expect(page).toContain("You haven’t signed up for any upcoming raids.");
+  expect(page.match(/Sample fight/g)).toHaveLength(1);
+  expect(page.split("<h2>&lt;Beta&gt;</h2>")[1]).not.toContain("Sample fight");
+  expect((await call("/raids/new",session)).status).toBe(403);
+  event.template = { name: "Barrow Deeps", size: 10, tanks: 2, healers: 2 };
+  const detail = (await call("/raids/example",session)).body;
+  expect(detail).toContain("WoW Forever · &lt;Alpha&gt;");
+  expect(detail).toContain("<h2>Raid Details</h2>");
+  expect(detail).toContain("<strong>Raid start</strong>");
+  expect(detail).toContain("<strong>Signup deadline</strong>");
+  expect(detail).toContain("<h2>Your Signup</h2>");
+  expect(detail).toContain("<h2>Raid Roster</h2>");
+  expect(detail).not.toContain("Edit Raid");
+  expect((await call("/raids/example?edit",session)).status).toBe(403);
+  event.manager = true;
+  expect((await call("/dashboard",session)).body).not.toContain("Edit Raid");
+  const managedRaid = (await call("/raids/example",session)).body;
+  expect(managedRaid).toMatch(/<h1>Sample fight<\/h1>\s*<a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
+  const editor = (await call("/raids/example?edit",session)).body;
+  expect(editor).toContain('action="/raids/edit"');
+  expect(editor).toContain('value="Sample fight"');
+  expect(editor).toContain('value="2027-07-05T00:00"');
+  event.manager = false;
+  expect(detail).toContain("Please sign up for every Barrow Deeps time slot you can attend this week.");
+  expect(detail).toContain("Your local time");
+  expect(detail).toContain("Server time");
+  expect(detail.match(/>DPS<\/option>/g)).toHaveLength(2);
+  expect(detail).not.toMatch(/Melee DPS|Ranged DPS/);
+  expect(detail.match(/>Shadow Magic<\/option>/g)).toHaveLength(2);
+  expect(detail).toContain('select name="flexSpec"');
+  expect(detail).toContain("Tentative");
+  expect(detail).toContain("Flex");
+  expect(detail).not.toContain("<option >Bench");
+  event.signups = [{ mine:true, name:"Test Priest", status:"Available", assigned:{role:"Healer",spec:"Holy"},
+    assignment:"primary", ticket:"sample", placement:"Awaiting confirmation" }];
+  const signed = (await call("/dashboard",session)).body;
+  expect(signed.split("<h2>Alpha</h2>")[0]).toContain("Sample fight");
+  expect(signed.match(/Sample fight/g)).toHaveLength(1);
+  const pending = (await call("/raids/example",session)).body;
+  expect(pending).toContain("Confirm my spot");
+  expect(pending).not.toContain("/raids/place");
+  event.manager = true;
+  expect((await call("/raids/example",session)).body).toContain("/raids/place");
+  event.revision = "test";
+  event.officerNotes = "Private assignment";
+  const board = (await call("/raids/example",session)).body;
+  expect(board).toContain('action="/raids/compose"');
+  expect(board).toContain('data-pool="bench"');
+  expect(board).toContain("Private assignment");
+  const copy = (await call("/raids/example?duplicate",session)).body;
+  expect(copy).toContain('action="/raids/create"');
+  expect(copy).not.toContain("Private assignment");
+  expect(copy).toContain('name="start" value=""');
+});
+
+it("requires guild branding access for the editor and each upload", async () => {
+  const path = "/guilds/kden/admin", url = "/guilds/kden/images/icon";
+  const headers = { "content-type": "image/png" };
+  expect((await call(url,"",headers,"data")).status).toBe(401);
+  const start = await begin();
+  const session = (await call(start.path,start.cookie)).cookie;
+  const guild = { available: true, members: [], name: "KDEN", canBrand: false };
+  accounts.mockImplementation(async action => action === "current" ? account :
+    action === "guildImage" ? { status:204 } : guild);
+  expect((await call(path,session)).status).toBe(403);
+  expect((await call(url,session,headers,"data")).status).toBe(403);
+  guild.canBrand = true;
+  const page = await call(path,session);
+  expect(page.body).toContain("Save banner");
+  expect(page.body).toContain("Save icon");
+  expect((await call(url,session,{"content-type":"image/svg+xml"},"data")).status).toBe(415);
+  expect((await call(url,session,headers,"data")).status).toBe(204);
+  expect(accounts).toHaveBeenLastCalledWith("guildImage",expect.objectContaining({
+    actor:account.id, key:"forever:us:35728", kind:"icon", operation:"save",
+  }));
 });

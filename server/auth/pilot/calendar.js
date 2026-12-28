@@ -1,0 +1,152 @@
+import { displayTime, serverZone } from "./raid-time.js";
+const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const options = (items, selected) => items.map(v => `<option ${selected === v ? "selected" : ""}>${esc(v)}</option>`).join("");
+export const guildTag = name => `&lt;${esc(name)}&gt;`;
+export function times(date, preview = "") {
+  const iso = date && new Date(date).toISOString();
+  return `<div class="clocks">
+    <div><small>Server time</small>${iso ? `<time datetime="${iso}">${displayTime(iso,serverZone)}</time>` : `<span id="${preview}server">—</span>`}</div>
+    <div><small>Your local time</small>${iso ? `<time data-local datetime="${iso}">Requires JavaScript</time>` : `<span id="${preview}local">—</span>`}</div></div>`;
+}
+export function managed(account,guild) {
+  const groups = (account.guilds || []).filter(g => g.canManage);
+  if (account.plannerOwner) {
+    for (const g of account.directory || []) {
+      if (!groups.some(row=>row.key===g.key)) groups.push({...g,kden:g.key==="forever:us:35728"});
+    }
+  }
+  if (guild?.canManage && !groups.some(g => g.kden)) groups.push({ key:"forever:us:35728", name:"KDEN" });
+  return groups;
+}
+export function schedule(account,guild,query,e = null) {
+  const copy = e && "duplicate" in query;
+  const locked = !copy && e && (e.past || e.signups.length);
+  const minutes = e ? Math.round((Date.parse(e.startsAt)-Date.parse(e.deadline))/60000) : 60;
+  const start = e && !copy ? new Intl.DateTimeFormat("sv-SE",{ timeZone:serverZone,dateStyle:"short",timeStyle:"short" }).format(new Date(e.startsAt)).replace(" ","T") : "";
+  const groups = managed(account,guild);
+  return `<form id="schedule" method="post" action="/raids/${e && !copy ? "edit" : "create"}" class="grid raids">
+    <section><h2>${copy ? "Duplicate raid" : e ? "Edit raid" : "Raid details"}</h2>
+    ${e ? `<input type="hidden" name="key" value="${esc(e.key)}"><input type="hidden" name="revision" value="${esc(e.revision)}"><input type="hidden" name="guildKey" value="${esc(e.guildKey)}">
+    <p>${guildTag(e.guildName)}</p>` : `
+    <label>Guild<select name="guildKey">${groups.map(g=>`<option value="${esc(g.key)}" ${query.guild === g.key ? "selected" : ""}>${guildTag(g.name)}</option>`).join("")}</select></label>` }
+    <fieldset class="templates" ${locked ? "disabled" : ""}><legend>Raid template</legend>
+    ${Object.entries(account.templates || {}).map(([key,t], i) => `<label><input type="radio" name="template" value="${key}" ${(e ? key === e.templateKey : i===0)?"checked":""}>
+      <span><b>${esc(t.name)} · ${t.size} players</b><br>${t.tanks} tanks · ${t.healers} healers · ${t.size-t.tanks-t.healers} DPS</span></label>`).join("")}</fieldset>
+    <label>Title (mandatory)<input name="title" value="${esc(e?.title)}" maxlength="80" required></label>
+    <label>Raid description<textarea name="description" maxlength="2000">${esc(e?.description)}</textarea></label>
+    <label>Officer notes · planners only<textarea name="officerNotes" maxlength="2000">${copy ? "" : esc(e?.officerNotes)}</textarea></label>
+    <label>Visibility<select name="visibility" ${locked ? "disabled" : ""}>${options(["Guild-only","Public","Invite-only","PUG-friendly"],e?.visibility)}</select></label>
+    <label>Invited characters<textarea name="invites" ${locked ? "disabled" : ""} maxlength="2000" placeholder="Full character names, one per line">${esc(e?.invites?.join("\n"))}</textarea></label>
+    ${locked ? "<p>Raid template and visibility are locked after signups or raid start.</p>" : `<p>Public accepts eligible US PvP Alliance players. PUG-friendly highlights guests for officers. All runs require officer placement. Invite-only checks imported names against your list.</p>`}
+    ${!copy && e && !e.past && e.signups.length ? "<p>Changing the start time keeps placements and asks seated players to confirm again.</p>" : ""}</section>
+    <section><h2>Time and signups</h2>
+    <label>Raid start (Server time)<input type="datetime-local" name="start" value="${start}" required></label>${times(null,"start")}
+    <fieldset><legend>Close signups before start</legend>
+      <label>Days<input type="number" name="days" value="${Math.floor(minutes/1440)}" min="0" max="7" required></label>
+      <label>Minutes<input type="number" name="minutes" value="${minutes%1440}" min="0" max="1439" required></label>
+    </fieldset>
+    <p>Up to 7 days before the raid. Set both to 0 to close at raid start.</p>${times(null,"close")}
+    <div class="line"><button>${e && !copy ? "Save changes" : "Schedule raid"}</button><a href="${e ? "/raids/"+esc(e.key) : "/dashboard"}">Cancel</a></div></section></form>`;
+}
+function counts(e) {
+  if (e.past) return e.signups.filter(s => ["Present","Late"].includes(s.attended)).length + " attended · " + e.signups.length + " on roster";
+  const seated = e.signups.filter(s => s.assigned);
+  const confirmed = seated.filter(s => s.confirmed).length;
+  const tanks = seated.filter(s => s.assigned.role === "Tank").length;
+  const heals = seated.filter(s => s.assigned.role === "Healer").length;
+  const t = e.template;
+  return t ? `${seated.length}/${t.size} placed · ${confirmed} confirmed · ${tanks}/${t.tanks} tanks · ${heals}/${t.healers} healers · ${seated.length-tanks-heals}/${t.size-t.tanks-t.healers} DPS` : `${confirmed} confirmed`;
+}
+export function summaries(events, empty, { showGuild = true } = {}) {
+  return events.map(e => {
+    const mine = e.signups.find(s=>s.mine);
+    return `<article class="event"><small>${showGuild ? guildTag(e.guildName) + " · " : ""}${esc(e.visibility)}</small>
+      <div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? mine.ticket && !mine.confirmed ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>
+      ${times(e.startsAt)}<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p></article>`;
+  }).join("") || `<p>${empty}</p>`;
+}
+export function dashboard(account, guildMarkup) {
+  const events = account.events || [];
+  const upcoming = events.filter(e => !e.cancelled && !e.past && e.signups.some(s => s.mine));
+  return `<section class="upcoming"><h2>My Upcoming Raids</h2>
+    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.")}</section>
+    ${guildMarkup}`;
+}
+
+function capacity(e) {
+  const t = e.template;
+  if (!t) return "";
+  const seated = e.signups.filter(s=>s.assigned);
+  const roles = [["Tank","Tanks",t.tanks],["Healer","Healers",t.healers],["DPS","DPS",t.size-t.tanks-t.healers]];
+  return `<div class="roleMeters">${roles.map(([role,label,max])=>{
+    const n = seated.filter(s=>s.assigned.role === role).length;
+    return `<div><div class="line"><span>${label}</span><b>${n}/${max}</b></div>
+      <span class="track"><b style="width:${100*n/max}%"></b></span></div>`;
+  }).join("")}</div><p>${t.size-seated.length} open spots · ${seated.filter(s=>s.confirmed).length} confirmed</p>`;
+}
+
+export function detail(e,classIcon,color) {
+  const mine = e.signups.find(s=>s.mine);
+  const selected = e.choices.find(c => c.id === mine?.id) || e.choices[0];
+  const key = `<input type="hidden" name="key" value="${esc(e.key)}">`;
+  function plannerControls(s) {
+    if (e.template && e.revision) return "";
+    if (!e.manager || e.past || !["Available","Late"].includes(s.status)) return "";
+    if (s.otherRuns?.some(r => r.placed)) return "<p>Placed in another run this week.</p>";
+    const choices = [["primary", s.role, s.spec], ["flex", s.flexRole, s.flexSpec]]
+      .filter(([,role]) => role).map(([value,role,spec]) =>
+        `<option value="${value}" ${s.assignment === value ? "selected" : ""}>${esc(role)} · ${esc(spec)}</option>`).join("");
+    return `<form class="placement" method="post" action="/raids/place">${key}
+      <input type="hidden" name="id" value="${esc(s.id)}">
+      <select name="assignment" aria-label="Placement for ${esc(s.name)}" required>
+        <option value="">Choose placement</option>${choices}
+        <option value="bench" ${s.assignment === "bench" ? "selected" : ""}>Bench</option>
+        ${s.assignment ? '<option value="release">Release placement</option>' : ""}
+      </select><button>Save</button></form>`;
+  }
+  function alternatives(s) {
+    if (!s.otherRuns?.length) return "";
+    return s.otherRuns.map(r=>`<div class="alternate"><small>${r.placed ? "Placed elsewhere" : "Also signed up · " + esc(r.status)}</small>
+      <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(r.title)} →</a>` : esc(r.title)}
+      ${times(r.startsAt)}</div>`).join("");
+  }
+  function pair(flex) {
+    const role = flex ? "flexRole" : "role", spec = flex ? "flexSpec" : "spec";
+    return `<fieldset ${mine?.status === "Absent" ? "disabled" : ""}><legend>${flex ? "Flex · optional" : "Primary"}</legend>
+      <label>Role<select name="${role}" ${flex ? "" : "required"}><option value="">Choose role</option>
+        ${options(["Tank","Healer","DPS"],mine?.[role])}</select></label>
+      <label>Spec<select name="${spec}" ${flex ? "" : "required"}><option value="">Choose spec</option>
+        ${options(selected?.specs || [],mine?.[spec])}</select></label></fieldset>`;
+  }
+  if (e.past && !e.signups.length) return '<section><h2>Attendance</h2><p>No signups recorded.</p></section>';
+  return `<div class="grid raids signupLayout"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
+    <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot before the raid starts.</b></p></details>
+    ${mine ? `<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
+      ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(mine.assigned.spec)}</p>` : ""}
+      ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}
+      ${mine.ticket && !mine.confirmed && !e.past ? `<form method="post" action="/raids/confirm">${key}
+        <input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Confirm my spot</button></form>` : ""}
+      ${alternatives(mine)}</article>` : ""}
+    ${mine?.assignment ? "" : e.open && e.choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}
+      <label>Character<select name="id" required>${e.choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" ${mine?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Availability<select name="status">${options(["Available","Tentative","Absent","Late"],mine?.status)}</select></label>
+      ${pair(false)}${pair(true)}<button>${mine ? "Update signup" : "Sign up"}</button></form>` :
+      `<p>${e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}
+    ${mine && !e.past ? `<form method="post" action="/raids/withdraw">${key}<button>Withdraw</button></form>` : ""}`}
+    </section><section><div class="line"><h2>${e.past ? "Attendance" : "Raid Roster"}</h2><small>${e.signups.length} signed up</small></div>${e.past ? counts(e) : capacity(e)}
+
+    ${e.signups.map(s => {
+      const id = `<input type="hidden" name="id" value="${esc(s.id)}">`;
+      return `<article class="signupRow"><div class="line"><strong class="classLabel" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,28)}${esc(s.name)}</strong>${e.past && s.group ? `<small>Group ${esc(s.group)}</small>` : ""}<small>${esc(e.past ? s.attended || "Unmarked" : s.placement)}</small></div>
+        <p>${esc(s.characterClass)}${!e.past && s.status !== s.placement ? " · " + esc(s.status) : ""}${s.guest ? " · Guest" : ""}
+        ${s.role ? `<br>${esc(s.role)} · ${esc(s.spec)}` : ""}
+        ${s.flexRole ? `<br>Flex · ${esc(s.flexRole)} · ${esc(s.flexSpec)}` : ""}</p>
+        ${s.group ? `<p>Group ${esc(s.group)}${s.duty ? " · "+esc(s.duty) : ""}</p>` : ""}
+        ${s.assigned ? `<p>Assigned · ${esc(s.assigned.role)} · ${esc(s.assigned.spec)}</p>` : ""}
+        ${!e.past && e.manager && !s.mine ? alternatives(s) : ""}${plannerControls(s)}
+        ${e.manager && e.past && e.attendance ? `<form class="line" method="post" action="/raids/attendance">${key}${id}
+          <select name="mark" aria-label="Attendance for ${esc(s.name)}">${options(["Unmarked","Present","Late","Absent","Excused"],s.attended)}</select><button>Save</button></form>` : ""}
+        </article>`;
+    }).join("") || '<p class="signupEmpty">No signups yet.</p>'}</section></div>`;
+}
