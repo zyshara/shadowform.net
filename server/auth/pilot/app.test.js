@@ -410,3 +410,27 @@ it("requires guild branding access for the editor and each upload", async () => 
     actor:account.id, key:"forever:us:35728", kind:"icon", operation:"save",
   }));
 });
+
+it("restricts View As to the owner, keeps it read-only across pages and restores the owner",async()=>{
+  const start=await begin();
+  const session=(await call(start.path,start.cookie)).cookie;
+  const headers={"content-type":"application/x-www-form-urlencoded"};
+  const input="id=101&guild=forever%3Aus%3A35728&role=member&path=%2Fdashboard";
+  expect((await call("/view-as",session,headers,input)).status).toBe(403);
+  const guild={key:"forever:us:35728",available:true,name:"KDEN",members:[{id:"101",name:"Example",characterClass:"Priest"}]};
+  const owner={...account,plannerOwner:true};
+  const sample={guild,selected:"member",account:{...account,providers:[],characters:[],guilds:[],events:[]}};
+  accounts.mockImplementation(async action=>action==="current"?owner:action==="preview"?sample:guild);
+  expect((await call("/dashboard",session)).body).toContain("View As");
+  const enter=await call("/view-as",session,headers,input);
+  expect(enter.url).toBe("/dashboard");
+  const cookie=session+"; "+enter.cookie;
+  const page=await call("/characters",cookie);
+  expect(page.body).toContain("Read-only preview");
+  expect(page.body).toContain("Example · Guild member");
+  expect(page.body).toContain("Exit preview");
+  expect((await call("/raids/signup",cookie,headers,"id=101")).status).toBe(403);
+  expect((await call("/guilds/kden/admin",cookie)).url).toBe("/dashboard");
+  expect((await call("/view-as",cookie,headers,"role=exit&path=//invalid")).url).toBe("/dashboard");
+  expect((await call("/dashboard",session)).body).not.toContain("Read-only preview");
+});

@@ -181,7 +181,30 @@ function attendanceBoard(e) {
     </form><script type="module" src="/raid-board.js"></script>`;
 }
 
-export function renderPlanner({path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
+const previewRoles = {auto:"Roster role",member:"Guild member",leader:"Raid Leader",editor:"Planner Editor",officer:"Officer",master:"Guild Master"};
+function viewControls(picker,guild,path) {
+  if (!picker) return {};
+  const fields = '<input type="hidden" name="path" value="'+escape(path)+'">';
+  const rows = guild.members.filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
+  const selected = rows.find(c=>picker.view ? c.id===picker.view.id : c.mine) || rows[0];
+  const label = picker.view ? escape(selected?.name)+" · "+previewRoles[picker.selected] : "";
+  const banner = picker.view ? `<form class="previewBar" method="post" action="/view-as">
+    ${fields}<span>Read-only preview · <strong>${label}</strong> · ${guildTag(guild.name)}</span>
+    <button name="role" value="exit">Exit preview</button></form>` : "";
+  const menu = `<details class="viewMenu"><summary>View As</summary>
+    <form method="post" action="/view-as">${fields}
+      <input type="hidden" name="guild" value="${escape(guild.key)}">
+      <label>${guildTag(guild.name)} character<select name="id" required>
+        ${rows.map(c=>`<option value="${escape(c.id)}" ${c===selected?"selected":""}>${escape(c.name)}</option>`).join("")}
+      </select></label>
+      <label>Role<select name="role">${Object.entries(previewRoles).map(([key,name])=>`<option value="${key}" ${picker.view?.role===key?"selected":""}>${name}</option>`).join("")}</select></label>
+      <button>Preview</button>
+    </form></details>`;
+  return {menu,banner};
+}
+
+export function renderPlanner({picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
+  const controls=viewControls(picker,guild,path);
   const settings = path === "/settings", directory = path === "/guilds";
   const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
   const full = path.startsWith("/guilds/") && !listing && !admin;
@@ -279,14 +302,14 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
     <title>${listing ? guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
-    <main class="wrap">${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
+    <main class="wrap">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
     ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
       : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
       : `<div class="dashboard"><div>${dashboard(account,myGuilds)}</div><aside>${characters}</aside></div>`}
-    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer></main></html>`;
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}${controls.menu || ""}</footer></main></html>`;
 }
 
 function lineup(e) {

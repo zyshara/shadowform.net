@@ -297,3 +297,13 @@ article,.copy{overflow-wrap:anywhere}
 .reminders a:hover{color:#fff2d7}
 .reminders>div>div+div{margin-top:6px}
 #confirm-spot{scroll-margin-top:110px}
+footer{flex-wrap:wrap}
+.viewMenu,.previewBar{font:500 14px/1.5 system-ui;letter-spacing:normal;text-transform:none;white-space:normal}
+.viewMenu summary{cursor:pointer;color:#e0c2ff;padding:5px 10px;border:1px solid var(--line);border-radius:7px}
+.viewMenu[open]{flex-basis:100%;max-width:620px}
+.viewMenu[open] summary{width:fit-content;margin:auto}
+.viewMenu form,.previewBar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px 18px;background:#21182c;border:1px solid #584368;border-radius:12px;color:#e8dcef;margin-top:14px}
+.viewMenu label{flex:1 1 180px;min-width:0}
+.viewMenu select{display:block;width:100%;margin-top:5px}
+.previewBar{align-items:center;justify-content:space-between;color:#f4d194;border-color:#896843}
+.previewBar+.banner{margin-top:16px}

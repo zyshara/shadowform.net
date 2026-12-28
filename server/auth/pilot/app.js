@@ -19,6 +19,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   const cookie = { httpOnly:true, sameSite:"lax", path:"/", secure:hosted };
   const attempt = hosted ? "__Host-zzrp_attempt" : "sf_pilot_attempt";
   const session = hosted ? "__Host-zzrp_session" : "sf_pilot_session";
+  const viewCookie = hosted ? "__Host-zzrp_view" : "sf_pilot_view";
   const app = express();
   const attempts = storage?.attempts || new Map(), sessions = storage?.sessions || new Map();
   app.disable("x-powered-by");
@@ -33,6 +34,34 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.method === "POST" && req.get("origin") !== origin) return res.sendStatus(403);
     if (!hosted) for (const store of [attempts, sessions]) {
       for (const [key, entry] of store) if (entry.until <= now()) store.delete(key);
+    }
+    next();
+  });
+  // A session-bound display preference, never an identity or permission grant.
+  function viewing(req) {
+    const raw=req.get("cookie")?.split(/;\s*/).find(c=>c.startsWith(viewCookie+"="));
+    if (!raw) return null;
+    const [binding,num,id,role]=raw.slice(viewCookie.length+1).split(".");
+    if (binding!==digest("view:"+read(req,session)) || !/^\d+$/.test(num) || !/^\d+$/.test(id)) return null;
+    return {key:"forever:us:"+num,id,role};
+  }
+  app.post("/view-as",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
+    const key=read(req,session), active=await sessions.get(key);
+    if (!active || !(await accounts("current",active.actor))?.plannerOwner) return res.sendStatus(403);
+    const {path,id,role,guild}=req.body || {};
+    const back=typeof path==="string" && /^\/(?:dashboard|characters|settings|guilds(?:\/[a-zA-Z0-9:%-]+(?:\/(?:admin|roster))?)?|raids\/[a-zA-Z0-9-]+)?$/.test(path) ? path : "/dashboard";
+    if (role==="exit") return res.clearCookie(viewCookie,cookie).redirect(303,back);
+    if (!/^forever:us:\d+$/.test(guild) || typeof id!=="string" || !/^\d+$/.test(id) ||
+        !["auto","member","leader","editor","officer","master"].includes(role)) return res.sendStatus(400);
+    const page=await accounts("guildPage",{actor:active.actor,key:guild});
+    if (!page?.members?.some(c=>c.id===id)) return res.sendStatus(400);
+    res.cookie(viewCookie,[digest("view:"+key),guild.split(":")[2],id,role].join("."),cookie);
+    return res.redirect(303,back);
+  });
+  app.use((req,res,next)=>{
+    if(viewing(req) && req.path!=="/api/account/logout" &&
+      (req.method!=="GET" || req.path.toLowerCase().startsWith("/api/account/callback/"))) {
+      return res.status(403).send("Read-only preview. Exit View As to make changes.");
     }
     next();
   });
@@ -213,24 +242,39 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   app.get(["/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
     const active = await sessions.get(key);
-    const account = active && await accounts("current", active.actor);
+    let account = active && await accounts("current", active.actor);
     if (active && !account) {
       await sessions.delete(key);
       res.clearCookie(session, cookie);
     }
+    const owner=account?.plannerOwner;
+    const view=owner && viewing(req);
+    const sample=view && await accounts("preview",{actor:active.actor,...view});
+    if (view && !sample) return res.clearCookie(viewCookie,cookie).redirect(303,"/dashboard");
+    if (sample) account=sample.account;
     if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
     if (req.path !== "/" && !account) return res.redirect(303, "/");
-    const guild = account && (req.params.slug && req.params.slug !== "kden"
-      ? await accounts("guildPage", { actor: account.id, key: req.params.slug })
-      : await accounts("kden", account.id));
+    const target=req.params.slug==="kden" ? "forever:us:35728" : req.params.slug;
+    const raid=req.params.key && account?.events?.find(e=>e.key===req.params.key);
+    const focus=target || (owner && raid?.guildKey);
+    if (sample && ((target && target!==view.key) || (req.params.key && !raid) ||
+        (!sample.guild.canManage && (req.path.endsWith("/admin") || req.path==="/raids/new" || "edit" in req.query || "duplicate" in req.query)))) {
+      return res.redirect(303,"/dashboard");
+    }
+    const guild=sample?.guild || (account && (focus && focus!=="forever:us:35728"
+      ? await accounts("guildPage",{actor:account.id,key:focus})
+      : await accounts("kden",account.id)));
+    const picker=owner && guild?.available ? {view,selected:sample?.selected} : null;
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
     if (req.path.endsWith("/admin") && !guild?.canBrand) return res.sendStatus(403);
     if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return res.sendStatus(403);
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return res.sendStatus(404);
     if (req.params.key && ("edit" in req.query || "duplicate" in req.query) && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
-    res.type("html").send(renderPlanner({
-      path: req.path, query: req.query, account, guild, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
-    }));
+    const html=renderPlanner({
+      path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
+    });
+    // A preview left open in another tab must not post after exiting.
+    res.type("html").send(sample ? html.replace(/(<form\b[^>]*?action=")\/(?!view-as"|api\/account\/logout")[^"]*"/gi, '$1/preview-blocked" inert') : html);
     if (active && ["/", "/dashboard", "/characters"].includes(req.path)) delete active.sync;
   });
   app.use((_error, _req, res, _next) => res.status(502).send("Sign-in unavailable. Return to the start page and try again."));
