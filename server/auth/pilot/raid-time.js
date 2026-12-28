@@ -26,6 +26,16 @@ if (typeof document !== "undefined") {
     day.textContent=date.toLocaleDateString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric"});
     node.replaceChildren(day,date.toLocaleTimeString("en-US",{timeZone,hour:"numeric",minute:"2-digit",timeZoneName:"short"}));
   }
+  for (const node of document.querySelectorAll(".agenda .event time")) {
+    const date=new Date(node.dateTime);
+    const timeZone=node.hasAttribute("data-local") ? undefined : serverZone;
+    const day=zone=>date.toLocaleDateString("en-US",{timeZone:zone});
+    const otherDate=day(timeZone)!==day(serverZone);
+    node.title=displayTime(date,timeZone);
+    node.setAttribute("aria-label",node.title);
+    node.textContent=date.toLocaleTimeString("en-US",{timeZone,hour:"numeric",minute:"2-digit",timeZoneName:"short",
+      ...(otherDate ? {weekday:"short",month:"short",day:"numeric"} : {})});
+  }
   const form = document.querySelector("#schedule");
   if (form) {
     const fields = form.elements;

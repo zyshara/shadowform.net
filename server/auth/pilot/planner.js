@@ -147,7 +147,7 @@ function raidDetails(e, memberships) {
   </section>`;
 }
 
-function attendanceBoard(e) {
+function attendanceBoard(e, edit) {
   const slots = Array(e.template.size).fill("");
   const others = [];
   e.signups.forEach((s,i) => {
@@ -155,10 +155,16 @@ function attendanceBoard(e) {
     const index = s.slot != null ? s.slot-1 : group ? slots.findIndex((v,j) => !v && j >= (group-1)*5) : -1;
     const seated = index >= 0 && index < slots.length && !slots[index];
     const ms = s.msRole ?? s.duty ?? s.role ?? "";
-    const player = `<div class="player" draggable="true">
+    const normalized=value=>String(value || "").toLowerCase().replace(/[\s-]/g,"");
+    const spec=normalized(s.spec)===normalized(ms) ? "" : s.spec;
+    const player = !edit ? `<div class="player">
+      <div class="pick" style="--class:${color(s.characterClass)}">${classIcon(s.characterClass,32)}
+        <span>${escape(s.name)}<em>${[s.characterClass,ms,spec].filter(Boolean).map(escape).join(" · ")}</em></span>
+      </div><span class="attendanceMark" data-mark="${escape(s.attended)}">${escape(s.attended || "Unmarked")}</span>
+    </div>` : `<div class="player" draggable="true">
       <input type="hidden" name="slot${i}" value="${seated ? index+1 : 0}">
       <button type="button" class="pick" aria-pressed="false" style="--class:${color(s.characterClass)}">
-        ${classIcon(s.characterClass,32)}<span>${escape(s.name)}<em>${escape(s.characterClass)}${s.spec ? `<span data-role="${escape(s.role)}" ${ms === s.role ? "" : "hidden"}> · ${escape(s.spec)}</span>` : ""}</em></span>
+        ${classIcon(s.characterClass,32)}<span>${escape(s.name)}<em>${escape(s.characterClass)}${spec ? `<span data-role="${escape(s.role)}" ${ms === s.role ? "" : "hidden"}> · ${escape(s.spec)}</span>` : ""}</em></span>
       </button>
       <select name="ms${i}" aria-label="Role for ${escape(s.name)}">
         <option value="">Role</option>${options(["DPS","Tank","Main Tank","Off Tank"],ms)}<option value="Healer" ${ms === "Healer" ? "selected" : ""}>Heals</option>
@@ -168,14 +174,20 @@ function attendanceBoard(e) {
     if (seated) slots[index] = player;
     else others.push(player);
   });
+  const url="/raids/"+escape(e.key);
+  const control=e.manager && e.signups.length ? `<a class="button adminLink" href="${url}${edit ? "" : "?attendance=edit"}#board">${edit ? "Cancel" : "Edit"}</a>` : "";
+  const present=e.signups.filter(s=>["Present","Late"].includes(s.attended)).length;
+  const content=`<div class="rosterHeading"><div class="line"><h2>Roster &amp; Attendance</h2>${control}</div>
+    ${edit ? '<p id="hint" role="status">Drag a player or select two slots to swap. Attendance moves with the player.</p>' :
+      `<p>${present} attended · ${e.signups.length} on roster</p>`}</div>
+    <div class="parties">${Array.from({length:slots.length/5},(_,i) => `<section><div class="line"><h2>Group ${i+1}</h2><small>${slots.slice(i*5,i*5+5).filter(Boolean).length} / 5</small></div>
+      ${slots.slice(i*5,i*5+5).map((v,j)=>`<div class="seat" data-slot="${i*5+j+1}">${v || (edit ? "" : '<span class="vacant">Open slot</span>')}</div>`).join("")}</section>`).join("")}</div>
+    ${others.length ? `<section><h2>Other signups</h2>${others.map(v=>`<div class="seat" data-slot="0">${v}</div>`).join("")}</section>` : ""}
+  `;
+  if (!edit) return `<div id="board" class="attendanceView">${content}</div>`;
   return `<form id="board" method="post" action="/raids/roster">
     <input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">
-
-    <div class="rosterHeading"><h2>Roster &amp; Attendance</h2>
-      <p id="hint" role="status">Drag a player or select two slots to swap. Attendance moves with the player.</p></div>
-    <div class="parties">${Array.from({length:slots.length/5},(_,i) => `<section><div class="line"><h2>Group ${i+1}</h2><small></small></div>
-      ${slots.slice(i*5,i*5+5).map((v,j)=>`<div class="seat" data-slot="${i*5+j+1}">${v}</div>`).join("")}</section>`).join("")}</div>
-    ${others.length ? `<section><h2>Other signups</h2>${others.map(v=>`<div class="seat" data-slot="0">${v}</div>`).join("")}</section>` : ""}
+    ${content}
     <div class="line rosterActions"><strong id="tally" aria-live="polite"></strong>
       <button id="commit" disabled>Save changes</button></div>
     </form><script type="module" src="/raid-board.js"></script>`;
@@ -313,9 +325,9 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
-      : event ? raidDetails(event,memberships) + (event.past && event.manager && event.template && event.signups.length ? attendanceBoard(event) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
+      : event ? raidDetails(event,memberships) + (event.past && event.template ? attendanceBoard(event,event.manager && query.attendance==="edit" && event.signups.length) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
-      : `<div class="dashboard"><div>${dashboard(account,myGuilds,raidHost)}</div><aside>${characters}</aside></div>`}
+      : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost)}</div><aside>${characters}</aside></div>`}
     <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;
 }
 

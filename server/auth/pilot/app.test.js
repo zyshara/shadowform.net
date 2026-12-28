@@ -316,7 +316,8 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.template = { name: "Barrow Deeps", size: 10, tanks: 2, healers: 2 };
   const signupPanel = (await call("/dashboard",session)).body;
   expect(signupPanel).not.toMatch(/Open for signup|0\/10 placed|0\/2 tanks/);
-  expect(signupPanel).toContain("Sign up →");
+  expect(signupPanel).toContain('href="/raids/example#signup">Sign Up →');
+  expect(signupPanel).toContain("Barrow Deeps 10m");
   const detail = (await call("/raids/example",session)).body;
   expect(detail).toContain("WoW Forever · &lt;Alpha&gt;");
   expect(detail).toContain("<h2>Raid Details</h2>");
@@ -351,8 +352,16 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(signed.split('class="guildSection"')[0]).toContain('src="/guilds/a/images/icon">&lt;Alpha&gt;');
   expect(signed).not.toContain("0/2 tanks");
   expect(signed.split("<h2>Alpha</h2>")[0]).toContain("Sample fight");
+  expect(signed).toContain('class="dateTab"');
   expect(signed).toContain('href="/raids/example#confirm-spot">Sample fight');
   expect(signed.split('class="banner"').at(-1).match(/Sample fight/g)).toHaveLength(1);
+  expect(signed).toContain('href="/raids/example#confirm-spot">Confirm Spot →');
+  for (const [override,label] of [[{confirmed:true},"✓ Confirmed"],[{assignment:"bench"},"Benched"],[{assignment:null},"Signed Up"],[{assignment:null,status:"Tentative"},"Tentative"]]) {
+    const previous=event.signups;
+    event.signups=[{...previous[0],...override}];
+    expect((await call("/dashboard",session)).body).toContain(">"+label+"</span>");
+    event.signups=previous;
+  }
   for (const override of [{confirmed:true},{mine:false},{assignment:"bench"}]) {
     const original = event.signups;
     event.signups = [{...original[0],...override}];
@@ -364,8 +373,21 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(pending).toContain('id="confirm-spot"');
   expect(pending).not.toContain("/raids/place");
   event.past=true;
+  Object.assign(event.signups[0],{group:1,slot:1,msRole:"Off Tank",spec:"Off-tank",attended:"Present"});
   const archive=(await call("/raids/example",session)).body;
-  expect(archive).toContain("<h2>Attendance</h2>");
+  expect(archive).toContain("<h2>Roster &amp; Attendance</h2>");
+  expect(archive).toContain("Group 1");
+  expect(archive).toContain("Off Tank");
+  expect(archive).not.toContain("Off-tank");
+  expect((await call("/raids/example?attendance=edit",session)).status).toBe(403);
+  event.manager=true;
+  const read=(await call("/raids/example",session)).body;
+  expect(read).toContain("?attendance=edit#board");
+  expect(read).not.toContain('action="/raids/roster"');
+  const editBoard=(await call("/raids/example?attendance=edit",session)).body;
+  expect(editBoard).toContain('action="/raids/roster"');
+  expect(editBoard).toContain("Save changes");
+  event.manager=false;
   expect(archive).toContain("Test Priest");
   expect(archive).not.toMatch(/Your Signup|Edit Raid|action="\/raids\//);
   expect((await call("/raids/example?edit",session)).status).toBe(403);

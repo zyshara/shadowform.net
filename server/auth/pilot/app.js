@@ -269,7 +269,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.path.endsWith("/admin") && !guild?.canBrand) return res.sendStatus(403);
     if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return res.sendStatus(403);
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return res.sendStatus(404);
-    if (req.params.key && ("edit" in req.query || "duplicate" in req.query) && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
+    if (req.params.key && ("edit" in req.query || "duplicate" in req.query || req.query.attendance==="edit") && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
     const html=renderPlanner({
       path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     });

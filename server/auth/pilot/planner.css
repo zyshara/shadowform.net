@@ -347,3 +347,44 @@ small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
 .eventHost .guildIcon,.guildInitial{flex:none;width:34px;height:34px;margin-right:10px;border-radius:8px}
 .guildInitial{display:grid;place-items:center;border:1px solid #715785;background:#30213e;color:var(--gold);font:var(--text-subheading) var(--font-display)}
 .upcoming .event .clocks{margin-bottom:0}
+.raidHeading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:8px 0}
+.raidHeading>div{min-width:0;overflow-wrap:anywhere}
+.raidHeading a:hover{text-decoration:underline;text-underline-offset:4px}
+.raidType{color:var(--dim);font-size:14px;margin-top:3px}
+.raidStatus,.raidAction{display:inline-flex;align-items:center;white-space:nowrap;font-size:var(--text-caption);font-weight:600;line-height:1.5}
+.raidStatus{padding:4px 11px;border-radius:99px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.raidAction{padding:8px 14px;border-radius:7px;border:1px solid}
+.joinRaid{color:#ead9ff;border-color:#8362a2;background:#473060}
+.confirmRaid{color:#ffda91;border-color:#a27a40;background:#44311f}
+.waiting{color:#a8cafc}.ready{color:#92debb}.standby{color:#d0b5ff}.uncertain{color:#e5cb90}.absent{color:#c2b5c9}
+.agenda .event{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:18px;align-items:center;padding:13px 0;margin:0}
+.agenda .event>*{grid-column:2;min-width:0}
+.agenda .event:last-child{padding-bottom:0}
+.agenda .event .dateTab{display:grid;grid-column:1;grid-row:1/4;text-align:center;background:#241b30;border:1px solid #4a385a;border-radius:10px;padding:9px 0;line-height:1.2;color:#ceb6e9}
+.dateTab b{font:26px var(--font-display);color:var(--heading)}
+.dateTab small{color:var(--gold)}
+.agenda .eventHost{margin:0;justify-content:start}
+.agenda .eventHost :is(.guildIcon,.guildInitial){width:20px;height:20px;border-radius:5px;margin-right:6px;font-size:13px}
+.agenda .eventHost :is(a,span){font-size:13px}
+.agenda .raidHeading{margin:4px 0}
+.agenda .raidHeading strong{font-size:19px}
+.agenda .raidType{font-size:13px}
+.agenda .clocks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0}
+.agenda .clocks>div{display:flex;align-items:center;gap:6px;padding:0;background:none;border:none;font-size:13px}
+.agenda .clocks small{font-size:10px;letter-spacing:.08em}
+#board{scroll-margin-top:20px}
+.attendanceView .pick{cursor:default;min-width:0}
+.attendanceView .pick:hover{background:none}
+.attendanceMark,.vacant{color:var(--dim);font-size:var(--text-caption)}
+.attendanceMark[data-mark=Present]{color:#9ddfbb}
+.attendanceMark[data-mark=Late]{color:var(--gold)}
+.attendanceMark[data-mark=Absent]{color:#f49d9d}
+.vacant{display:block;text-align:center;padding:20px}
+@media(max-width:620px){
+  .agenda .event{grid-template-columns:44px minmax(0,1fr);column-gap:10px}
+  .agenda .dateTab{align-self:start}
+  .agenda .eventHost,.agenda .raidHeading{gap:6px}
+  .agenda .clocks>div{font-size:12px}
+  .agenda .raidHeading strong{font-size:17px}
+  .agenda .upcoming{padding:16px}
+}

@@ -62,12 +62,35 @@ export function needsConfirmation(event, signup) {
     !signup.confirmed && ["primary","flex"].includes(signup.assignment);
 }
 
+function dateTab(date) {
+  const part=options=>new Date(date).toLocaleDateString("en-US",{timeZone:serverZone,...options});
+  return `<div class="dateTab" aria-label="Server date"><small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}</div>`;
+}
+function dashboardHeading(e,mine) {
+  const url="/raids/"+esc(e.key);
+  const action=(label,anchor,style)=>`<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
+  const badge=(label,style)=>`<span class="raidStatus ${style}">${label}</span>`;
+  let state;
+  if (!mine) state=action("Sign Up","signup","joinRaid");
+  else if (mine.assignment==="bench") state=badge("Benched","standby");
+  else if (needsConfirmation(e,mine)) state=action("Confirm Spot","confirm-spot","confirmRaid");
+  else if (mine.confirmed) state=badge("✓ Confirmed","ready");
+  else if (mine.status==="Absent") state=badge("Absent","absent");
+  else if (mine.status==="Tentative") state=badge("Tentative","uncertain");
+  else if (mine.manual && mine.assigned) state=badge("Placed","ready");
+  else state=badge("Signed Up","waiting");
+  const type=e.template ? esc(e.template.name)+" "+esc(e.template.size)+"m" : "";
+  const meta=[type,mine?.status==="Late" ? "Arriving late" : ""].filter(Boolean).join(" · ");
+  return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(e.title)}</strong></a>
+    ${meta ? `<div class="raidType">${meta}</div>` : ""}</div>${state}</div>`;
+}
+
 export function summaries(events, empty, { host, showCounts = true } = {}) {
   return events.map(e => {
     const mine = e.signups.find(s=>s.mine);
-    return `<article class="event">${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
-      <div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
-      <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>
+    return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
+      ${!showCounts ? dashboardHeading(e,mine) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>`}
       ${times(e.startsAt)}${showCounts ? `<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p>` : !e.open && !e.past ? "<p>Signups closed</p>" : ""}</article>`;
   }).join("") || `<p>${empty}</p>`;
 }
@@ -98,7 +121,7 @@ export function detail(e,classIcon,color) {
       ${rows.map(s=>`<article class="signupRow"><div class="line">
         <strong class="classLabel" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,28)}${esc(s.name)}</strong>
         <small>${esc(s.attended || "Unmarked")}</small></div>
-        <p>${[s.group && "Group "+s.group,s.characterClass,s.msRole || s.duty || s.role,s.spec].filter(Boolean).map(esc).join(" · ")}</p></article>`).join("") || "<p>No attendance recorded.</p>"}</section>`;
+        <p>${[s.group && "Group "+s.group,s.characterClass,s.msRole || s.duty || s.role].filter(Boolean).map(esc).join(" · ")}</p></article>`).join("") || "<p>No attendance recorded.</p>"}</section>`;
   }
   const mine = e.signups.find(s=>s.mine);
   const selected = e.choices.find(c => c.id === mine?.id) || e.choices[0];
