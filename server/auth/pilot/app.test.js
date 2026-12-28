@@ -356,6 +356,13 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(pending).toContain("Confirm my spot");
   expect(pending).toContain('id="confirm-spot"');
   expect(pending).not.toContain("/raids/place");
+  event.past=true;
+  const archive=(await call("/raids/example",session)).body;
+  expect(archive).toContain("<h2>Attendance</h2>");
+  expect(archive).toContain("Test Priest");
+  expect(archive).not.toMatch(/Your Signup|Edit Raid|action="\/raids\//);
+  expect((await call("/raids/example?edit",session)).status).toBe(403);
+  event.past=false;
   event.manager = true;
   expect((await call("/raids/example",session)).body).toContain("/raids/place");
   event.revision = "test";

@@ -58,7 +58,7 @@ function leadership(guild, home) {
 
 function overview(guild, events, home) {
   const list = home + "/roster";
-  const past = guild.canManage ? events.filter(e => !e.cancelled && e.past).reverse() : guild.history || [];
+  const past = events.filter(e => !e.cancelled && e.past).reverse();
   const bars = group(guild.members,"characterClass").map(([name,count]) =>
     `<a class="bar" href="${list}?q=${encodeURIComponent(name)}" style="--ink:${color(name)}">
       <span class="classLabel">${classIcon(name)}${escape(name)}</span>

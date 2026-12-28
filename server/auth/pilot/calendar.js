@@ -92,6 +92,14 @@ function capacity(e) {
 }
 
 export function detail(e,classIcon,color) {
+  if (e.past && !e.manager) {
+    const rows = [...e.signups].sort((a,b)=>(a.group || 99)-(b.group || 99) || (a.slot || 99)-(b.slot || 99));
+    return `<section><div class="line"><h2>Attendance</h2><small>${counts(e)}</small></div>
+      ${rows.map(s=>`<article class="signupRow"><div class="line">
+        <strong class="classLabel" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,28)}${esc(s.name)}</strong>
+        <small>${esc(s.attended || "Unmarked")}</small></div>
+        <p>${[s.group && "Group "+s.group,s.characterClass,s.msRole || s.duty || s.role,s.spec].filter(Boolean).map(esc).join(" · ")}</p></article>`).join("") || "<p>No attendance recorded.</p>"}</section>`;
+  }
   const mine = e.signups.find(s=>s.mine);
   const selected = e.choices.find(c => c.id === mine?.id) || e.choices[0];
   const key = `<input type="hidden" name="key" value="${esc(e.key)}">`;
