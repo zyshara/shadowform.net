@@ -96,3 +96,46 @@ button:disabled{cursor:default}
 #grid .seat .skill .role{width:20px;height:20px;border-radius:50%;border:none}
 #grid .pool .tag{display:flex;flex-wrap:wrap;gap:4px}
 .scrollRuns{overflow-x:auto}.person img{width:32px;height:32px}.skill img{width:19px;height:19px}.warn{color:var(--gold)}.row .counter{white-space:nowrap}dialog .actions{margin-top:12px}.run .panelHead h2{overflow-wrap:anywhere} .run .panelHead{min-height:0}.skill[aria-pressed=true]{border-color:#b28ad1}.person .who{overflow-wrap:anywhere}
+
+.pool .seat[draggable=true] .skill[aria-pressed=true]{background:#453059;border-color:#c495f2;box-shadow:0 0 0 1px #b180d430}
+.pool .seat[draggable=true] .skill[aria-pressed=true] small{color:#fff}
+dialog:has(.assignPlayer){width:min(598px,94vw);padding:0;border-color:#624b77;max-height:90svh;background:#15101d}
+.playerHead{display:flex;gap:14px;align-items:center;padding:22px 24px;background:linear-gradient(105deg,#322044,#21182e);border-bottom:1px solid var(--line)}
+.playerHead>img{width:50px;height:50px;border:1px solid #bd9466;border-radius:11px;box-shadow:0 3px 15px #0005}
+.playerHead h2{margin:3px 0 0;overflow-wrap:anywhere}
+.playerHead button{margin-left:auto;padding:0;width:32px;flex:none;height:32px;background:#150e1e88;font:22px Georgia}
+.optionsList{display:grid;padding:18px;gap:14px}
+.optionRun{padding:17px;border-radius:12px;background:linear-gradient(125deg,#221a2d,#191420);border:1px solid #42324f;min-width:0}
+.optionRun>.row{border:0;padding:0}
+.optionRun h3{margin:0;font-size:21px;overflow-wrap:anywhere}
+.availability{font-size:13px;color:#ccb3df}
+.optionRun .times{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;margin:16px 0 18px}
+.optionRun .times span{padding-left:10px;gap:4px}
+.pickSpecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px}
+.pickSpec{display:flex;gap:10px;align-items:center;text-align:left;background:#16101f;padding:10px;min-width:0}
+.pickSpec .spec{border-radius:6px;width:32px;height:32px}
+.pickSpec small{display:block;color:#bfaed1;font-size:10px;margin-bottom:3px}
+.pickSpec b{font-weight:550;overflow-wrap:anywhere}
+.pickSpec[aria-pressed=true]{background:#392951;border-color:#b890dd}
+.pickSpec[aria-pressed=true] small{color:#f0d396}
+.pickRole{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:#e1d6ed}
+.pickRole img.role{width:19px;height:19px}
+.pickActions{display:flex;justify-content:end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.pickActions button{padding:8px 15px}
+@media(max-width:535px){
+ .playerHead{padding:16px;gap:10px}.playerHead>img{width:42px;height:42px}.playerHead h2{font-size:21px}
+ .optionsList{padding:10px}.optionRun{padding:13px}.optionRun .times{font-size:12px}.pickActions button{padding:8px 11px}
+}
+@media(max-width:370px){.optionRun .times{grid-template-columns:1fr}}
+.runTabs{display:none}
+@media(max-width:720px){
+ .runTabs{display:flex;gap:8px;padding:14px 14px 0;overflow-x:auto}
+ .runTabs button{flex:1 0 auto;max-width:85%;overflow-wrap:anywhere}
+ .runTabs button[aria-pressed=true]{background:#49335f;border-color:#b890dd;color:#fff}
+ .runTabs+.optionsList .optionRun:not(.currentRun){display:none}
+ .runTabs+.optionsList .optionRun{background:none;border:0;padding:0 6px 6px}
+ .runTabs+.optionsList h3{display:none}
+ .runTabs+.optionsList .availability:before{content:"Signup · ";color:var(--dim)}
+ .assignPlayer .pickSpecs{grid-template-columns:1fr}
+ .assignPlayer .pickActions .purple{flex:1}
+}

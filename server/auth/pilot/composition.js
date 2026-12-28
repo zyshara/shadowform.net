@@ -50,13 +50,14 @@ function specImage(s,a){
 function skills(s,pool=false){
  return ["primary","flex"].filter(a=>spec(s,a)).map(a=>{
   const label=(a==="flex"?"Off Spec":"Main Spec")+" · "+role(s,a)+" · "+spec(s,a);
-  return `<button class="skill" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${s.assignment===a}" data-action="spec:${s.i}:${s.j}:${a}:${pool}" draggable="${!published}" ${published?"disabled":""}>${icon(role(s,a))}${specImage(s,a)}${esc(spec(s,a))} <small>${a==="flex"?"OS":"MS"}</small></button>`
+  return `<button class="skill" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${(pool&&!published?selected(s):s.assignment)===a}" data-action="spec:${s.i}:${s.j}:${a}:${pool}" draggable="${!published}" ${published?"disabled":""}>${icon(role(s,a))}${specImage(s,a)}${esc(spec(s,a))} <small>${a==="flex"?"OS":"MS"}</small></button>`
  }).join("");
 }
+const classColor=s=>({Warrior:"#c79c6e",Paladin:"#f58cba",Druid:"#ff7d0a",Priest:"#fff",Warlock:"#ad98e2",Hunter:"#abd473",Mage:"#69ccf0",Shaman:"#449aff",Rogue:"#fff569"})[s.characterClass]||"#fff";
 function card(s,pool=false){
  const original=live(s),r=runs[s.i];
  const status=pool?people[s.person].entries.map(t=>`<span class="token" title="${title(runs[t.i])} · ${fmt(runs[t.i].startsAt,"America/Chicago")}">${esc(runs[t.i].icon)}</span>`).join(""):s.assignment==="bench"?"Benched":!published?"Assigned":s.manual?"Manual":original.confirmed?"✓ Confirmed":Date.now()>=Date.parse(r.confirmBy)?"Overdue":"Pending";
- const color={Warrior:"#c79c6e",Paladin:"#f58cba",Druid:"#ff7d0a",Priest:"#fff",Warlock:"#ad98e2",Hunter:"#abd473",Mage:"#69ccf0",Shaman:"#449aff",Rogue:"#fff569"}[s.characterClass]||"#fff";
+ const color=classColor(s);
  return `<div class="seat" style="--ink:${color}" draggable="${!published}" data-player="${s.i}:${s.j}">
  <button class="person" data-action="choose:${s.i}:${s.j}" ${published?"disabled":""}><img src="/class-icons/${esc(s.characterClass.toLowerCase())}.jpg" alt=""><span class="who"><b>${esc(s.name)}</b><em>${esc(s.characterClass)}${s.status==="Late"?" · Late":""}${s.duty?" · "+esc(s.duty):""}</em></span></button>
  <span class="tag">${status}</span><div class="skills">${skills(s,pool)}</div></div>`;
@@ -75,7 +76,7 @@ function run(r){
  const rows=r.work.map(display),filled=rows.filter(seated),bench=rows.filter(s=>s.assignment==="bench");
  const tickets=filled.filter(s=>!s.manual),yes=tickets.filter(s=>s.confirmed).length;
  const expired=Date.now()>=Date.parse(r.confirmBy);
- const clocks=["America/Chicago",undefined].map(zone=>`<span><small>${zone?"Server time":"Your local time"}</small>${fmt(r.startsAt,zone)}<time>Confirm by ${fmt(r.confirmBy,zone,false)}</time></span>`).join("");
+ const clocks=clocksFor(r,true);
  const summary=published?r.published?`${yes} confirmed<div class="bar"><div style="width:${100*yes/(tickets.length||1)}%"></div></div>${tickets.length-yes} ${expired?"overdue":"pending"}`:"Awaiting publication":
  `${!r.published?"Draft":modified(r)?"Unpublished changes":"Published"}${button("Review & publish","review:"+r.i,"gold",busy||!modified(r)&&r.published)}`;
  const stats=roles.map(v=>{
@@ -98,12 +99,13 @@ function render(){
  root.innerHTML=`<div class="hero"><small>WoW Forever · Raid Planner</small><h1>${esc(template.name)} · ${template.size}m</h1><a href="/raids/${esc(key)}">← Back to raid</a> · Suggested per run · 2 tanks, ${template.healers===2?"2–3":template.healers} healers</div>
  <div class="tools"><div class="actions">${button("Draft","draft",published?"":"purple")}${button("Published","live",published?"purple":"")} ${button("Undo","undo","",published||busy||!historyStack.length)}</div>
  <div class="actions">${["Comfortable","Compact","Overview"].map(d=>button(d,"density:"+d,density===d?"purple":"")).join("")}</div></div>
- <div class="note" role="status">${esc(message || (published?"Published rosters · Read only":"Select or drag a spec badge. MS = Main Spec · OS = Off Spec. Drafts save automatically."))}</div>
+ <div class="note" role="status">${esc(message || (published?"Published rosters · Read only":"Choose a spec, then click the card or drag it to a run. MS = Main Spec · OS = Off Spec. Drafts save automatically."))}</div>
  ${runs.flatMap(r=>r.rows.filter(s=>s.status==="Declined").map(s=>`<p class="warn">⚠ ${esc(s.name)} declined ${title(r)}.</p>`)).join("")}
  <div id="tabs">${["Raiders",...runs.map(r=>esc(r.icon)+" "+r.work.map(display).filter(seated).length+"/"+template.size)].map((v,i)=>button(v,"tab:"+i,tab===i?"purple":"")).join("")}</div>
  <div id="grid">${pool()}${runs.map(run).join("")}</div>`;
 }
 function dialog(html){
+ modal.removeAttribute("aria-labelledby");
  modal.innerHTML=html+'<div class="actions">'+button("Cancel","close")+'</div>';
  if(!modal.open)modal.showModal();
 }
@@ -160,15 +162,60 @@ function place(s,a,slot,approve=false){
   if(role(s,a)!=="Tank")s.duty="";
  });
 }
-function choose(s,choice){
- dialog(`<h2>${esc(s.name)}</h2>${people[s.person].entries.map(t=>{
-  const r=runs[t.i],key=t.i+":"+t.j;
-  return `<h3>${title(r)}</h3><p>${fmt(r.startsAt,"America/Chicago")} server / ${fmt(r.startsAt)} local</p><div class="actions">
-  ${["primary","flex"].filter(a=>spec(t,a)).map(a=>button(icon(role(t,a))+" "+(a==="flex"?"Off Spec":"Main Spec")+" · "+esc(spec(t,a)),"place:"+key+":"+a+":0",choice===a?"purple":"")).join("")}
-  ${t.assignment==="bench"?"":button("Bench","place:"+key+":bench:0")}${t.assignment?button("Release","release:"+key):""}
-  ${seated(t)&&role(t,t.assignment)==="Tank"?["Tank","Main Tank","Off Tank"].map((v,i)=>button(v,"duty:"+key+":"+i,t.duty===v?"gold":"")).join(""):""}</div>`
- }).join("")}`);
+function selected(s){
+ const choice=people[s.person].choice;
+ return choice && spec(s,choice) ? choice : "primary";
 }
+function clocksFor(r,deadline=false){
+ return ["America/Chicago",undefined].map(zone=>`<span><small>${zone?"Server time":"Your local time"}</small>${fmt(r.startsAt,zone)}${deadline?`<time>Confirm by ${fmt(r.confirmBy,zone,false)}</time>`:""}</span>`).join("");
+}
+function choose(s){
+ const entries=people[s.person].entries;
+ const cards=entries.map(t=>{
+  const r=runs[t.i],id=t.i+":"+t.j;
+  const pick=seated(t)?t.assignment:selected(t);
+  const full=!seated(t)&&r.work.filter(seated).length>=template.size;
+  const label=full?"Run full":seated(t)?pick===t.assignment?"Assigned":"Change spec":"Assign to run";
+  const picks=["primary","flex"].filter(a=>spec(t,a)).map(a=>
+   `<button type="button" class="pickSpec" data-pick="${t.i}:${a}" aria-pressed="${a===pick}">
+    ${specImage(t,a)}<span><small>${a==="flex"?"Off Spec":"Main Spec"}</small><b>${esc(spec(t,a))}</b></span>
+    <span class="pickRole">${icon(role(t,a))}${role(t,a)}</span></button>`).join("");
+  return `<section class="optionRun" data-run-choice="${t.i}">
+   <div class="row"><h3>${title(r)}</h3><span class="availability">${t.assignment==="bench"?"Benched":seated(t)?"Assigned":esc(t.status)}</span></div>
+   <div class="times">${clocksFor(r)}</div><div class="pickSpecs">${picks}</div>
+   ${seated(t)&&role(t,t.assignment)==="Tank"?'<div class="actions">'+["Tank","Main Tank","Off Tank"].map((v,i)=>button(v,"duty:"+id+":"+i,t.duty===v?"gold":"")).join("")+'</div>':""}
+   <div class="pickActions">${t.assignment?button("Release","release:"+id):""}${t.assignment==="bench"?"":button("Bench","place:"+id+":bench:0")}
+   ${button(label,"place:"+id+":"+pick+":0","purple",full||pick===t.assignment)}</div></section>`;
+ }).join("");
+ modal.innerHTML=`<div class="assignPlayer">
+  <div class="playerHead"><img alt="" src="/class-icons/${esc(s.characterClass.toLowerCase())}.jpg"><div><small>${esc(s.characterClass)} · ${esc(template.name)}</small>
+  <h2 id="playerName" style="color:${classColor(s)}">${esc(s.name)}</h2></div><button data-action="close" aria-label="Close">×</button></div>
+  ${entries.length>1?`<div class="runTabs" role="group" aria-label="Choose a run">${entries.map(t=>`<button data-run-tab="${t.i}" aria-pressed="${t.i===s.i}">${title(runs[t.i])}</button>`).join("")}</div>`:""}
+  <div class="optionsList">${cards}</div></div>`;
+ modal.setAttribute("aria-labelledby","playerName");
+ const tabs=modal.querySelectorAll("[data-run-tab]");
+ function selectRun(index){
+  for(const tab of tabs) tab.setAttribute("aria-pressed",tab.dataset.runTab===index);
+  for(const panel of modal.querySelectorAll("[data-run-choice]")) panel.classList.toggle("currentRun",panel.dataset.runChoice===index);
+ }
+ selectRun(String(s.i));
+ for(const tab of tabs) tab.onclick=()=>selectRun(tab.dataset.runTab);
+ for(const el of modal.querySelectorAll("[data-pick]")){
+  el.onclick=()=>{
+   const [i,a]=el.dataset.pick.split(":");
+   const panel=el.closest(".optionRun");
+   for(const other of panel.querySelectorAll("[data-pick]"))other.setAttribute("aria-pressed",other===el);
+   const row=entries.find(t=>t.i===Number(i));
+   const assign=panel.querySelector(".pickActions .purple");
+   if(assign.textContent==="Run full")return;
+   assign.dataset.action="place:"+row.i+":"+row.j+":"+a+":0";
+   assign.disabled=row.assignment===a;
+   assign.textContent=assign.disabled?"Assigned":seated(row)?"Change spec":"Assign to run";
+  };
+ }
+ if(!modal.open)modal.showModal();
+}
+modal.addEventListener("close",()=>modal.removeAttribute("aria-labelledby"));
 function review(r){
  const seats=r.work.filter(seated),old=r.rows.filter(seated);
  const requests=seats.filter(s=>!s.manual&&live(s).assignment!==s.assignment);
@@ -195,7 +242,8 @@ root.addEventListener("input",e=>{
  root.querySelector(".pool .counter").textContent=root.querySelectorAll(".poolList .seat").length;
 });
 document.addEventListener("click",async e=>{
- const action=e.target.closest("[data-action]")?.dataset.action;
+ const card=e.target.closest("[data-player]");
+ const action=e.target.closest("[data-action]")?.dataset.action || (card && "choose:"+card.dataset.player);
  if(!action)return;
  const [act,i,j,a,n]=action.split(":"),r=runs[i],s=r?.work[j];
  if(act==="close")return modal.close();
@@ -208,7 +256,12 @@ document.addEventListener("click",async e=>{
  else if(published)return;
  else if(act==="review")return review(r);
  else if(act==="undo"&&historyStack.length)return edit(()=>restore(historyStack.pop()),true);
- else if(act==="choose"||act==="spec"&&n==="true")return choose(s,a);
+ else if(act==="choose")return choose(s);
+ else if(act==="spec"&&n==="true"){
+  people[s.person].choice=a;
+  for(const badge of card.querySelectorAll(".skill"))badge.setAttribute("aria-pressed",badge===e.target.closest(".skill"));
+  return;
+ }
  else if(act==="spec"||act==="place"||act==="move")return place(s,a,Number(n)||0,act==="move");
  else if(act==="release")return edit(()=>clear(s));
  else if(act==="duty")return edit(()=>s.duty=["","Main Tank","Off Tank"][a]);
@@ -224,7 +277,8 @@ root.addEventListener("dragstart",e=>{
  const source=e.target.closest("[data-player]");
  if(!source||published||busy)return e.preventDefault();
  const [i,j]=source.dataset.player.split(":");
- drag={s:runs[i].work[j],a:e.target.closest(".skill")?.dataset.action.split(":")[3]};
+ const row=runs[i].work[j];
+ drag={s:row,a:e.target.closest(".skill")?.dataset.action.split(":")[3] || (source.closest(".pool")?selected(row):null)};
  e.dataTransfer.setData("text/plain",source.dataset.player);
 });
 root.addEventListener("dragover",e=>{if(drag&&e.target.closest("[data-drop]"))e.preventDefault()});
