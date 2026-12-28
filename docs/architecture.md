@@ -66,3 +66,7 @@ Planner type and spacing tokens live in server/auth/pilot/planner.css. Use Georg
 The officer planner at /raids/:key?plan groups runs by guild, template and Pacific reset week. Signups are per character. Store private drafts by character ID in sf-raid settings. A revision check prevents stale writes. Publishing one run validates against live seats, preserves unchanged assignment tickets and asks newly assigned players to confirm. Bench entries never reserve a seat. Role counts are suggestions. Withdrawals, declined spots and edited signups clear the affected draft entry.
 
 A character may hold one seat per guild, raid template and week. Separate characters on one account may take different runs when their intervals do not overlap. Check all guilds during publication, confirmation and time edits under a shared transaction lock. Start is inclusive, end is exclusive. Manual guests lack account links and are matched by normalized name. Default duration is 180 minutes. New schedules default to a 24-hour confirmation offset. Legacy raids retain confirmation until start. Missed deadlines leave the seat for officer review. Declines release it immediately. No schema migration is needed.
+
+### Planner error handling
+
+Horizon error pages render with static inline SVG and CSS independently of account state. Browser document requests use the relevant HTTP status. Keep the planner style policy compatible with both inline styles and same-origin composition.css.

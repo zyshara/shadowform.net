@@ -48,7 +48,7 @@ beforeEach(async () => {
       let body = "";
       res.on("data", data => { body += data; });
       res.on("end", () => resolve({
-        status: res.statusCode, body, url: res.headers.location,
+        status: res.statusCode, body, url: res.headers.location, csp: res.headers["content-security-policy"],
         referrerPolicy: res.headers["referrer-policy"],
         cookie: res.headers["set-cookie"]?.at(-1).split(";")[0],
       }));
@@ -60,6 +60,22 @@ beforeEach(async () => {
 afterEach(() => new Promise(resolve => server.close(resolve)));
 
 const login = "/api/account/login/discord";
+it("renders Horizon errors for pages without leaking exceptions or decorating API responses", async () => {
+  const missing=await call("/missing-page");
+  expect(missing.status).toBe(404);
+  expect(missing.body).toContain('<h1>Page not found</h1>');
+  expect((await call("/api/missing")).body).not.toContain("<html");
+  const start=await begin();
+  const session=(await call(start.path,start.cookie)).cookie;
+  const denied=await call("/raids/new",session);
+  expect(denied.status).toBe(403);
+  expect(denied.body).toContain('<h1>Permission denied</h1>');
+  accounts.mockRejectedValueOnce(Error("private detail"));
+  const failed=await call("/dashboard",session);
+  expect(failed.status).toBe(500);
+  expect(failed.body).toContain("<h1>Something went wrong</h1>");
+  expect(failed.body).not.toContain("private detail");
+});
 it("renders the guild pages and submits raid signups with the session actor", async () => {
   const route = "/raids/signup";
   const headers = { "content-type": "application/x-www-form-urlencoded" };
@@ -417,6 +433,9 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.pool="2026-12-22";
   const plan=await call("/raids/example?plan",session);
   expect(plan.body).toContain("/composition.js");
+  expect(plan.body).toContain('href="/composition.css"');
+  expect(plan.csp).toMatch(/style-src [^;]*'self'/);
+  expect((await call("/composition.css")).body).toContain("#grid");
   expect(plan.body).not.toContain("Private assignment");
   event.manager=false;
   expect((await call("/raids/example?plan",session)).status).toBe(403);

@@ -1,5 +1,9 @@
 # Change notes
 
+## Horizon errors and planner styling
+
+Serve illustrated 403, 404 and 500 pages for planner navigation. Permit same-origin stylesheets for the raid composition grid. Retain API and sign-in responses.
+
 ## Individual raid publication
 
 Added private weekly drafts, character signups, per-run publication, configurable durations and confirmation deadlines, declines and cross-guild overlap checks. Deploy the CMS before the web tenant.

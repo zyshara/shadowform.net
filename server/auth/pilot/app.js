@@ -1,3 +1,4 @@
+import { pageRequest, sendError } from "./errors.js";
 import { resolveStart, deadlineMinutes } from "./raid-time.js";
 import { fileURLToPath } from "node:url";
 import { renderPlanner } from "./planner.js";
@@ -27,7 +28,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     res.set({
       // Keep the form POST's Origin intact while withholding referrers from Discord.
       "Cache-Control": "no-store", "Referrer-Policy": req.method === "GET" && !req.path.startsWith("/api/") ? "same-origin" : "no-referrer",
-      "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
       "X-Content-Type-Options": "nosniff",
     });
     if (req.get("host") !== new URL(origin).host) return res.sendStatus(404);
@@ -47,7 +48,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   }
   app.post("/view-as",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
     const key=read(req,session), active=await sessions.get(key);
-    if (!active || !(await accounts("current",active.actor))?.plannerOwner) return res.sendStatus(403);
+    if (!active || !(await accounts("current",active.actor))?.plannerOwner) return sendError(req,res,403);
     const {path,id,role,guild}=req.body || {};
     const back=typeof path==="string" && /^\/(?:dashboard|characters|settings|guilds(?:\/[a-zA-Z0-9:%-]+(?:\/(?:admin|roster))?)?|raids\/[a-zA-Z0-9-]+)?$/.test(path) ? path : "/dashboard";
     if (role==="exit") return res.clearCookie(viewCookie,cookie).redirect(303,back);
@@ -280,12 +281,12 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     }
     const picker=owner && guild?.available ? {view,selected:sample?.selected} : null;
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
-    if (req.path.endsWith("/admin") && !guild?.canBrand) return res.sendStatus(403);
-    if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return res.sendStatus(403);
-    if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return res.sendStatus(404);
-    if (req.params.key && ("edit" in req.query || "duplicate" in req.query || req.query.attendance==="edit") && !account.events.find(e => e.key === req.params.key)?.manager) return res.sendStatus(403);
+    if (req.path.endsWith("/admin") && !guild?.canBrand) return sendError(req,res,403);
+    if (req.path === "/raids/new" && !guild?.canManage && !account.guilds?.some(g => g.canManage)) return sendError(req,res,403);
+    if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return sendError(req,res,404);
+    if (req.params.key && ("edit" in req.query || "duplicate" in req.query || req.query.attendance==="edit") && !account.events.find(e => e.key === req.params.key)?.manager) return sendError(req,res,403);
     if(raid && "plan" in req.query){
-      if (!raid.manager || sample || raid.past || raid.cancelled || !raid.template || !raid.pool) return res.sendStatus(403);
+      if (!raid.manager || sample || raid.past || raid.cancelled || !raid.template || !raid.pool) return sendError(req,res,403);
       const runs=account.events.filter(e=>e.manager && !e.cancelled && !e.past && e.guildKey===raid.guildKey &&
         e.pool===raid.pool && e.templateKey===raid.templateKey).map(e=>({
           key:e.key,title:e.title,icon:e.icon,revision:e.revision,startsAt:e.startsAt,confirmBy:e.confirmBy,
@@ -303,6 +304,12 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     res.type("html").send(sample ? html.replace(/(<form\b[^>]*?action=")\/(?!view-as"|api\/account\/logout")[^"]*"/gi, '$1/preview-blocked" inert') : html);
     if (active && ["/", "/dashboard", "/characters"].includes(req.path)) delete active.sync;
   });
-  app.use((_error, _req, res, _next) => res.status(502).send("Sign-in unavailable. Return to the start page and try again."));
+  app.use((req,res) => sendError(req,res,404));
+  app.use((error,req,res,next) => {
+    if (res.headersSent) return next(error);
+    if (!pageRequest(req)) return res.status(502).send("Sign-in unavailable. Return to the start page and try again.");
+    if (error.status >= 400 && error.status < 500) return res.sendStatus(error.status);
+    return sendError(req,res,500);
+  });
   return app;
 }
