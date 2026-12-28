@@ -109,3 +109,18 @@ if (typeof document !== "undefined") {
     update();
   }
 }
+
+if (typeof document !== "undefined") {
+  const board=document.querySelector(".raidRoster");
+  board?.addEventListener("click",event=>{
+    const filter=event.target.closest("[data-filter]")?.dataset.filter;
+    if(!filter)return;
+    for(const button of board.querySelectorAll("[data-filter]"))button.setAttribute("aria-pressed",String(button.dataset.filter===filter));
+    for(const seat of board.querySelectorAll(".raidSeat"))seat.hidden=filter!=="All" && seat.dataset.status!==filter;
+    for(const party of board.querySelectorAll(".party,.otherPlayers"))party.hidden=!party.querySelector(".raidSeat:not([hidden])");
+  });
+  board?.addEventListener("submit",event=>{
+    const name=event.target.dataset.player;
+    if(name && !window.confirm("Confirm on behalf of "+name+"? Only confirm if they agreed to attend. This action will appear in the audit log."))event.preventDefault();
+  });
+}

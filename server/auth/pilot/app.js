@@ -164,7 +164,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   for(const file of ["composition.js","composition.css","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
-  app.post(["/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm", "/raids/attendance"],
+  app.post(["/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
     express.urlencoded({ extended: false, limit: "32kb" }), async (req, res) => {
       const active = await sessions.get(read(req, session));
       if (!active) return res.sendStatus(401);

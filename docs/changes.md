@@ -1,5 +1,9 @@
 # Change notes
 
+## Shared raid roster
+
+Show personal placement above raid details, group and spec cards, role meters, status filters, manager confirmations, and a collapsed audit log. Use guild branding on the edit form.
+
 ## Guild raid picker and invitations
 
 Managers can open scheduled rosters by instance and reset week, browse the guild alongside signups, and privately propose unsigned members. Only published seats request confirmation.

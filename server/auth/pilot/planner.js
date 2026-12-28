@@ -1,7 +1,9 @@
+import { spots, rosterPanel, auditPanel } from "./raid-roster.js";
 import { needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
+const rosterCss = readFileSync(new URL("./raid-roster.css",import.meta.url),"utf8");
 const art = readFileSync(new URL("./horizon.svg", import.meta.url), "utf8");
 const title = "Zyshara's Zealous Raid Planner";
 const guildPath = g => "/guilds/" + (g.kden ? "kden" : encodeURIComponent(g.key));
@@ -171,18 +173,24 @@ function guildAdmin(guild, home) {
     ${accessPanel(guild,home)}`;
 }
 
-function raidDetails(e, memberships) {
+function raidGuildIdentity(e, memberships) {
   const host = memberships.find(g=>g.key === e.guildKey);
   const logo = host?.icon ? `<img width="44" height="44" src="${guildPath(host)}/images/icon" alt="">` : seal;
   const identity = logo + `<span><small>Guild</small><b>${guildTag(e.guildName)}</b></span>`;
+  return `<div class="raidHost">${host ? `<a href="${guildPath(host)}">${identity}</a>` : identity}</div>`;
+}
+
+function raidDetails(e, memberships) {
   return `<section class="raidDetails">
     <div class="line"><h2>Raid Details</h2><small>${escape(e.visibility)}</small></div>
     <div class="raidFacts">
-      <div class="raidHost">${host ? `<a href="${guildPath(host)}">${identity}</a>` : identity}</div>
+      ${raidGuildIdentity(e,memberships)}
       <div><small>Raid</small><b>${escape(e.template?.name || e.title)}${e.template ? " · " + e.template.size + " players" : ""}</b></div>
+      ${e.duration ? `<div><small>Duration</small><b>${Math.floor(e.duration/60)}h ${e.duration%60?e.duration%60+"m":""}</b></div>` : ""}
     </div>
     <div class="raidWhen"><strong>Raid start</strong>${times(e.startsAt)}</div>
     ${e.past ? "" : `<div class="raidWhen"><strong>Signup deadline</strong>${times(e.deadline)}</div>`}
+    ${!e.past && e.confirmBy ? `<div class="raidWhen"><strong>Confirm by</strong>${times(e.confirmBy)}</div>` : e.past && e.duration ? `<div class="raidWhen"><strong>Raid end</strong>${times(new Date(Date.parse(e.startsAt)+60000*e.duration).toISOString())}</div>` : ""}
     ${e.description ? `<p class="raidNote">${escape(e.description)}</p>` : ""}
     ${e.manager && e.officerNotes ? `<p class="raidNote"><small>Officer notes</small><br>${escape(e.officerNotes)}</p>` : ""}
   </section>`;
@@ -393,14 +401,18 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     ${full && guild.canManage && !picker?.view ? `<a class="button adminLink" href="${home}/planner">Raid Planner →</a>` : ""}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
+    <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}${event && !editing ? rosterCss : ""}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
-    <main class="wrap">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
+    <main class="wrap${event?.template?.size===40 && !editing?" largeRaid":""}">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
     ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
-      : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
+      : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event,raidGuildIdentity(event,memberships))
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
-      : event ? raidDetails(event,memberships) + (event.past && event.template ? attendanceBoard(event,event.manager && query.attendance==="edit" && event.signups.length) : detail(event,classIcon,color)) + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "")
+      : event ? spots(event,classIcon) + raidDetails(event,memberships)
+        + (!event.past || !event.template ? detail(event,classIcon,color) : "")
+        + (event.template ? event.past && event.manager && query.attendance==="edit" && event.signups.length
+          ? attendanceBoard(event,true) : rosterPanel(event,classIcon,color) : "")
+        + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "") + auditPanel(event)
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
       : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost)}</div><aside>${characters}</aside></div>`}
     <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;

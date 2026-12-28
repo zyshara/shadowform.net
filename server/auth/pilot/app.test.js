@@ -379,7 +379,8 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(detail).toContain("<strong>Raid start</strong>");
   expect(detail).toContain("<strong>Signup deadline</strong>");
   expect(detail).toContain("<h2>Your Signup</h2>");
-  expect(detail).toContain("<h2>Raid Roster</h2>");
+  expect(detail).toContain("<h2>Roster &amp; Attendance</h2>");
+  expect(detail).not.toContain("<small>Your Spot</small>");
   expect(detail).not.toContain("Edit Raid");
   expect((await call("/raids/example?edit",session)).status).toBe(403);
   event.manager = true;
@@ -388,6 +389,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(managedRaid).toMatch(/<h1>Sample fight<\/h1>\s*<div class="guildActions raidActions"><a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
   const editor = (await call("/raids/example?edit",session)).body;
   expect(editor).toContain('action="/raids/edit"');
+  expect(editor).toMatch(/class="raidHost">.*?images\/icon".*?<b>&lt;Alpha&gt;<\/b>/);
   expect(editor).toContain('value="Sample fight"');
   expect(editor).toContain('value="2027-07-05T00:00"');
   event.manager = false;
@@ -424,7 +426,17 @@ it("shows open signups with the right guild and keeps private raid details gated
     event.signups = original;
   }
   const pending = (await call("/raids/example",session)).body;
+  expect(pending.indexOf("<small>Your Spot</small>")).toBeLessThan(pending.indexOf("<h2>Raid Details"));
   expect(pending).toContain("Confirm my spot");
+  const savedSignup=event.signups;
+  for(const [assignment,copy] of [[null,"Waiting for placement"],["bench","Benched"]]){
+    event.signups=[{mine:true,name:"Test Priest",status:"Available",assignment}];
+    const waiting=(await call("/raids/example",session)).body;
+    expect(waiting).toContain(copy);
+    expect(waiting).not.toContain("Confirm my spot");
+    expect(waiting).not.toContain("<h2>Audit Log</h2>");
+  }
+  event.signups=savedSignup;
   expect(pending).toContain('id="confirm-spot"');
   expect(pending).not.toContain("/raids/place");
   event.past=true;
@@ -453,6 +465,10 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.officerNotes = "Private assignment";
   const board = (await call("/raids/example",session)).body;
   expect(board).toContain('href="?plan"');
+  expect(board).toContain("<h2>Audit Log</h2>");
+  event.signups=[{...savedSignup[0],mine:false,id:"123"}];
+  expect((await call("/raids/example",session)).body).toContain('action="/raids/confirm-player"');
+  event.signups=savedSignup;
   event.pool="2026-12-22";
   const plan=await call("/raids/example?plan",session);
   expect(plan.body).toContain("/composition.js");

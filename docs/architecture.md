@@ -78,3 +78,7 @@ Roster profile links use the guild roster route with a character name query beca
 ### Guild planner and unsigned characters
 
 The guild planner route groups active runs by guild, template and reset week. Its roster comes from the same guild as the selected raid. Proposed members travel separately from indexed signup fields and live only in the private settings draft. The CMS rechecks the current guild roster, submitted class spec, invitation list and authenticated manager. Publication resolves the current Battle.net character owner on the server, checks overlaps, then creates an Invited row with a normal confirmation ticket for a seat. A bench placement has no ticket. Unlinked characters block publication until linked or removed. No account identifiers are accepted from the planner.
+
+## Raid details
+
+Upcoming and past raids share the roster renderer. Only published placements enable confirmations. The server forwards manager confirmations with revision checks to the CMS. Audit history is manager-only and rendered in browser local time.

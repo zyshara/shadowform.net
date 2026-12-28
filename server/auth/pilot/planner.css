@@ -231,10 +231,11 @@ article,.copy{overflow-wrap:anywhere}
 .raidFacts,.raidWhen{display:grid;align-items:center;gap:20px;border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 .raidFacts{grid-template-columns:1fr 2fr}
 .raidHost,.raidHost a{display:flex;align-items:center;gap:12px;color:inherit}
+#schedule .raidHost{margin:16px 0}
 .raidHost a:hover{color:var(--gold)}
 .raidHost img{border:1px solid #775987;border-radius:10px}
 .raidHost svg{color:var(--gold)}
-.raidFacts b{display:block;overflow-wrap:anywhere;font-size:var(--text-value)}
+.raidFacts b,.raidHost b{display:block;overflow-wrap:anywhere;font-size:var(--text-value)}
 .raidWhen{grid-template-columns:1fr 2fr}
 .raidWhen .clocks{margin:0;gap:20px}
 .raidWhen .clocks>div{background:none;padding:0 14px}
@@ -327,8 +328,8 @@ footer:has(+.viewMenu){padding-bottom:12px}
 small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
 .copy>small,.raidDetails>.line>small,.clocks>div:first-child small{color:var(--gold)}
 .raidWhen strong,.guildImage label{color:var(--subheading)}
-.raidFacts small{display:block;line-height:1.3;margin-bottom:6px}
-.raidFacts b,.line.stat strong{font:600 var(--text-value)/1.4 var(--font-body)}
+.raidFacts small,.raidHost small{display:block;line-height:1.3;margin-bottom:6px}
+.raidFacts b,.raidHost b,.line.stat strong{font:600 var(--text-value)/1.4 var(--font-body)}
 .clocks>div{gap:6px;line-height:1.4;font-variant-numeric:tabular-nums}
 .clocks time{font-weight:500;color:var(--heading)}
 .raidNote,.raids details p{line-height:1.6;color:var(--body)}

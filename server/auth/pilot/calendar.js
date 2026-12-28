@@ -31,7 +31,7 @@ function interval(prefix,label,total,tip){
     ${times(null,prefix)}</div>`;
 }
 const runIcons=Array.from("🌺🌙🔥🌊🍀🦊🐉🌸⚡🌟🍄🌴🐙💎🌈🐺🦉🦋🌵🐢🍒🌻🍍🦄");
-export function schedule(account,guild,query,e = null) {
+export function schedule(account,guild,query,e = null,host = "") {
   const copy = e && "duplicate" in query;
   const locked = !copy && e && (e.past || e.signups.length);
   const minutes = e ? Math.round((Date.parse(e.startsAt)-Date.parse(e.deadline))/60000) : 60;
@@ -40,7 +40,7 @@ export function schedule(account,guild,query,e = null) {
   return `<form id="schedule" method="post" action="/raids/${e && !copy ? "edit" : "create"}" class="grid raids">
     <section><h2>${copy ? "Duplicate raid" : e ? "Edit raid" : "Raid details"}</h2>
     ${e ? `<input type="hidden" name="key" value="${esc(e.key)}"><input type="hidden" name="revision" value="${esc(e.revision)}"><input type="hidden" name="guildKey" value="${esc(e.guildKey)}">
-    <p>${guildTag(e.guildName)}</p>` : `
+    ${host || guildTag(e.guildName)}` : `
     <label>Guild<select name="guildKey">${groups.map(g=>`<option value="${esc(g.key)}" ${query.guild === g.key ? "selected" : ""}>${guildTag(g.name)}</option>`).join("")}</select></label>` }
     ${help("raidTitle","Title","Give this run a name players will recognize on the calendar and in the planner.",true)}
     <input id="raidTitle" name="title" value="${esc(e?.title)}" maxlength="80" required>
@@ -178,14 +178,11 @@ export function detail(e,classIcon,color) {
         ${options(selected?.specs || [],editingSignup?.[spec])}</select></label></fieldset>`;
   }
   if (e.past && !e.signups.length) return '<section><h2>Attendance</h2><p>No signups recorded.</p></section>';
-  return `<div class="grid raids signupLayout"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
+  return `<div class="raids signupLayout raidSignup"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
     <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot by the confirmation deadline.</b></p></details>
-    <h3>Confirm by</h3>${times(e.confirmBy || e.startsAt)}
     ${signed.map(mine=>`<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
       ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(mine.assigned.spec)}</p>` : ""}
       ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}
-      ${needsConfirmation(e,mine) ? `<form id="confirm-spot" method="post" action="/raids/confirm">${key}
-        <input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Confirm my spot</button></form>` : ""}
       ${mine.ticket && mine.assigned ? `<form method="post" action="/raids/decline">${key}<input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Decline spot</button></form>` : !mine.assigned ? `<form method="post" action="/raids/withdraw">${key}<input type="hidden" name="id" value="${esc(mine.id)}"><button>Withdraw</button></form>` : ""}
       ${mine.assigned && !mine.confirmed && !needsConfirmation(e,mine) ? "<p>Confirmation deadline passed. Contact an officer.</p>" : ""}
       ${alternatives(mine)}</article>`).join("")}
@@ -195,7 +192,7 @@ export function detail(e,classIcon,color) {
       ${pair(false)}${pair(true)}<button>${signed.length ? "Sign up or update character" : "Sign up"}</button></form>` :
       `<p>${mine ? "" : e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}
 `}
-    </section><section><div class="line"><h2>${e.past ? "Attendance" : "Raid Roster"}</h2><small>${e.signups.length} signed up</small></div>${e.past ? counts(e) : capacity(e)}
+    </section>${e.template ? (e.manager && !e.revision ? e.signups.map(plannerControls).join("") : "") : `<section><div class="line"><h2>${e.past ? "Attendance" : "Raid Roster"}</h2><small>${e.signups.length} signed up</small></div>${e.past ? counts(e) : capacity(e)}
 
     ${e.signups.map(s => {
       const id = `<input type="hidden" name="id" value="${esc(s.id)}">`;
@@ -209,5 +206,5 @@ export function detail(e,classIcon,color) {
         ${e.manager && e.past && e.attendance ? `<form class="line" method="post" action="/raids/attendance">${key}${id}
           <select name="mark" aria-label="Attendance for ${esc(s.name)}">${options(["Unmarked","Present","Late","Absent","Excused"],s.attended)}</select><button>Save</button></form>` : ""}
         </article>`;
-    }).join("") || '<p class="signupEmpty">No signups yet.</p>'}</section></div>`;
+    }).join("") || '<p class="signupEmpty">No signups yet.</p>'}</section>`}</div>`;
 }
