@@ -90,6 +90,21 @@ it("renders the guild pages and submits raid signups with the session actor", as
   const directory = (await call("/guilds", session)).body;
   expect(directory).toContain('href="/guilds/alpha"');
   expect(directory).not.toMatch(/Class composition|<h2>Raids/);
+  expect(directory).toContain("No other guilds have raids");
+  const offer={key:"join",guildKey:"other",guildName:"Other Guild",title:"Open night",visibility:"PUG-friendly",startsAt:"2027-07-05T05:00:00Z",open:true,choices:[{id:"1"}],signups:[]};
+  accounts.mockResolvedValueOnce({...account,guilds:[{key:"k",kden:true,name:"KDEN",canManage:true}],events:[
+    offer,{...offer,key:"mine",guildKey:"k",guildName:"KDEN"},
+    {...offer,key:"closed",open:false},{...offer,key:"ineligible",choices:[]},
+    {...offer,key:"already",signups:[{mine:true}]},{...offer,key:"cancelled",cancelled:true},
+  ]}).mockResolvedValueOnce({available:true,banner:true,icon:true,members:[{}]});
+  const listings=(await call("/guilds",session)).body;
+  expect(listings).toContain('/guilds/kden/images/banner');
+  expect(listings).toContain('/guilds/kden/admin');
+  expect(listings).not.toContain("Guild Registry");
+  const others=listings.split("<h2>Guilds Open for Signup</h2>")[1];
+  expect(others).toContain('/raids/join#signup');
+  expect(others).not.toMatch(/KDEN|\/raids\/(mine|closed|ineligible|already|cancelled)/);
+  expect(others.match(/Sign Up →/g)).toHaveLength(1);
   const schedule = (await call("/raids/new",session)).body;
   expect(schedule).toContain("Raid start (Server time)");
   expect(schedule).toContain("Title (mandatory)");

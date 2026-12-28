@@ -264,6 +264,15 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     const guild=sample?.guild || (account && (focus && focus!=="forever:us:35728"
       ? await accounts("guildPage",{actor:account.id,key:focus})
       : await accounts("kden",account.id)));
+    if (req.path==="/guilds" && account?.guilds) {
+      const cards=await Promise.all(account.guilds.map(async member=>{
+        const page=member.kden || member.key===guild?.key ? guild :
+          await accounts("guildPage",{actor:account.id,key:member.key}).catch(()=>null);
+        if (!page?.available) return member;
+        return {...member,banner:page.banner,icon:page.icon,raiders:page.members.length};
+      }));
+      account={...account,guilds:cards};
+    }
     const picker=owner && guild?.available ? {view,selected:sample?.selected} : null;
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
     if (req.path.endsWith("/admin") && !guild?.canBrand) return res.sendStatus(403);

@@ -94,3 +94,4 @@ Adopt Refined Shadowform typography, split raid dates and times, distinguish gol
 Dashboard upcoming raids identify the host with a guild icon or initial and omit composition totals. Guild signup panels show realm and faction above the guild and visibility alone per raid.
 Dashboard guild raid lists retain the upcoming raid divider and omit the signup heading and composition totals.
 Dashboard Agenda shows server date tiles, paired times, compact guild icons, raid type, size and actionable signup states. Historical group boards open read-only for everyone. Raid managers can switch to editing from the board heading.
+Guilds uses banner cards for memberships and a separate list of other hosts with eligible open raids. Guild Registry remains owner-only.

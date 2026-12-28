@@ -193,6 +193,44 @@ function attendanceBoard(e, edit) {
     </form><script type="module" src="/raid-board.js"></script>`;
 }
 
+function guildDirectory(account,icon,query) {
+  const mine=account.guilds || [];
+  const keys=new Set(mine.map(g=>g.key));
+  const groups=new Map();
+  for (const e of account.events || []) {
+    if (!e.open || e.past || e.cancelled || !e.choices?.length || e.signups.some(s=>s.mine)) continue;
+    if (!groups.has(e.guildKey)) groups.set(e.guildKey,{key:e.guildKey,name:e.guildName,events:[]});
+    groups.get(e.guildKey).events.push(e);
+  }
+  function card(g,member) {
+    const url=guildPath(g);
+    const raids=groups.get(g.key)?.events || [];
+    const badge=icon(g,url) || `<span class="guildInitial" aria-hidden="true">${escape(Array.from(g.name)[0])}</span>`;
+    return `<section class="directoryCard">
+      <div class="directoryCover">
+        ${g.banner ? `<img class="guildBanner" src="${url}/images/banner" alt="">` : ""}
+        ${badge}<div><small>Alliance · US PvP</small><h3>${guildTag(g.name)}</h3></div>
+      </div>
+      <div class="directoryBody">
+        <div class="line"><span>${raids.length || "No"} ${raids.length===1?"raid":"raids"} open for signup</span>
+          ${Number.isInteger(g.raiders)?`<span>${g.raiders} ${g.raiders===1?"Raider":"Raiders"}</span>`:""}</div>
+        ${member ? `<div class="guildActions"><a class="button" href="${url}">View Guild →</a>
+          ${g.canManage ? `<a class="button adminLink" href="${url}/admin">Guild Admin</a>` : ""}</div>`
+          : `<div class="agenda">${summaries(raids,"",{showCounts:false})}</div>`}
+      </div>
+    </section>`;
+  }
+  const others=[...groups.values()].filter(g=>!keys.has(g.key));
+  return `<div class="guildDirectory">
+    <h2>My Guilds</h2><div class="directoryCards">${mine.map(g=>card(g,true)).join("") || "<section>No registered guild memberships yet.</section>"}</div>
+    <h2>Guilds Open for Signup</h2><div class="directoryCards">${others.map(g=>card(g,false)).join("") || "<section>No other guilds have raids you can sign up for right now.</section>"}</div>
+    ${account.plannerOwner ? `<details class="registry" ${"registrationFailed" in query?"open":""}><summary>Guild Registry · ${account.directory?.length || 0}</summary>
+      <p>Register a WoW Forever US PvP Alliance guild by its in-game name. Registered rosters refresh every 30 minutes.</p>
+      <form class="tools" action="/guilds/register" method="post"><input required maxlength="80" name="name" aria-label="Guild name" placeholder="Guild name"><button>Register guild</button></form>
+      ${(account.directory || []).map(g=>`<a class="guildCard" href="${guildPath({...g,kden:g.key==="forever:us:35728"})}"><strong>${guildTag(g.name)}</strong>Manage guild →</a>`).join("")}
+    </details>` : ""}</div>`;
+}
+
 const previewRoles = {auto:"Roster role",member:"Guild member",leader:"Raid Leader",editor:"Planner Editor",officer:"Officer",master:"Guild Master"};
 function viewControls(picker,guild,path) {
   if (!picker) return {};
@@ -226,15 +264,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const guildName = guildTag(guild?.name || "KDEN");
   const access = guild?.available;
   const memberships = account?.guilds || [];
-  const cards = memberships.map(g => `<a class="guildCard" href="${guildPath(g)}">
-    <span class="guildIdentity">${icon(g,guildPath(g))}<span><strong>${guildTag(g.name)}</strong><span class="guildRealm">${g.kden ? "Alliance · US PvP" : "WoW Forever"}</span></span></span>
-    <span>View guild →</span></a>`).join("");
-  const directoryPage = `<section><h2>My guilds</h2>${cards || "<p>No registered guild memberships yet.</p>"}</section>
-    ${account?.plannerOwner ? `<section class="registry"><div class="line"><h2>Guild registry</h2><small>Planner owner</small></div>
-      <p>Register a WoW Forever US PvP Alliance guild by its in-game name. Registered rosters refresh every 30 minutes.</p>
-      <form class="tools" action="/guilds/register" method="post"><input required maxlength="80" name="name" aria-label="Guild name" placeholder="Guild name"><button>Register guild</button></form>
-      ${(account.directory || []).map(g=>`<a class="guildCard" href="${guildPath({...g,kden:g.key==="forever:us:35728"})}"><strong>${guildTag(g.name)}</strong>Manage guild →</a>`).join("")}
-    </section>` : ""}`;
+  const directoryPage = directory ? guildDirectory(account,icon,query) : "";
   const scheduling = path === "/raids/new";
   const event = account?.events?.find(e => path === "/raids/" + e.key);
   const events = account?.events || [];

@@ -388,3 +388,22 @@ small,.caption,.raidFacts small,.roleHead small{color:var(--label)}
   .agenda .raidHeading strong{font-size:17px}
   .agenda .upcoming{padding:16px}
 }
+.guildDirectory h2{margin:28px 0 16px}
+.directoryCards{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.directoryCard{padding:0;container-type:inline-size}
+.directoryCover{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;padding:36px 24px;background:radial-gradient(ellipse at 85% 10%,#82649a,#251630)}
+.directoryCover:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#0e0917f0,#130e1b85 70%,#150d1f55)}
+.directoryCover :is(.guildInitial,.guildIcon){width:52px;height:52px;border-radius:12px;margin:0;flex:none;font-size:24px}
+.directoryCover h3{font:23px var(--font-display);margin:5px 0 0;overflow-wrap:anywhere}
+.directoryCover small{color:var(--gold)}
+.directoryBody{padding:20px 24px;display:grid;gap:18px}
+.directoryBody>.line{font-size:14px}
+.directoryBody>.line>span:first-child{color:var(--heading)}
+.guildDirectory .registry{border:1px solid var(--line);background:#16111e;border-radius:14px;padding:18px 24px}
+.registry summary{cursor:pointer;color:var(--gold);font:var(--text-subheading) var(--font-display)}
+@container (max-width:480px){
+  .directoryBody,.directoryCover{padding:18px 16px}
+  .directoryBody .agenda .event{grid-template-columns:44px minmax(0,1fr);column-gap:10px}
+  .directoryBody .dateTab{align-self:start}
+  .directoryBody .guildActions .button{padding:9px 11px;font-size:13px}
+}
