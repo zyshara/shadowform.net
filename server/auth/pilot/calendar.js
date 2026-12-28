@@ -57,12 +57,17 @@ function counts(e) {
   const t = e.template;
   return t ? `${seated.length}/${t.size} placed · ${confirmed} confirmed · ${tanks}/${t.tanks} tanks · ${heals}/${t.healers} healers · ${seated.length-tanks-heals}/${t.size-t.tanks-t.healers} DPS` : `${confirmed} confirmed`;
 }
+export function needsConfirmation(event, signup) {
+  return !event.cancelled && !event.past && signup?.mine && signup.ticket &&
+    !signup.confirmed && ["primary","flex"].includes(signup.assignment);
+}
+
 export function summaries(events, empty, { showGuild = true } = {}) {
   return events.map(e => {
     const mine = e.signups.find(s=>s.mine);
     return `<article class="event"><small>${showGuild ? guildTag(e.guildName) + " · " : ""}${esc(e.visibility)}</small>
       <div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
-      <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? mine.ticket && !mine.confirmed ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>
+      <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>
       ${times(e.startsAt)}<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p></article>`;
   }).join("") || `<p>${empty}</p>`;
 }
@@ -125,7 +130,7 @@ export function detail(e,classIcon,color) {
     ${mine ? `<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
       ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(mine.assigned.spec)}</p>` : ""}
       ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}
-      ${mine.ticket && !mine.confirmed && !e.past ? `<form method="post" action="/raids/confirm">${key}
+      ${needsConfirmation(e,mine) ? `<form id="confirm-spot" method="post" action="/raids/confirm">${key}
         <input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Confirm my spot</button></form>` : ""}
       ${alternatives(mine)}</article>` : ""}
     ${mine?.assignment ? "" : e.open && e.choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}

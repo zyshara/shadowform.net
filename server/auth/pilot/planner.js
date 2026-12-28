@@ -1,4 +1,4 @@
-import { dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
+import { needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
@@ -203,6 +203,11 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
   const scheduling = path === "/raids/new";
   const event = account?.events?.find(e => path === "/raids/" + e.key);
   const events = account?.events || [];
+  const pending = events.filter(e => e.signups.some(row => needsConfirmation(e,row)));
+  const reminders = pending.length ? `<aside class="reminders" aria-label="Raid confirmations">
+    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20Z M12 10v4 M12 17v.2"/></svg>
+    <div>${pending.map(e => `<div>Confirm your spot for <a href="/raids/${encodeURIComponent(e.key)}#confirm-spot">${escape(e.title)} →</a></div>`).join("")}</div>
+  </aside>` : "";
   const myGuilds = memberships.map(g => `<section class="guildSection"><div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
     <a href="${guildPath(g)}">Guild overview →</a></div>
     ${g.kden && access ? "<p>Alliance · US PvP</p>" : ""}
@@ -263,8 +268,8 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
     <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
-    ${event?.manager && !editing && !event.cancelled ? `<a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
-      ${!event.past && event.template && event.revision ? '<a class="button" href="#lineup">Manage groups ↓</a>' : ""}` : ""}
+    ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
+      ${!event.past && event.template && event.revision ? '<a class="button" href="#lineup">Manage groups ↓</a>' : ""}</div>` : ""}
     ${admin ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
@@ -274,7 +279,7 @@ export function renderPlanner({path, query, account, guild, sync, providers, lab
     <title>${listing ? guildName + " roster · " : ""}${title}</title><style>${css}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
-    <main class="wrap">${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
+    <main class="wrap">${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
     ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event)
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"

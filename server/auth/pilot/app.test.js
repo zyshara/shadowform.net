@@ -324,7 +324,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.manager = true;
   expect((await call("/dashboard",session)).body).not.toContain("Edit Raid");
   const managedRaid = (await call("/raids/example",session)).body;
-  expect(managedRaid).toMatch(/<h1>Sample fight<\/h1>\s*<a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
+  expect(managedRaid).toMatch(/<h1>Sample fight<\/h1>\s*<div class="guildActions raidActions"><a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
   const editor = (await call("/raids/example?edit",session)).body;
   expect(editor).toContain('action="/raids/edit"');
   expect(editor).toContain('value="Sample fight"');
@@ -344,9 +344,17 @@ it("shows open signups with the right guild and keeps private raid details gated
     assignment:"primary", ticket:"sample", placement:"Awaiting confirmation" }];
   const signed = (await call("/dashboard",session)).body;
   expect(signed.split("<h2>Alpha</h2>")[0]).toContain("Sample fight");
-  expect(signed.match(/Sample fight/g)).toHaveLength(1);
+  expect(signed).toContain('href="/raids/example#confirm-spot">Sample fight');
+  expect(signed.split('class="banner"').at(-1).match(/Sample fight/g)).toHaveLength(1);
+  for (const override of [{confirmed:true},{mine:false},{assignment:"bench"}]) {
+    const original = event.signups;
+    event.signups = [{...original[0],...override}];
+    expect((await call("/dashboard",session)).body).not.toContain('class="reminders"');
+    event.signups = original;
+  }
   const pending = (await call("/raids/example",session)).body;
   expect(pending).toContain("Confirm my spot");
+  expect(pending).toContain('id="confirm-spot"');
   expect(pending).not.toContain("/raids/place");
   event.manager = true;
   expect((await call("/raids/example",session)).body).toContain("/raids/place");
@@ -356,6 +364,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(board).toContain('action="/raids/compose"');
   expect(board).toContain('data-pool="bench"');
   expect(board).toContain("Private assignment");
+  expect(board).toContain('class="guildActions raidActions"');
   const copy = (await call("/raids/example?duplicate",session)).body;
   expect(copy).toContain('action="/raids/create"');
   expect(copy).not.toContain("Private assignment");

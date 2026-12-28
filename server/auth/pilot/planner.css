@@ -288,3 +288,12 @@ article,.copy{overflow-wrap:anywhere}
 .manageRun label{display:grid;gap:4px;color:var(--dim);max-width:100%}
 .manageRun label:has([type=checkbox]){display:flex;align-items:center;min-height:44px}
 @media(max-width:540px){#lineup .player{display:flex}#lineup .pick{flex-basis:100%}#lineup .rosterActions{position:static}}
+.raidActions{margin-top:18px;align-items:stretch}
+.raidActions .button{display:inline-flex;align-items:center;justify-content:center;line-height:1.5}
+.reminders{display:flex;align-items:flex-start;gap:12px;border:1px solid #82653e;border-radius:12px;background:#2b211e;color:#f2dcbc;padding:14px 20px;margin:22px 0;line-height:1.5;overflow-wrap:anywhere}
+.reminders+ .banner{margin-top:0}
+.reminders svg{flex:none;color:#ffcb77;margin-top:1px}
+.reminders a{color:#ffcf82;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.reminders a:hover{color:#fff2d7}
+.reminders>div>div+div{margin-top:6px}
+#confirm-spot{scroll-margin-top:110px}

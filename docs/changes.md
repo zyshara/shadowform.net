@@ -87,3 +87,4 @@ The wedding site was already absent from the tenant registry. Its remaining pass
 New Discord registrations continue through a single-use Battle.net verification step. Existing Battle.net users must sign in directly and link Discord in Account. Battle.net login imports level 60 characters.
 
 Guild pages now count raiders and keep scheduling in the header. Leadership rows stack on narrow panels. Only guild permissions display Site Admin.
+Raid headers use the guild action layout. Signed-in players see links to their upcoming unconfirmed primary and flex placements above the banner.
