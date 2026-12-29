@@ -165,16 +165,19 @@ function overview(guild, events, home, players, query) {
   ${history.length>8?`<div class="line pager"><span>${from+1}–${Math.min(from+8,history.length)} of ${history.length}</span>${page>1?`<a href="${link(page-1)}">← Previous</a>`:""}${from+8<history.length?`<a href="${link(page+1)}">Next →</a>`:""}</div>`:""}</section>
   <section><h2>Loot History</h2><p>Feature coming soon!</p></section><script type="module" src="/guild-ui.js"></script>`;
 }
+const explorer = readFileSync(new URL("./explorer.html",import.meta.url),"utf8");
+export function componentExplorer(){
+  const variants = [...colors.keys()].flatMap(cls=>variantsFor(cls).map(v=>({
+    ...v,cls,img:specIcon(cls,v.spec,v.role)
+  })));
+  const data = JSON.stringify({palette:Object.fromEntries(colors),css,variants}).replaceAll("<","\\u003c");
+  return explorer.replace("__REGISTRY__",()=>data);
+}
 function library(path){
  if(path==="/owner/style-guide")return `<section><h2>Typography</h2>${["Title","Heading","Subheading","Body","Caption","Label"].map((t,i)=>`<div class="line specimen"><span style="font:var(--text-${t.toLowerCase()}) var(--font-${i<3?"display":"body"});color:var(--${["heading","heading","subheading","body","dim","gold"][i]})">${t}</span><code></code></div>`).join("")}</section>
  <section><h2>Palette</h2><div class="samples">${["heading","subheading","body","dim","gold","line","label"].map(t=>`<span class="swatch" style="border-color:var(--${t})">${t} <code></code></span>`).join("")}</div></section>
  <section><h2>Class, spec and role assets</h2>${[...colors].map(([c,ink])=>`<div class="samples specimen"><strong style="color:${ink}">${classIcon(c)} ${c} · ${ink}</strong>${variantsFor(c).map(v=>`<span>${specIcon(c,v.spec,v.role)} ${escape(v.label)}</span>`).join("")}</div>`).join("")}
  <div class="samples">${["Tank","Healer","Melee","Ranged"].map(g=>`<span><img alt="" src="/role-icons/${g}.svg"> ${g}</span>`).join("")}</div></section>`;
- const date=new Date(Date.now()+86400000).toISOString();
- return `<section><h2>Raid start</h2><label>Clock display <select id="demoClock"><option value="auto">Server and local</option><option value="server">Server only</option><option value="local">Local only</option></select></label>${times(date)}</section>
- <section><h2>Specialization</h2><label>Class and spec <select id="demoSpec">${[...colors.keys()].flatMap(c=>variantsFor(c).map(v=>`<option>${c} · ${escape(v.label)}</option>`)).join("")}</select></label>
- <label><input type="checkbox" id="demoRole" checked> Show role</label>
- ${[...colors.keys()].flatMap(c=>variantsFor(c).map(v=>`<div class="samples" data-sample hidden>${specIcon(c,v.spec,v.role)} ${escape(v.label)} <span>· <img alt="" src="/role-icons/${v.group}.svg"> ${v.role}</span></div>`)).join("")}</section>`;
 }
 const memberSearch = label => `<div class="tools"><input type="search" placeholder="Find a character" aria-label="Find a character in ${label}" data-member-search><span role="status"></span></div>`;
 

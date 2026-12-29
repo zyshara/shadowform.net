@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Components · Shadowform
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top, #23182e, transparent 680px), #0c0a10;
+      color: #f2eaf8;
+      font:
+        15px/1.5 "Segoe UI",
+        system-ui,
+        sans-serif;
+    }
+    header {
+      background: #100d16;
+      border-bottom: 1px solid #382d45;
+    }
+    header div,
+    main {
+      width: min(1240px, 94%);
+      margin: auto;
+    }
+    header div,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header div {
+      padding: 19px 0;
+      font: 21px Georgia;
+    }
+    small,
+    .cap {
+      font: 650 11px system-ui;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #e9bd79;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 246px minmax(0, 1fr);
+      gap: 24px;
+      padding: 28px 0 80px;
+      align-items: start;
+    }
+    aside,
+    section {
+      background: linear-gradient(125deg, #1b1522, #120f18);
+      border: 1px solid #40334e;
+      border-radius: 15px;
+      padding: 24px;
+      min-width: 0;
+    }
+    aside {
+      position: sticky;
+      top: 18px;
+      padding: 16px;
+      max-height: 95vh;
+      overflow: auto;
+    }
+    h1,
+    h2 {
+      font: normal 34px Georgia;
+      margin: 5px 0;
+    }
+    h2 {
+      font-size: 24px;
+    }
+    p {
+      color: #c2b6ce;
+      margin: 8px 0 18px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      font-size: 14px;
+      background: #130f1c;
+      color: inherit;
+      border: 1px solid #524264;
+      padding: 10px 12px;
+      border-radius: 8px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #ac8cd2;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #e9bd79;
+    }
+    aside button {
+      display: block;
+      background: none;
+      text-align: left;
+      width: 100%;
+      border-color: transparent;
+    }
+    button.active {
+      background: #45305e;
+      border-color: #9a76bf;
+      color: white;
+    }
+    aside small {
+      display: block;
+      margin: 22px 8px 7px;
+    }
+    aside input,
+    aside select {
+      width: 100%;
+    }
+    #mobile {
+      display: none;
+    }
+    #widths {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    #widths button {
+      font-size: 12px;
+      padding: 7px 10px;
+    }
+    .stage {
+      margin: 14px 0 24px;
+      padding: 18px 0;
+      overflow: auto;
+      border: 1px solid #40334e;
+      border-radius: 10px;
+      background:
+        radial-gradient(#342842 1px, transparent 1px) 0 0/16px 16px,
+        #0e0b14;
+    }
+    iframe {
+      display: block;
+      border: none;
+      margin: auto;
+      width: 100%;
+      height: 190px;
+      color-scheme: dark;
+    }
+    #fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+      gap: 14px;
+      padding: 16px 0;
+    }
+    label {
+      font-size: 13px;
+      color: #d6cbe3;
+    }
+    label select,
+    label input:not([type="checkbox"]) {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+      color: #faf6ff;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      appearance: none;
+      cursor: pointer;
+      width: 34px;
+      height: 20px;
+      background: #302739;
+      padding: 2px;
+      border-radius: 30px;
+      flex: none;
+    }
+    input[type="checkbox"]:before {
+      content: "";
+      display: block;
+      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+      background: #efe6f8;
+    }
+    input:checked {
+      background: #8056ac;
+    }
+    input:checked:before {
+      margin-left: 14px;
+    }
+    #reset {
+      background: none;
+      border: 0;
+      color: #d3b0ff;
+    }
+    details,
+    .usage {
+      border-top: 1px solid #382d45;
+      margin-top: 18px;
+      padding-top: 20px;
+    }
+    summary {
+      cursor: pointer;
+      font: 22px Georgia;
+    }
+    #gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 312px), 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    #gallery div {
+      background: #120f19;
+      border: 1px solid #372c44;
+      border-radius: 10px;
+      padding: 12px 0 0;
+      min-width: 0;
+    }
+    #gallery small {
+      display: block;
+      margin-left: 14px;
+    }
+    #gallery iframe {
+      height: 105px;
+    }
+    #used {
+      color: #d5b4fa;
+    }
+    #size {
+      color: #b6a3c8;
+      font: 12px system-ui;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding-top: 12px;
+      }
+      aside {
+        position: static;
+        padding: 12px;
+      }
+      #nav {
+        display: none;
+      }
+      #mobile {
+        display: block;
+      }
+      aside input {
+        margin-bottom: 8px;
+      }
+      section {
+        padding: 16px;
+      }
+      header div {
+        font-size: 16px;
+      }
+      h1 {
+        font-size: 28px;
+      }
+    }
+    header a {
+      color: #f2eaf8;
+      text-decoration: none;
+    }
+    header a:hover {
+      color: #e9bd79;
+    }
+    header a[href*="style"] {
+      margin-left: auto;
+      font: 14px system-ui;
+      color: #d3b0ff;
+    }
+    .phase {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid currentColor;
+      border-radius: 20px;
+      padding: 2px 9px;
+      font: 600 12px/1.5 system-ui;
+      white-space: nowrap;
+    }
+    .phase[data-state="In Review"] {
+      color: #f3c780;
+      background: #382b1d;
+    }
+    .phase[data-state="Draft"] {
+      color: #d5b0fe;
+      background: #30213f;
+    }
+    .phase[data-state="Approved"] {
+      color: #90dfbb;
+      background: #142f29;
+    }
+    .phase[data-state="Integrated"] {
+      color: #99caff;
+      background: #16293e;
+    }
+    #nav button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 7px;
+    }
+    #nav .phase {
+      font-size: 10px;
+      padding: 1px 6px;
+    }
+    main {
+      grid-template-columns: 270px minmax(0, 1fr);
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <span><a href="/dashboard">✦ &nbsp; Shadowform</a> &nbsp; / &nbsp; Components</span
+      ><a href="/owner/style-guide">Style Guide →</a><small>Phase 1 · Owner only</small>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <input id="search" type="search" placeholder="Find a component…" aria-label="Find a component" /><select
+        id="mobile"
+        aria-label="Component"
+      ></select>
+      <div id="nav"></div>
+    </aside>
+    <section>
+      <div class="row"><small id="category"></small><span id="status"></span></div>
+      <h1 id="heading"></h1>
+      <p id="intro"></p>
+      <div class="row">
+        <small>Live preview &nbsp; <span id="size"></span></small>
+        <div id="widths"></div>
+      </div>
+      <div class="stage">
+        <iframe sandbox="allow-same-origin" id="frame" title="Live component preview"></iframe>
+      </div>
+      <div class="row">
+        <h2>Configuration</h2>
+        <button id="reset">↺ Reset</button>
+      </div>
+      <div id="fields"></div>
+      <details open>
+        <summary>Show all variants</summary>
+        <div id="gallery"></div>
+      </details>
+      <div class="usage">
+        <h2>Usage</h2>
+        <p id="usage"></p>
+        <small>Used in</small>
+        <p id="used"></p>
+      </div>
+    </section>
+  </main>
+  <script type="application/json" id="registry">
+    __REGISTRY__
+  </script>
+  <script type="module" src="/owner/components.js"></script>
+</html>

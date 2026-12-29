@@ -1,5 +1,9 @@
 # Change notes
 
+## Phase 1 component explorer
+
+Eight interactive examples start in review. Owner access is required for the page and module, including during preview sessions where access is denied. No planner components have been migrated.
+
 ## Guild agenda and owner tools
 
 Guild pages use dashboard signups, paired clocks and eight-row history pages. Admin Controls respects guild permissions. Style Guide and Components are owner-only and unavailable during View As.

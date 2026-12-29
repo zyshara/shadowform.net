@@ -1,7 +1,7 @@
 import { pageRequest, sendError } from "./errors.js";
 import { resolveStart, deadlineMinutes, intervalMinutes } from "./raid-time.js";
 import { fileURLToPath } from "node:url";
-import { renderPlanner } from "./planner.js";
+import { renderPlanner, componentExplorer } from "./planner.js";
 import express from "express";
 import { rateLimit } from "#lib/rateLimit.js";
 import { nonce, digest, origin as localOrigin } from "./discord.js";
@@ -351,7 +351,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
       res.sendStatus(image?.status || 403);
     });
   app.use(imagePath, (err,_req,res,_next) => res.sendStatus(err.status === 413 ? 413 : 400));
-  app.get(["/owner/style-guide","/owner/components","/owner/accounts", "/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
+  app.get(["/owner/components.js","/owner/style-guide","/owner/components","/owner/accounts", "/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
     const active = await sessions.get(key);
     let account = active && await accounts("current", active.actor);
@@ -367,6 +367,11 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
     if (req.path !== "/" && !account) return res.redirect(303, "/");
     if(req.path.startsWith("/owner/") && (!owner || sample || !active))return sendError(req,res,403);
+    if(req.path==="/owner/components.js")return res.sendFile(fileURLToPath(new URL("./explorer.js",import.meta.url)));
+    if(req.path==="/owner/components"){
+      res.set("Content-Security-Policy",res.get("Content-Security-Policy")+"; frame-src 'self'");
+      return res.type("html").send(componentExplorer());
+    }
     let directoryRows;
     if(req.path==="/owner/accounts"){
       if(!owner || sample || !active)return sendError(req,res,403);

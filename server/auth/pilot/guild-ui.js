@@ -27,12 +27,3 @@ for(const sample of document.querySelectorAll(".specimen code")){
  sample.textContent=[style.fontFamily,style.fontSize,style.color].join(" · ");
 }
 for(const chip of document.querySelectorAll(".swatch"))chip.querySelector("code").textContent=getComputedStyle(chip).borderLeftColor;
-const clock=document.querySelector("#demoClock"),spec=document.querySelector("#demoSpec"),role=document.querySelector("#demoRole");
-if(clock){
- clock.onchange=()=>document.documentElement.dataset.clock=clock.value;
- clock.onchange();
- spec.onchange=role.onchange=()=>document.querySelectorAll("[data-sample]").forEach((row,i)=>{
- row.hidden=i!==spec.selectedIndex;row.querySelector("span").hidden=!role.checked;
- });
- spec.onchange();
-}

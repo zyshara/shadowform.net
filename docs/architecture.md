@@ -120,3 +120,7 @@ The upcoming and historical planners share roster-editor.js. The web server chec
 ## Planner reference pages
 
 The owner routes share the account directory access boundary. The style guide reads planner CSS and the spec registry. Component examples use local browser controls without saving preferences. Guild history filters the authorized calendar before rendering.
+
+## Component explorer
+
+The owner-only explorer uses the shared style sheet and icon registry with separate sample renderers. Keep the status map in explorer.js aligned with reviewed designs. Preview frames allow same-origin inspection but no scripts or form submissions. Changes to controls are ephemeral.

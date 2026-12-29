@@ -585,7 +585,7 @@ it("restricts View As to the owner, keeps it read-only across pages and restores
   expect(page.body).toContain("Read-only preview");
   expect(page.body).not.toContain('/owner/accounts');
   expect((await call('/owner/accounts',cookie)).status).toBe(403);
-  for(const url of ['/owner/style-guide','/owner/components'])expect((await call(url,cookie)).status).toBe(403);
+  for(const url of ['/owner/style-guide','/owner/components','/owner/components.js'])expect((await call(url,cookie)).status).toBe(403);
   expect(page.body).toContain("Example · Guild member");
   expect(page.body).toContain("Exit preview");
   expect((await call("/raids/signup",cookie,headers,"id=101")).status).toBe(403);
@@ -732,7 +732,7 @@ it("keeps the directory owner-only and personal cards scoped to the active user"
   accounts.mockImplementation(async action=>action==="current"?user:action==="accountDirectory"
     ? [{tags:{discord:"@other<unsafe>"},characters:[{name:"Example",guild:"KDEN",guildIconKey:"forever:us:35728"}]},{tags:{},characters:[]}]:{available:true,canManage:true,members:[]});
   expect((await call("/owner/accounts",session)).status).toBe(403);
-  for(const url of ['/owner/style-guide','/owner/components'])expect((await call(url,session)).status).toBe(403);
+  for(const url of ['/owner/style-guide','/owner/components','/owner/components.js'])expect((await call(url,session)).status).toBe(403);
   expect(accounts.mock.calls.some(([action])=>action==="accountDirectory")).toBe(false);
   const cards=(await call("/settings",session)).body;
   expect(cards).toContain("MyTag#0001");
@@ -741,6 +741,11 @@ it("keeps the directory owner-only and personal cards scoped to the active user"
   expect(cards).not.toContain("@other");
   user.plannerOwner=true;
   for(const url of ["/owner/style-guide","/owner/components"])expect((await call(url,session)).status).toBe(200);
+  const explorer=await call("/owner/components",session);
+  expect(explorer.body).toContain('src="/owner/components.js"');
+  expect(explorer.body).toContain('sandbox="allow-same-origin"');
+  expect(explorer.csp).toContain("frame-src 'self'");
+  expect((await call("/owner/components.js",session)).body).toContain("In Review");
   const directory=await call("/owner/accounts",session);
   expect(directory.status).toBe(200);
   expect(directory.body).toContain("@other&lt;unsafe&gt;");
