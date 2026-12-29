@@ -1,5 +1,9 @@
 # Change notes
 
+## Character navigation
+
+Guild leadership names link to guild roster profiles. Character records open on Upcoming Raids, followed by Raid History and Loot History.
+
 ## Unified roster and guest confirmation
 
 The upcoming and historical planners share roster-editor.js. The web server checks raid management rights, resolves exact US Forever Battle.net profiles and replaces client verification fields before forwarding changes. Run scripts/test-roster-browser.cjs with playwright-core, Edge and PLANNER_CMS pointing to the CMS checkout. Seat moves and tank duty changes preserve confirmation. New placements and changed specs or base roles require confirmation.

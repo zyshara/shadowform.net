@@ -547,6 +547,7 @@ it("requires guild branding access for the editor and each upload", async () => 
   expect(overview).toContain("2 Raiders · Synced");
   expect(overview).toContain('href="/guilds/kden/planner"');
   expect(overview.match(/Schedule a Raid →/g)).toHaveLength(1);
+  expect(overview).toContain('href="/guilds/kden/roster?character=Leader">Leader</a>');
   expect(overview).toContain("Officer · Raid Leader");
   expect(overview).not.toContain("Site Admin");
   expect((await call("/guilds/kden/roster",session)).body).not.toContain("Site Admin");

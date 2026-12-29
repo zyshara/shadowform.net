@@ -109,7 +109,7 @@ function leadership(guild, home) {
   }).filter(row => row.labels.length).sort((a,b) => roles.indexOf(a.labels[0]) - roles.indexOf(b.labels[0]));
   return `<section class="leaders"><div class="line"><h2>Guild Leadership</h2>
     ${guild.canBrand ? `<a href="${home}/admin#leadership">Edit roles →</a>` : ""}</div>
-    ${rows.map(({c,labels}) => `<div class="leader"><strong style="color:${color(c.characterClass)}">${escape(c.name)}</strong>
+    ${rows.map(({c,labels}) => `<div class="leader"><strong><a style="color:${color(c.characterClass)}" href="${home}/roster?character=${encodeURIComponent(c.name)}">${escape(c.name)}</a></strong>
       <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</section>`;
 }
 

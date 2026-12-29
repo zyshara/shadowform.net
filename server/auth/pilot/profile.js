@@ -55,7 +55,7 @@ const attended=recent.length;
 const loot=[];
 const badgeGuild=g=>g===home && guild?'<img class="crest" alt="" src="'+guild+'">':'<span class="crest">'+g.slice(0,1)+'</span>';
 const hostLabel=g=>'<span class="hostLabel">'+badgeGuild(g)+'&lt;'+g+'&gt;</span>';
-let tab='history',filter='',page=0;
+let tab='next',filter='',page=0;
 const pageSize=5;
 function summaries(){
  const totals=hosts.map(h=>[h,recent.filter(r=>r.host===h).length]).filter(([,n])=>n);
@@ -78,7 +78,7 @@ function recordRow(r,items){
 function records(){
  const items=tab==='loot', pool=items?loot:tab==='history'?historyRows:raids.filter(r=>!r.past);
  const rows=pool.filter(r=>(!filter||filter===r.host)), pages=Math.ceil(rows.length/pageSize);
- $('#records').innerHTML=`<div class="recordTools"><div class="recordTabs">${[['history','Raid History'],['next','Upcoming Raids'],['loot','Loot History']].map(([k,t])=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+t+'</button>').join('')}</div>
+ $('#records').innerHTML=`<div class="recordTools"><div class="recordTabs">${[['next','Upcoming Raids'],['history','Raid History'],['loot','Loot History']].map(([k,t])=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+t+'</button>').join('')}</div>
  <select aria-label="Filter by raid host" id="host"><option value="">All hosts</option>${hosts.map(h=>'<option '+(h===filter?'selected':'')+'>'+h+'</option>').join('')}</select></div>
  ${items?'<p class="sampleNote">Loot tracking is planned for later.</p>':''}
  <ul class="entries ${items?'items':''}">${rows.slice(page*pageSize,page*pageSize+pageSize).map(r=>recordRow(r,items)).join('')||'<li>No records for this host.</li>'}</ul>
