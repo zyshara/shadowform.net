@@ -327,6 +327,27 @@
         grid-template-columns: 1fr;
       }
     }
+    .assets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+      gap: 6px;
+      margin: 10px 0 20px;
+    }
+    .assets button {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      text-align: left;
+      font-size: 13px;
+    }
+    .assets img {
+      border-radius: 5px;
+    }
+    #assets {
+      border-top: 1px solid #453457;
+      padding-top: 20px;
+      margin-top: 20px;
+    }
   </style>
   <header>
     <div>
@@ -362,6 +383,7 @@
         <summary>Show all variants</summary>
         <div id="gallery"></div>
       </details>
+      <div id="assets" hidden></div>
       <div class="usage">
         <h2>Usage</h2>
         <p id="usage"></p>

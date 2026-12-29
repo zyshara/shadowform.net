@@ -166,11 +166,15 @@ function overview(guild, events, home, players, query) {
   <section><h2>Loot History</h2><p>Feature coming soon!</p></section><script type="module" src="/guild-ui.js"></script>`;
 }
 const explorer = readFileSync(new URL("./explorer.html",import.meta.url),"utf8");
+const roleTiles=Object.fromEntries(['Tank','Healer','Melee','Ranged'].map(k=>{
+const svg=readFileSync(new URL('./role-icons/'+k+'.svg',import.meta.url),'utf8').replace(/<\/defs><circle[^>]+><circle[^>]+>/,'</defs><rect width="64" height="64" fill="url(#enamel)"/>');
+return [k,'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')];
+}));
 export function componentExplorer(){
   const variants = [...colors.keys()].flatMap(cls=>variantsFor(cls).map(v=>({
     ...v,cls,img:specIcon(cls,v.spec,v.role)
   })));
-  const data = JSON.stringify({palette:Object.fromEntries(colors),css,variants}).replaceAll("<","\\u003c");
+  const data = JSON.stringify({palette:Object.fromEntries(colors),css,variants,roleTiles}).replaceAll("<","\\u003c");
   return explorer.replace("__REGISTRY__",()=>data);
 }
 function library(path){

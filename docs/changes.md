@@ -1,5 +1,9 @@
 # Change notes
 
+## Identity components
+
+Approved WoW Icon & Frame, Character Identity, Spec & Role and Guild Identity in the owner explorer. Short spec labels and lavender PUG badges are the defaults. Raid Time remains in review. No planner page migrations.
+
 ## Explorer approval pass
 
 Buttons, badges, iconography, tooltips and B2 panel headers are approved in the owner explorer. The SVG gallery replaces the font comparison. These examples remain isolated from live planner controls.

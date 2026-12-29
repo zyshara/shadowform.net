@@ -1,4 +1,5 @@
-const { palette, variants, css } = JSON.parse(document.getElementById("registry").textContent);
+const { palette, variants, css, roleTiles } = JSON.parse(document.getElementById("registry").textContent);
+const art = "/guilds/kden/images/icon";
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s)
@@ -30,6 +31,7 @@ const buttons = ["Primary", "Admin", "Secondary", "Destructive", "Text link"],
     "Tentative",
     "Completed",
     "Signups closed",
+    "PUG",
   ];
 const cls = Object.keys(palette),
   profiles = ["Inline", "Compact", "Standard", "Detailed", "Hero"],
@@ -113,6 +115,159 @@ function panel(c) {
     "<h2>" +
     esc(c.Title) +
     "</h2></div></div>"
+  );
+}
+const skins = ["Amethyst", "Bare", "Shadow", "Silver", "Antique Gold", "Ornate"],
+  steps = { Default: 32, Micro: 16, Mini: 20, Compact: 24, Large: 48, Hero: 64 };
+const assets = {
+  Class: Object.fromEntries(cls.map((k) => [k, "/class-icons/" + k.toLowerCase() + ".jpg"])),
+  Spec: Object.fromEntries(variants.map((v) => [v.cls + " · " + v.label, "/role-icons/" + v.icon + ".jpg"])),
+  Role: Object.fromEntries(
+    ["Tank", "Healer", "Melee", "Ranged"].map((k) => [k, "/role-icons/" + k + ".svg"]),
+  ),
+  Guild: { KDEN: art },
+};
+const frameSkins = ["Antique Gold", ...skins.filter((k) => k !== "Antique Gold")],
+  shapes = ["Rounded", "Circle", "Square", "Auto"];
+const frameExamples = [
+  ...list(skins, "Skin"),
+  ...Object.entries(steps)
+    .sort((a, b) => a[1] - b[1])
+    .map(([Size, n]) => [Size + " · " + n + "px", { Size }]),
+  ...["Warrior", "Druid", "Mage"].map((Class, j) => [
+    ["Front line", "Healing", "Guest"][j],
+    { Class, example: j },
+  ]),
+];
+function framed(c) {
+  const { Asset: key, Type: type, Shape: shape, Skin: skin } = c,
+    n = steps[c.Size],
+    src =
+      type === "Role" && (shape !== "Auto" || c["Role border"] !== undefined)
+        ? roleTiles[key]
+        : assets[type][key];
+  const radius =
+    shape === "Circle" || (shape === "Auto" && type === "Role")
+      ? "50%"
+      : shape === "Square"
+        ? "0"
+        : Math.max(3, Math.round(n * 0.2)) + "px";
+  const ink = ["#a484ce", "transparent", "#090711", "#c4c3d0", "#e3b369", "#ecc889"][skins.indexOf(skin)];
+  const style =
+    "--edge:" +
+    ink +
+    ";--r:" +
+    radius +
+    ";--rim:" +
+    (n >= 48 ? 2 : 1) +
+    "px;--shade:" +
+    (c.Shadow ? "0 4px 10px #05030999" : "0 0 transparent");
+  const side = c.Corner || "Bottom right",
+    sub = c.Overlay && c.Overlay !== "None" ? assets[c.Overlay][c.Secondary] : null;
+  const d = Math.min(Math.round(n * 0.72), Number(c["Overlay size"]) || Math.max(12, Math.round(n * 0.46)));
+  const label = key + (sub ? " · " + c.Secondary : "");
+  return (
+    '<span class="wowFrame" ' +
+    (c.Tooltip ? 'tabindex="0" data-note="' + esc(label) + '"' : "") +
+    ' role="img" aria-label="' +
+    esc(label) +
+    '" style="' +
+    style +
+    '"><span class="plate skin' +
+    skins.indexOf(skin) +
+    '">' +
+    icon(src, n) +
+    "</span>" +
+    (sub
+      ? '<span class="overlay" style="' +
+        side
+          .split(" ")
+          .map((t) => t.toLowerCase() + ":-14%")
+          .join(";") +
+        ";border-radius:" +
+        (c.Overlay === "Role" ? "50%" : "22%") +
+        '">' +
+        icon(sub, d) +
+        "</span>"
+      : "") +
+    "</span>"
+  );
+}
+function drawFrame(c) {
+  if (c.example != null) {
+    const j = c.example,
+      Name = ["Known Pumper", "Shoots Braddah", "Jordy Taylor"][j];
+    return render(4, {
+      ...c,
+      Name,
+      Layout: "Standard",
+      "Class icon": true,
+      "Class color": true,
+      "Show guild": false,
+      PUG: j === 2,
+      Size: "Default",
+      Type: "Class",
+      Asset: c.Class,
+      Overlay: "Role",
+      Secondary: ["Tank", "Healer", "Ranged"][j],
+    });
+  }
+  return (
+    '<div class="framedDemo">' +
+    framed(c) +
+    "<div>" +
+    esc(c.Asset) +
+    "<p>" +
+    c.Skin +
+    " · " +
+    steps[c.Size] +
+    "px</p></div></div>"
+  );
+}
+function assetShelf() {
+  const shelf = $("assets");
+  shelf.hidden = index !== 9;
+  if (shelf.hidden) {
+    shelf.replaceChildren();
+    return;
+  }
+  shelf.innerHTML =
+    "<h2>Asset library</h2><p>Select any image to try it in the live preview.</p>" +
+    Object.entries(assets)
+      .map(
+        ([type, items]) =>
+          "<small>" +
+          type +
+          " · " +
+          Object.keys(items).length +
+          '</small><div class="assets">' +
+          Object.entries(items)
+            .map(
+              ([k, src]) =>
+                '<button data-kind="' +
+                type +
+                '" data-key="' +
+                esc(k) +
+                '" class="' +
+                (settings.Type === type && settings.Asset === k ? "active" : "") +
+                '">' +
+                icon(src, 28) +
+                esc(k) +
+                "</button>",
+            )
+            .join("") +
+          "</div>",
+      )
+      .join("");
+  shelf.querySelectorAll("button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        settings.Type = b.dataset.kind;
+        settings.Asset = b.dataset.key;
+        controls();
+        refreshGallery();
+        $("heading").scrollIntoView({ block: "start" });
+      }),
   );
 }
 const catalogs = [
@@ -209,17 +364,19 @@ const catalogs = [
       "Class color": true,
       Link: true,
       "Show guild": true,
-      PUG: false,
+      PUG: true,
+      Skin: frameSkins,
     },
-    list(profiles, "Layout").concat([
-      ["Guest", { PUG: true, "Show guild": false }],
+    [
+      ["Lavender · Mini", { PUG: true }],
+      ...list(profiles, "Layout"),
       ["Long name", { Name: "An Exceptionally Long Character Name" }],
-    ]),
+    ],
   ],
   [
     "Spec & Role",
     "Character",
-    "Inspect every supported specialization, including both Feral roles.",
+    "Auto pairs a rounded spec with a circular role. Adjust each border independently.",
     "Display the spec first, then the assigned role. Keep tank duty separate from the talent tree. Unknown specs fall back to the class icon.",
     "Character profiles · Agenda · Roster · Seat editor",
     {
@@ -227,10 +384,20 @@ const catalogs = [
       Specialization: ["Restoration"],
       Duty: ["Tank", "Main Tank", "Off Tank"],
       Size: sizes,
+      Shape: ["Auto", "Rounded", "Square", "Circle"],
+      "Spec skin": frameSkins,
+      "Role skin": frameSkins,
       "Spec icon": true,
       "Spec name": true,
+      "Show full spec names": false,
+      "Spec border": true,
+      "Spec shadow": false,
       "Role icon": true,
       "Role label": true,
+      "Role border": true,
+      "Role shadow": false,
+      "Show dot": true,
+      Tooltip: true,
     },
     variants
       .map((v) => [v.cls + " · " + v.label, { Class: v.cls, Specialization: v.label }])
@@ -249,7 +416,18 @@ const catalogs = [
     "Pair a guild mark with the right amount of context.",
     "Use the compact mark in a cross-guild list. Hide repeated guild information inside an individual guild page.",
     "Guild directory · Dashboard · Raid details",
-    { Guild: "KDEN", Size: sizes, Icon: true, Link: true, Realm: true, Membership: false },
+    {
+      Guild: "KDEN",
+      Size: sizes,
+      Skin: frameSkins,
+      Shape: shapes,
+      Shadow: false,
+      Tooltip: true,
+      Icon: true,
+      Link: true,
+      Realm: true,
+      Membership: false,
+    },
     [
       ["Inline", { Realm: false }],
       ["Directory", {}],
@@ -286,21 +464,58 @@ const catalogs = [
     { Size: scale, Guides: false },
     list(scale, "Size"),
   ],
+  [
+    "WoW Icon & Frame",
+    "Character",
+    "Try a frame on any asset. The comparisons below follow your selection.",
+    "Auto keeps role medallions circular and other artwork rounded. Overlay sizes are capped to keep the main icon visible. Use the asset library to switch examples.",
+    "Character identity · Raid seats · Player details",
+    {
+      Type: Object.keys(assets),
+      Asset: cls,
+      Size: Object.keys(steps),
+      Skin: frameSkins,
+      Shape: ["Auto", "Square", "Rounded", "Circle"],
+      Overlay: ["None", "Role", "Spec", "Class"],
+      Secondary: ["Tank"],
+      Corner: ["Bottom right", "Bottom left", "Top right", "Top left"],
+      "Overlay size": ["Auto", "12", "16", "20", "24"],
+      Shadow: true,
+      Tooltip: true,
+    },
+    frameExamples,
+  ],
 ];
-const extra = `#sample svg{display:block;flex:none}
+const extra = `#sample .wowFrame{position:relative;display:inline-flex;flex:none;border-radius:var(--r);box-shadow:var(--shade);margin:3px}
+#sample .wowFrame:has(.overlay){margin:7px}
+#sample .plate,#sample .overlay{display:block;overflow:hidden;position:relative;line-height:0;border-radius:var(--r)}
+#sample .wowFrame img{display:block;border-radius:0}
+.plate:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 var(--rim) var(--edge);border-radius:inherit}
+.skin2:after{box-shadow:inset 0 0 0 1px #08060e,inset 0 0 6px 2px #090610b0}
+.skin5:after{box-shadow:inset 0 0 0 1px #f6d493,inset 0 0 0 3px #2c1a14,inset 0 0 0 4px #aa7848}
+#sample .overlay{position:absolute;box-shadow:0 0 0 2px #130e19;background:#130e19}
+.framedDemo{display:grid;justify-items:center;text-align:center;gap:9px;font-weight:600}
+.framedDemo p{font:12px system-ui;margin:3px;color:#b9a5cc}
+.nameRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#sample .tag.pug{height:20px;align-items:center;--font:11px;--bp:2px 6px;--badgeLine:14px;--lineBox:14px;letter-spacing:0;font-size:11px;white-space:nowrap;flex:none;cursor:help}
+#sample .who .wowFrame:not(:has(.overlay)){margin:0}#sample .who.identity{gap:var(--gap)}#sample .who.identity .nameRow{gap:6px}
+#sample svg{display:block;flex:none}
 #sample .ink{display:grid;align-items:center;min-width:0;min-height:var(--lineBox);line-height:var(--lineBox)}
 #sample .ink>span{text-box:trim-both cap alphabetic;overflow-wrap:anywhere}
 #sample .control{--lineBox:var(--buttonLine)}
 #sample .tag{--lineBox:var(--badgeLine)}
 #sample .control svg{width:var(--buttonIcon);height:var(--buttonIcon)}
 #sample .tag svg{width:var(--badgeIcon);height:var(--badgeIcon)}
-#sample .control,#sample .tag,.ph{display:inline-flex;align-items:center;gap:6px;line-height:1.2;font-weight:600}
+#sample .control,#sample .tag,#sample .act,.tool,.phTitle,.ph{display:inline-flex;align-items:center;gap:6px;line-height:1.2;font-weight:600}
 #sample .control{padding:var(--pad);min-height:var(--ht);justify-content:center}
 #sample .tag{font-size:var(--font);padding:var(--bp);border-radius:99px;gap:4px}
 .panel{width:100%;background:linear-gradient(110deg,#1c1624,#15111c);border:1px solid #433451;border-radius:13px;padding:20px}
 .ph{width:100%;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.phTitle,.tool{gap:10px;flex-wrap:wrap;min-width:0}
 #sample .ph h2{font-size:24px;font-weight:400}
 .num{font:600 13px/1.3 var(--font-body);color:#cfbae5}
+.p0 .num{padding:2px 8px;border-radius:20px;background:#392a49;border:1px solid #604671}
+#sample .act{background:#291e36;color:#dec3ff;font-size:13px;border:1px solid #594369;padding:8px 11px;min-height:32px}
 .countAbove .ph{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 .aboveRow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
 .aboveRow .num{font-weight:400;color:#b6a6c7}
@@ -312,14 +527,23 @@ const extra = `#sample svg{display:block;flex:none}
 #sample .countAbove .ph h2{font-size:var(--title);line-height:1.18}
 #sample .countAbove .num{font-size:var(--meta)}
 #sample .aboveRow .ink{min-width:0;overflow-wrap:anywhere}
+.p1 .phTitle{display:grid;gap:4px}.p1 .num{font-weight:400;color:#b6a6c7}
+#sample :is(.p1,.p3) .act{background:none;border:0;padding:4px 0}
+.p2 .num{font:24px Georgia;color:var(--gold);border-right:1px solid #574263;padding-right:12px}
+#sample .p2 .act{background:#33271f;border-color:#815f3b;color:#f7cf94}
+.p3 .phTitle{border-left:3px solid var(--gold);padding-left:12px}.p3 .num:before{content:"("}.p3 .num:after{content:")"}
+.p4 .ph{border:none;padding:0}.p4 .tool{margin-left:auto}.p4 .num{font-weight:400}
+#sample .p4 .act{background:#503369;border-color:#78589b}
 .strip{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}.strip span{display:grid;place-items:center;min-width:26px;height:30px}
 .guides span{background:linear-gradient(transparent 48%,#efbd7955 48% 52%,transparent 52%);outline:1px dashed #664979}
 .strip small{width:100%;text-align:center}
-@media(max-width:460px){.panel{padding:13px}#sample .ph h2{font-size:20px}.ph{gap:8px}}
+@media(max-width:460px){.panel{padding:13px}#sample .ph h2{font-size:20px}.ph{gap:8px}.phTitle{gap:6px}#sample .act{font-size:12px;padding:6px 8px}}
 
 html,body{background:transparent;min-height:0}body{margin:0;padding:14px;display:grid;place-items:center;min-height:100vh;overflow-wrap:anywhere}#sample{width:100%;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;font-size:var(--sz)}
 #sample img{vertical-align:middle;border-radius:5px;object-fit:cover;flex:none}#sample button,#sample a{width:auto;max-width:100%;white-space:normal;font-size:inherit}#sample button:disabled{opacity:.45}#sample .danger{background:#522532;border-color:#b85666;color:#ffd2db}#sample .secondary{background:#251e2d;border-color:#604d6e}#sample .tag{color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,#16111e);border:1px solid color-mix(in srgb,var(--tone) 42%,transparent);border-radius:7px;padding:.23em .7em;font-weight:600}
-#sample .who,#sample .pair{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}.who div{min-width:0}#sample .pair img{width:var(--ico);height:var(--ico)}.who p{font-size:13px;margin:2px 0;color:#bdaecd}#sample .tip{display:inline-flex;align-items:center;gap:4px}
+#sample .who,#sample .pair{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}.who div{min-width:0}#sample .pair .wowFrame{margin:0}#sample .pair{gap:6px}#sample .duo{display:flex;align-items:center;justify-content:center;gap:7px;max-width:100%;flex-wrap:wrap}
+#sample .specDot{width:3px;height:3px;flex:none;background:#cbbad9;border-radius:50%}
+#sample .duo.stacked{flex-direction:column;gap:6px}#sample .duo.stacked .specDot{display:none}.who p{font-size:13px;margin:2px 0;color:#bdaecd}#sample .tip{display:inline-flex;align-items:center;gap:4px}
 #sample .tip button{width:28px;height:28px;display:grid;place-items:center;min-height:0;background:none;padding:0;border:none;color:#dfc9fa;cursor:help}
 #sample .tip button:hover{color:#ffe1a6}
 .hint{position:fixed;z-index:4;width:max-content;max-width:min(245px,calc(100vw - 20px));padding:10px 12px;background:#2a2037;color:#f4eafa;border:1px solid #614d77;border-radius:9px;box-shadow:0 6px 22px #090410aa;font:400 13px/1.45 var(--font-body)}
@@ -331,6 +555,12 @@ html,body{background:transparent;min-height:0}body{margin:0;padding:14px;display
 .below .tipPointer{bottom:auto;top:-7px;transform:translateX(-50%) rotate(180deg)}
 #sample .line{width:100%;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}#sample h2{margin:0}#sample .clocks{width:100%;display:flex;flex-wrap:wrap;gap:16px;margin:0}#sample .clocks>div{flex:1 1 215px;min-width:0}#sample .clocks small{display:block}#sample .clocks time{white-space:normal}
 `;
+function specDisplayName(v, full) {
+  if (!v) return "Unknown spec";
+  if (!full && v.spec === "Shadow Magic") return "Shadow";
+  if (!full && v.spec === "Feral Combat") return "Feral";
+  return v.label;
+}
 function render(i, c) {
   const n = dims(c.Size),
     picture = icon("/class-icons/" + (c.Class || "").toLowerCase() + ".jpg", n),
@@ -370,11 +600,16 @@ function render(i, c) {
               : /Draft|Signed Up/.test(t)
                 ? 4
                 : 5;
+    const pug = t === "PUG";
     return (
-      '<span class="tag" style="--tone:' +
-      ["#90dfbb", "#ff999f", "#f3c780", "#99caff", "#d5b0fe", "#c1bace"][k] +
+      "<span " +
+      (pug ? 'class="tag pug" data-note="Pick-up group player" tabindex="0"' : 'class="tag"') +
+      ' style="--tone:' +
+      (pug ? "#d5b0fe" : ["#90dfbb", "#ff999f", "#f3c780", "#99caff", "#d5b0fe", "#c1bace"][k]) +
       '">' +
-      (c.Icon ? glyph(["Check", "Close", "Clock", "Diamond", "Spark", "Circle"][k], px(c, true)) : "") +
+      (c.Icon && !pug
+        ? glyph(["Check", "Close", "Clock", "Diamond", "Spark", "Circle"][k], px(c, true))
+        : "") +
       '<span class="ink"><span>' +
       t +
       "</span></span></span>"
@@ -428,22 +663,33 @@ function render(i, c) {
       marks.map((k) => glyph(k, px(c))),
     );
   }
+  if (i === 9) return drawFrame(c);
   if (i === 4) {
-    let j = profiles.indexOf(c.Layout),
-      size = [17, 25, 36, 54, 68][j];
+    let j = profiles.indexOf(c.Layout);
     return (
-      '<div class="who">' +
-      (c["Class icon"] ? icon("/class-icons/" + c.Class.toLowerCase() + ".jpg", size) : "") +
+      '<div class="who identity" style="--gap:' +
+      [6, 7, 8, 10, 12][j] +
+      'px">' +
+      (c["Class icon"]
+        ? framed({
+            ...c,
+            Type: "Class",
+            Asset: c.Class,
+            Shape: c.Shape || "Auto",
+            Size: ["Micro", "Compact", "Default", "Large", "Hero"][j],
+          })
+        : "") +
       "<div>" +
       (c["Show guild"] && j > 0 ? "<small>" + guild + "</small><br>" : "") +
-      '<strong style="color:' +
+      '<div class="nameRow"><strong style="color:' +
       (c["Class color"] ? palette[c.Class] : "inherit") +
       ";font-size:" +
       [14, 15, 17, 19, 27][j] +
       'px">' +
       link(esc(c.Name)) +
       "</strong>" +
-      (c.PUG ? ' <small class="tag" style="--tone:#e9bd79">PUG</small>' : "") +
+      (c.PUG ? render(1, { Status: "PUG", Size: "Mini" }) : "") +
+      "</div>" +
       (j > 2 ? "<p>Level 60 · " + c.Class + " · Alliance · PvP</p>" : "") +
       "</div></div>"
     );
@@ -453,26 +699,42 @@ function render(i, c) {
     const v = variants.find((v) => v.cls === c.Class && v.label === c.Specialization),
       role = v?.role === "Tank" ? c.Duty : v?.role || c["Fallback role"] || "DPS",
       group = v?.group || (role === "DPS" ? "Melee" : role);
+    const tile = (Type, Asset) => {
+      const k = Type === "Role" ? "Role" : "Spec";
+      return framed({
+        ...c,
+        Type,
+        Asset,
+        Shape: c.Shape,
+        Skin: c[k + " border"] ? c[k + " skin"] : "Bare",
+        Shadow: c[k + " shadow"],
+        Size: { Compact: "Micro", Default: "Mini", Large: "Default" }[c.Size],
+      });
+    };
     const a =
-        (c["Spec icon"] ? v?.img || picture : "") + (c["Spec name"] ? esc(v?.label || "Unknown spec") : ""),
-      b = (c["Role icon"] ? icon("/role-icons/" + group + ".svg", n) : "") + (c["Role label"] ? role : "");
-    return (
-      [a, b]
-        .filter(Boolean)
-        .map((t) => '<span class="pair">' + t + "</span>")
-        .join(" · ") || "All elements hidden"
-    );
+        (c["Spec icon"] ? (v ? tile("Spec", v.cls + " · " + v.label) : tile("Class", c.Class)) : "") +
+        (c["Spec name"] ? esc(specDisplayName(v, c["Show full spec names"])) : ""),
+      b = (c["Role icon"] ? tile("Role", group) : "") + (c["Role label"] ? role : "");
+    return a || b
+      ? '<span class="duo">' +
+          [a, b]
+            .filter(Boolean)
+            .map((t) => '<span class="pair">' + t + "</span>")
+            .join(c["Show dot"] ? '<i class="specDot" aria-hidden="true"></i>' : "") +
+          "</span>"
+      : "All elements hidden";
   }
   if (i === 6)
     return (
       '<div class="who">' +
-      (c.Icon && c.Guild === "KDEN"
-        ? icon("/guilds/kden/images/icon", n * 1.6)
-        : c.Icon
-          ? '<span style="background:#45305e;border:1px solid #9676b4;border-radius:8px;padding:6px;color:#fae2af">' +
-            esc(c.Guild.slice(0, 2).toUpperCase()) +
-            "</span>"
-          : "") +
+      (c.Icon
+        ? framed({
+            ...c,
+            Type: "Guild",
+            Asset: "KDEN",
+            Size: { Compact: "Compact", Default: "Default", Large: "Large" }[c.Size],
+          })
+        : "") +
       "<div>" +
       (c.Realm ? "<small>Alliance · US PvP</small><br>" : "") +
       "<strong>" +
@@ -632,13 +894,38 @@ function attachTip(f, c) {
     });
 }
 function mount(f, c) {
+  const id = index;
   f.setAttribute("sandbox", "allow-same-origin");
-  const tooltip = index === 2;
   f.onload = () => {
     f.contentDocument?.addEventListener("click", (e) => {
       if (e.target.closest("a")) e.preventDefault();
     });
-    if (tooltip) attachTip(f, c);
+    if ([4, 5, 6, 9].includes(id)) {
+      const doc = f.contentDocument;
+      const adjust = () => {
+        const height = doc.querySelector("#sample")?.offsetHeight || 0;
+        if (height + 32 > f.clientHeight) f.style.height = height + 32 + "px";
+      };
+      adjust();
+      f.contentWindow.onresize = adjust;
+    }
+    if (id === 5) {
+      const doc = f.contentDocument,
+        duo = doc.querySelector(".duo");
+      if (duo) {
+        const fit = () => {
+          duo.classList.remove("stacked");
+          const pairs = duo.querySelectorAll(".pair");
+          if (pairs.length === 2 && pairs[1].offsetTop >= pairs[0].offsetTop + pairs[0].offsetHeight)
+            duo.classList.add("stacked");
+        };
+        fit();
+        f.contentWindow.onresize = fit;
+      }
+    }
+    if (id === 2) attachTip(f, c);
+    for (const el of f.contentDocument.querySelectorAll("[data-note]"))
+      attachTooltip(el, el.dataset.note, { toggle: true });
   };
   const body = render(index, c),
     q = Math.max(0, scale.indexOf(index === 3 ? actionSize[c.Size] : c.Size));
@@ -670,18 +957,37 @@ function mount(f, c) {
     body +
     "</div>";
   f.style.height =
-    (index === 8 ? 180 : index === 3 ? 195 : index === 2 ? 250 : index === 7 ? 225 : f.id ? 190 : 116) + "px";
+    (index === 5
+      ? 165
+      : index === 9
+        ? 210
+        : index === 4
+          ? f.id
+            ? 190
+            : { Inline: 72, Compact: 84, Standard: 102, Detailed: 118, Hero: 138 }[c.Layout]
+          : index === 8
+            ? 180
+            : index === 3
+              ? 195
+              : index === 2
+                ? 250
+                : index === 7
+                  ? 225
+                  : f.id
+                    ? 190
+                    : 116) + "px";
 }
 // Change each status only after design review or rollout.
 const statuses = {
+  "wow-icon-frame": "Approved",
   iconography: "Approved",
   buttons: "Approved",
   badges: "Approved",
   tooltips: "Approved",
   "panel-headers": "Approved",
-  "character-identity": "In Review",
-  "spec-role": "In Review",
-  "guild-identity": "In Review",
+  "character-identity": "Approved",
+  "spec-role": "Approved",
+  "guild-identity": "Approved",
   "raid-time": "In Review",
 };
 function statusBadge(name) {
@@ -729,6 +1035,18 @@ function nav() {
 }
 function controls() {
   const defs = { ...catalogs[index][5] };
+  if (index === 9) {
+    defs.Asset = Object.keys(assets[settings.Type]);
+    if (!defs.Asset.includes(settings.Asset)) settings.Asset = defs.Asset[0];
+    if (settings.Overlay === "None") {
+      delete defs.Secondary;
+      delete defs.Corner;
+      delete defs["Overlay size"];
+    } else {
+      defs.Secondary = Object.keys(assets[settings.Overlay]);
+      if (!defs.Secondary.includes(settings.Secondary)) settings.Secondary = defs.Secondary[0];
+    }
+  }
   if (index === 5) {
     const trees = variants.filter((v) => v.cls === settings.Class);
     defs.Specialization = [...trees.map((v) => v.label), "Unknown", "None"];
@@ -770,13 +1088,17 @@ function controls() {
       (el) =>
         (el.oninput = () => {
           settings[el.name] = el.type === "checkbox" ? el.checked : el.value;
-          if (index === 5 && ["Class", "Specialization"].includes(el.name)) {
+          if (
+            (index === 9 && ["Type", "Overlay"].includes(el.name)) ||
+            (index === 5 && ["Class", "Specialization"].includes(el.name))
+          ) {
             controls();
             $("fields")
               .querySelector('[name="' + el.name + '"]')
               .focus();
           }
           mount($("frame"), settings);
+          if ([4, 5, 6, 9].includes(index)) refreshGallery();
           if (index === 3)
             document
               .querySelectorAll("#gallery iframe")
@@ -784,6 +1106,12 @@ function controls() {
         }),
     );
   mount($("frame"), settings);
+}
+function refreshGallery() {
+  assetShelf();
+  document
+    .querySelectorAll("#gallery iframe")
+    .forEach((f, j) => mount(f, { ...settings, ...catalogs[index][6][j][1] }));
 }
 function choose(i) {
   index = i;
@@ -797,12 +1125,16 @@ function choose(i) {
   $("used").textContent = used;
   settings = Object.fromEntries(Object.entries(defs).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   if (!i) settings.Style = "Admin";
-  if (i === 4) settings.Layout = "Standard";
+  if (i === 4) {
+    settings.Layout = "Standard";
+    settings.PUG = false;
+  }
   const url = new URL(location.href);
   url.searchParams.set("component", slug(name));
   history.replaceState(null, "", url);
   nav();
   controls();
+  assetShelf();
   $("gallery").replaceChildren();
   for (const [label, over] of examples) {
     const box = document.createElement("div"),
