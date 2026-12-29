@@ -27,6 +27,15 @@ export function displayTime(date, timeZone) {
   return new Intl.DateTimeFormat("en-US", { timeZone, weekday:"short", month:"short", day:"numeric",
     year:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short" }).format(new Date(date));
 }
+export function ticketCountdown(date,now,diff,duration=180) {
+  const remaining=date-now;
+  if(remaining<=0)return remaining > -duration*60000?"In progress":"Ended";
+  if(diff>0)return diff===1?"Starts tomorrow":"Starts in "+diff+" days";
+  if(remaining<60000)return "Starts in under a minute";
+  const hours=remaining>=3600000;
+  const count=hours?Math.round(remaining/3600000):Math.floor(remaining/60000);
+  return "Starts in "+count+(hours?" hour":" minute")+(count===1?"":"s");
+}
 if (typeof document !== "undefined") {
   const mode=document.documentElement.dataset.clock;
   const calendarZone=mode==="server"?serverZone:undefined;
@@ -37,7 +46,10 @@ if (typeof document !== "undefined") {
       const date=new Date(tab.closest(".event").querySelector("time").dateTime);
       const diff=(Date.parse(day(date,calendarZone))-Date.parse(day(now,calendarZone)))/86400000;
       const part=options=>date.toLocaleDateString("en-US",{timeZone:calendarZone,...options});
-      const label=diff===0?"Today":diff===1?"Tomorrow":diff>1&&diff<=7?"In "+diff+" days":"";
+      const ticket=tab.closest(".agendaTicket");
+      const relative=ticket?.querySelector(".ticketRelative");
+      if(relative)relative.textContent=ticketCountdown(date,now,diff,Number(ticket.dataset.duration));
+      const label=ticket?"":diff===0?"Today":diff===1?"Tomorrow":diff>1&&diff<=7?"In "+diff+" days":"";
       tab.setAttribute("aria-label",part({dateStyle:"full"})+(calendarZone?" server":" local"));
       tab.innerHTML=`<small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}${label?"<span>"+label+"</span>":""}`;
     }

@@ -1,4 +1,6 @@
-const { palette, variants, css, roleTiles } = JSON.parse(document.getElementById("registry").textContent);
+const { palette, variants, css, roleTiles, horizon } = JSON.parse(
+  document.getElementById("registry").textContent,
+);
 const art = "/guilds/kden/images/icon";
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
@@ -1477,7 +1479,312 @@ function updateCountdowns(doc) {
   });
 }
 
+const mastPages = {
+  Dashboard: ["My Dashboard", "WoW Forever", "Your upcoming raids, guilds and characters."],
+  Guild: ["<KDEN>", "WoW Forever · US PvP · Alliance", "Guild roster, upcoming raids and history."],
+  Raid: ["🌺 Malama da ʻāina", "WoW Forever · <KDEN>", "Hyjal Summit · 20 players"],
+  Character: ["Occultist Zyshara", "WoW Forever · <KDEN>", "Level 60 · Night Elf · Priest"],
+  Settings: ["Account Settings", "WoW Forever", "Connected accounts and display preferences."],
+};
+catalogs.push([
+  "Masthead",
+  "Foundations",
+  "Preview the page title, artwork and actions across the planner.",
+  "Use a single page title. Keep secondary context in the eyebrow. Member actions are purple and management actions are gold. Buttons in this preview are illustrative.",
+  "Dashboard · Guilds · Raids · Character profiles · Settings",
+  {
+    Page: Object.keys(mastPages),
+    Size: ["Default", "Compact", "Large"],
+    Artwork: ["Horizon", "Plum gradient", "Plain"],
+    Alignment: ["Left", "Centered"],
+    Title: "",
+    "Eyebrow text": "",
+    "Show eyebrow": true,
+    "Show description": false,
+    Description: "",
+    "Show icon": true,
+    Actions: ["Page default", "None", "Member", "Officer", "Mixed"],
+    "Top right": ["Auto", "Single button", "Action menu", "Icon menu", "None"],
+    Access: ["Member", "Editor"],
+    Overlay: ["Standard", "Dark", "Light"],
+  },
+  [
+    ["Dashboard", { Page: "Dashboard" }],
+    ["Guild · member", { Page: "Guild", Access: "Member" }],
+    ["Guild · editor", { Page: "Guild", Access: "Editor", "Top right": "Action menu" }],
+    ["Guild · single action", { Page: "Guild", Access: "Editor", "Top right": "Single button" }],
+    ["Guild · icon menu", { Page: "Guild", Access: "Editor", "Top right": "Icon menu" }],
+    ["Raid · editor", { Page: "Raid", Access: "Editor" }],
+    ["Character", { Page: "Character", "Show description": true }],
+    ["Compact settings", { Page: "Settings", Size: "Compact", Artwork: "Plain" }],
+    [
+      "Long title",
+      { Page: "Raid", Title: "🌙 Barrow Deeps · Saturday late-night progression", Access: "Editor" },
+    ],
+  ],
+]);
+function masthead(c) {
+  const [heading, kicker, summary] = mastPages[c.Page],
+    guild = c.Page === "Guild",
+    char = c.Page === "Character",
+    raid = c.Page === "Raid",
+    compact = c.Size === "Compact";
+  const editor = c.Access === "Editor",
+    selected = c.Actions;
+  const btn = (Label, Icon, admin = false) =>
+    render(0, {
+      Label,
+      Icon,
+      Style: admin ? "Admin" : "Primary",
+      Size: compact ? "Mini" : "Compact",
+      Disabled: false,
+    });
+  const right =
+    c["Top right"] === "Auto"
+      ? editor && selected === "Page default" && (guild || raid)
+        ? "Action menu"
+        : "None"
+      : c["Top right"];
+  const admin = editor && (guild || raid);
+  const corner =
+    right === "None"
+      ? ""
+      : right === "Single button"
+        ? btn(admin ? (raid ? "Edit Raid" : "Guild Settings") : "Account Settings", "Cog", admin)
+        : actionMenu(admin ? c.Page : "Member", right === "Icon menu", true, compact ? "Mini" : "Compact");
+  let actions = "";
+  if (selected === "Page default") {
+    if (guild)
+      actions =
+        btn("View Roster", "Arrow") +
+        (editor && (!corner || right === "Single button")
+          ? btn("Schedule a Raid", "Arrow", true) +
+            btn("Raid Planner", "Arrow", true) +
+            (!corner ? btn("Guild Settings", "Cog", true) : "")
+          : "");
+    if (raid && editor && (!corner || right === "Single button"))
+      actions =
+        (!corner ? btn("Edit Raid", "Cog", true) : "") +
+        btn("Duplicate raid", "None", true) +
+        btn("Raid Planner", "Arrow", true);
+    if (char) actions = btn("Edit Character", "Pencil", editor);
+  } else {
+    if (["Member", "Mixed"].includes(selected)) actions += btn("View Roster", "Arrow");
+    if (["Officer", "Mixed"].includes(selected) && !admin) actions += btn("Admin Controls", "Cog", true);
+    if (["Officer", "Mixed"].includes(selected) && admin && !corner)
+      actions += btn("Admin Controls", "Cog", true);
+  }
+  const icon =
+    c["Show icon"] && (guild || char)
+      ? framed({
+          Type: guild ? "Guild" : "Class",
+          Asset: guild ? "KDEN" : "Priest",
+          Size: compact ? "Default" : c.Size === "Large" ? "Hero" : "Large",
+          Skin: "Antique Gold",
+          Shape: "Rounded",
+          Shadow: true,
+        })
+      : "";
+  const backdrop = c.Artwork === "Horizon" ? horizon : "";
+  const bg =
+    c.Artwork === "Plum gradient"
+      ? "radial-gradient(ellipse at 90% 0%,#46295e,#21172f 52%,#16111d)"
+      : "#191320";
+  return (
+    '<div class="mastFrame">' +
+    (corner ? '<div class="mastCorner">' + corner + "</div>" : "") +
+    '<div class="mastPreview ' +
+    c.Size +
+    (c.Alignment === "Centered" ? " centered" : "") +
+    '" style="background:' +
+    bg +
+    ";--shadeStrength:" +
+    { Standard: 0.6, Dark: 0.82, Light: 0.38 }[c.Overlay] +
+    '">' +
+    backdrop +
+    '<div class="mastContent">' +
+    (c["Show eyebrow"] ? '<div class="mastKicker">' + esc(c["Eyebrow text"] || kicker) + "</div>" : "") +
+    '<div class="mastHeading">' +
+    icon +
+    "<h1>" +
+    esc(c.Title || (raid && !c["Show icon"] ? heading.slice(3) : heading)) +
+    "</h1></div>" +
+    (c["Show description"] ? "<p>" + esc(c.Description || summary) + "</p>" : "") +
+    (actions ? '<div class="mastActions">' + actions + "</div>" : "") +
+    "</div></div></div>"
+  );
+}
+const menuSets = {
+  Guild: [
+    ["Schedule a Raid", "Plus"],
+    ["Raid Planner", "Arrow"],
+    ["Guild Settings", "Cog"],
+  ],
+  Raid: [
+    ["Edit Raid", "Pencil"],
+    ["Duplicate raid", "Plus"],
+    ["Raid Planner", "Arrow"],
+  ],
+  Member: [
+    ["My Dashboard", "Arrow"],
+    ["My Characters", "Arrow"],
+    ["Account Settings", "Cog"],
+  ],
+};
+catalogs.push([
+  "Action Menu",
+  "Foundations",
+  "Open a compact list of related actions.",
+  "Keep the most frequent member action visible. Group management actions under a labeled trigger. Try Tab, arrow keys and Escape. Selections only show a preview.",
+  "Guild masthead · Raid masthead",
+  {
+    Menu: Object.keys(menuSets),
+    Trigger: ["Label and icon", "Icon only"],
+    Size: ["Compact", "Mini"],
+    Icons: true,
+  },
+  [
+    ["Guild controls", { Menu: "Guild" }],
+    ["Raid controls", { Menu: "Raid" }],
+    ["Member shortcuts", { Menu: "Member" }],
+    ["Icon only", { Trigger: "Icon only" }],
+  ],
+]);
+function actionMenu(menu, iconOnly = false, icons = true, size = "Compact") {
+  const label = menu === "Member" ? "Shortcuts" : "Admin Controls";
+  const toggle = render(0, {
+    Label: iconOnly ? "" : label,
+    Icon: "Cog",
+    Style: menu === "Member" ? "Primary" : "Admin",
+    Size: size,
+  })
+    .replace(
+      "<button ",
+      '<button aria-label="' + label + '" aria-expanded="false" aria-controls="actionList" ',
+    )
+    .replace(
+      "</button>",
+      (iconOnly ? "" : '<span class="menuArrow">' + glyph("Chevron", 13) + "</span>") + "</button>",
+    );
+  return (
+    '<div class="actionMenu' +
+    (iconOnly ? " onlyIcon" : "") +
+    '">' +
+    toggle +
+    '<div id="actionList" hidden>' +
+    menuSets[menu]
+      .map(([text, icon]) => '<button type="button">' + (icons ? glyph(icon, 15) : "") + text + "</button>")
+      .join("") +
+    "</div></div>"
+  );
+}
+function wireMenu(frame) {
+  const doc = frame.contentDocument,
+    root = doc.querySelector(".actionMenu");
+  if (!root) return;
+  const btn = root.querySelector("button"),
+    list = root.querySelector("#actionList"),
+    items = [...list.querySelectorAll("button")];
+  const setOpen = (open, focus = false) => {
+    list.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const delta = list.getBoundingClientRect().bottom + 14 - frame.clientHeight;
+      if (delta > 0) frame.style.height = frame.clientHeight + delta * 2 + "px";
+    } else if (focus) btn.focus();
+  };
+  btn.onclick = () => setOpen(list.hidden);
+  doc.addEventListener("pointerdown", (e) => {
+    if (!root.contains(e.target)) setOpen(false);
+  });
+  doc.addEventListener("focusin", (e) => {
+    if (!root.contains(e.target)) setOpen(false);
+  });
+  frame.contentWindow.addEventListener("blur", () => setOpen(false));
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !list.hidden) {
+      e.preventDefault();
+      setOpen(false, true);
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    setOpen(true);
+    const i = items.indexOf(doc.activeElement);
+    items[
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? items.length - 1
+          : e.key === "ArrowDown"
+            ? (i + 1) % items.length
+            : i <= 0
+              ? items.length - 1
+              : i - 1
+    ].focus();
+  });
+  for (const item of items)
+    item.onclick = () => {
+      setOpen(false, true);
+      let note = doc.querySelector(".menuResult");
+      if (!note) {
+        note = doc.createElement("div");
+        note.className = "menuResult";
+        note.setAttribute("role", "status");
+        doc.querySelector("#sample").append(note);
+      }
+      note.textContent = item.textContent + " · Preview only";
+    };
+}
 const phaseCss = `
+.mastFrame{position:relative}
+.mastCorner{position:absolute;right:16px;top:16px;z-index:2}
+.mastCorner+.mastPreview .mastContent{padding-right:205px}
+.mastCorner+.centered .mastContent{padding:64px 22px 22px}
+.menuExample{width:100%;display:flex;justify-content:flex-end;align-items:flex-start;min-height:204px;padding:10px}
+.actionMenu{position:relative;width:max-content;max-width:100%}
+#sample .actionMenu>.control,#sample .mastCorner>.control{font-size:13px}
+#sample .control:has(.ink>span:empty){display:grid;place-items:center;padding:0;gap:0;width:var(--ht);height:var(--ht);min-width:0}
+#sample .control .ink:has(>span:empty){display:none}
+#sample .control:has(.ink>span:empty) svg{display:block;margin:0;transform:none}
+.menuArrow{display:flex;transform:rotate(90deg)}
+[aria-expanded=true] .menuArrow{transform:rotate(-90deg)}
+#actionList:not([hidden]){position:absolute;display:grid;right:0;top:calc(100% + 6px);padding:5px;width:198px;background:linear-gradient(120deg,#281f34,#181320);border:1px solid #655174;border-radius:10px;box-shadow:0 10px 22px #090610ad;z-index:5}
+#sample #actionList button{display:flex;align-items:center;text-align:left;justify-content:start;gap:10px;border:0;border-radius:6px;background:none;color:#efe6fa;font:500 13px/1.3 var(--font-body);min-height:38px;padding:8px 10px}
+#sample #actionList button:hover,#sample #actionList button:focus-visible{background:#443058;color:white}
+#actionList svg{color:#c5a5ec}
+.menuResult{width:100%;color:#dfcbea;font-size:12px;text-align:center}
+@container(max-width:620px){
+.mastCorner{top:10px;right:10px}
+.mastCorner+.mastPreview .mastContent{padding:56px 16px 18px}
+.mastCorner:has(.onlyIcon)+.mastPreview .mastContent{padding-top:48px}
+}
+
+.mastFrame{container-type:inline-size;width:100%;min-width:0}
+.mastPreview{position:relative;isolation:isolate;overflow:hidden;border:1px solid #493652;border-radius:15px;--headingSize:48px;--inset:36px;--height:192px}
+.mastPreview.Large{--headingSize:56px;--inset:44px;--height:244px}
+.mastPreview.Compact{--headingSize:34px;--inset:23px;--height:134px}
+.mastPreview>svg,.mastPreview:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.mastPreview:before{content:"";background:linear-gradient(90deg,#150f20f5 0%,rgba(24,14,37,var(--shadeStrength)) 50%,#1208190a);z-index:-1}
+.mastPreview.centered:before{background:rgba(15,8,25,var(--shadeStrength))}
+.mastContent{min-height:var(--height);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:var(--inset) calc(var(--inset) + 4px)}
+.mastHeading,.mastActions{display:flex;gap:10px;align-items:center;max-width:100%}
+.mastContent h1{font-size:clamp(26px,7cqw,var(--headingSize));line-height:1.12;margin:0;text-wrap:balance;overflow-wrap:anywhere;min-width:0;text-shadow:0 2px 10px #140d23aa}
+.mastKicker{font:700 11px/1.5 var(--font-body);color:var(--gold);text-transform:uppercase;letter-spacing:.14em}
+.mastContent p{color:#dfd5ed;font-size:14px;line-height:1.5;margin:0}
+.mastActions{flex-wrap:wrap;gap:8px;margin-top:6px}
+#sample .mastActions .control{font-size:13px}
+.centered .mastContent{align-items:center;text-align:center}
+.centered .mastActions{justify-content:center}
+@container(max-width:520px){
+.mastContent{padding:22px 16px;gap:8px;background:#120c1e40;min-height:150px}
+.Compact .mastContent{padding:16px;min-height:110px}
+.Large .mastContent{padding-block:30px}
+.mastKicker{font-size:10px}
+.mastHeading{gap:6px}
+#sample .mastActions .control{font-size:12px}
+}
+
 .clockTiles{display:flex;flex-direction:column;gap:16px;max-width:100%;justify-self:center}.clockTiles.sideBySide{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 24px}
 
 #sample .timeGroup{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;justify-self:center}
@@ -1564,6 +1871,11 @@ const phaseCss = `
 }
 `;
 function phaseRender(i, c) {
+  if (i === 22) return masthead(c);
+  if (i === 23)
+    return (
+      '<div class="menuExample">' + actionMenu(c.Menu, c.Trigger === "Icon only", c.Icons, c.Size) + "</div>"
+    );
   if (i === 21) return relativePreview(c.Scenario);
 
   const part = (id, opts) =>
@@ -1960,6 +2272,7 @@ function mount(f, c) {
         f.contentWindow.onresize = fit;
       }
     }
+    if (id === 22 || id === 23) wireMenu(f);
     if (id === 2) attachTip(f, c);
     for (const el of f.contentDocument.querySelectorAll("[data-note]"))
       attachTooltip(el, el.dataset.note, { toggle: true });
@@ -2028,6 +2341,9 @@ function mount(f, c) {
 }
 // Change each status only after design review or rollout.
 const statuses = {
+  "relative-time": "Approved",
+  masthead: "Approved",
+  "action-menu": "Approved",
   "wow-icon-frame": "Approved",
   iconography: "Approved",
   buttons: "Approved",
@@ -2099,6 +2415,13 @@ function controls() {
     if (settings.View !== "Signup" || settings.Player === "Unknown spec") hide("Second spec");
   }
   if ([16, 19].includes(index) && settings.Shape === "Square") hide("Month", "Weekday");
+  if (index === 22) {
+    if (!settings["Show eyebrow"]) hide("Eyebrow text");
+    if (!settings["Show description"]) hide("Description");
+    if (!["Guild", "Character", "Raid"].includes(settings.Page)) hide("Show icon");
+    if (!["Guild", "Character", "Raid"].includes(settings.Page)) hide("Access");
+    if (settings.Artwork !== "Horizon") hide("Overlay");
+  }
   if (index === 16 || index === 7) {
     if (settings.Display !== "Custom") hide("Custom zone");
     if (["Server only", "Custom"].includes(settings.Display)) hide("Timezone");
@@ -2202,6 +2525,11 @@ function controls() {
                 "Stack",
                 "Signup",
                 "Rows",
+                "Page",
+                "Actions",
+                "Artwork",
+                "Show eyebrow",
+                "Show description",
                 "Shape",
                 "Display",
                 "Calendar",

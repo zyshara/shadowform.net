@@ -1,5 +1,9 @@
 # Shadowform architecture
 
+## Dashboard masthead and raid tickets
+
+Dashboard tickets are rendered server-side by calendar.js, with dashboard.css scoped to the dashboard. The shared raid-time browser module updates the date, countdown and clocks for each account preference. Guild pages continue using the existing summary markup. The owner explorer uses sample data and the same Horizon artwork.
+
 ## Running system
 
 The [planner integration](phase-3b.md) is a gated server-rendered Express tenant. Its production path uses authenticated HTTPS to Strapi. The separate local pilot uses IPC and SQLite. The integration has not been deployed.

@@ -1,0 +1,53 @@
+// @vitest-environment node
+import { expect, it } from "vitest";
+import { dashboardSpec, summaries } from "./calendar.js";
+import { renderPlanner } from "./planner.js";
+import { ticketCountdown } from "./raid-time.js";
+
+const raid = {
+  key:"sample", guildKey:"g1", guildName:"Example", title:"Night run", icon:"🌙",
+  startsAt:"2032-01-04T06:00:00Z", duration:75, choices:[1], open:true, signups:[]
+};
+const render = (events,path="/dashboard") => renderPlanner({
+  account:{providers:[],events,guilds:[{name:"Example",key:"g1",characterIds:[1]}]},
+  providers:new Map(),labels:new Map(),path,query:{}
+});
+
+it.each(["/","/dashboard"])("uses the dashboard masthead and agenda at %s",path=>{
+  const html=render([raid],path);
+  expect(html).toContain('class="mastPreview"');
+  expect(html).toContain('class="event agendaTicket" data-duration="75"');
+  expect(html).toContain('href="/raids/sample#signup"');
+  expect(html).toContain("🌙 Night run");
+});
+it("keeps other pages and the guild list renderer independent",()=>{
+  expect(render([],"/characters")).not.toContain('class="mastPreview"');
+  expect(summaries([raid],"",{showCounts:false})).not.toContain("agendaTicket");
+});
+it("keeps cancellations visible without countdown or signup",()=>{
+  const html=render([{...raid,cancelled:true,cancelReason:"<weather>"}]);
+  expect(html).toContain("&lt;weather&gt;");
+  expect(html).not.toContain('class="ticketRelative"');
+  expect(html).not.toContain('href="/raids/sample#signup"');
+});
+it("shows assigned duty and spec, preserving the signup choice when unplaced",()=>{
+  const first={mine:true,id:1,name:"First",characterClass:"Druid",spec:"Feral Combat",role:"DPS"};
+  const second={...first,id:2,name:"Second",assigned:{role:"Tank",spec:"Feral Combat"},duty:"Off Tank",assignment:"flex",ticket:"test"};
+  const html=render([{...raid,signups:[first,second]}]);
+  expect(html).toContain("Off Tank");
+  expect(html).toContain("/role-icons/Tank.svg");
+  expect(html).toContain("/role-icons/Melee.svg");
+  expect(html.match(/class="playing"/g)).toHaveLength(2);
+  expect(html).toContain('href="/raids/sample#confirm-spot"');
+  expect(html.match(/class="event agendaTicket"/g)).toHaveLength(1);
+});
+it("escapes unknown specializations and avoids constructing icon URLs from them",()=>{
+  expect(dashboardSpec("Mage","<unexpected>","DPS")).toContain("&lt;unexpected&gt;");
+  expect(dashboardSpec("Mage","<unexpected>","DPS")).not.toContain("<unexpected>");
+});
+it.each([[1,1,"Starts tomorrow"],[1,0,"Starts in 1 minute"],[0.5,0,"Starts in under a minute"],
+ [120,0,"Starts in 2 hours"],[0,0,"In progress"],[-74,-1,"In progress"],[-75,-1,"Ended"]])(
+ "calculates a ticket at %s minutes, day offset %s",(minutes,diff,label)=>{
+   const now=new Date(raid.startsAt);
+   expect(ticketCountdown(new Date(+now+minutes*60000),now,diff,raid.duration)).toBe(label);
+ });

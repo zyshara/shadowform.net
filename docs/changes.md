@@ -1,5 +1,9 @@
 # Change notes
 
+## Dashboard masthead and raid tickets
+
+The signed-in dashboard now uses the Horizon masthead and rectangular raid tickets. Countdown labels use the displayed day and configured raid duration. Relative Time, Masthead and Action Menu are approved in the explorer. Icon-only controls center the SVG without an empty label.
+
 ## Raid and time previews
 
 The owner-only Component Explorer now includes 22 components. Panel, Calendar Tile, Time, Raid Time and Raid Agenda are approved. Shared calendar tiles remain the default. Other new examples are in review. All data is illustrative. No dashboard migration or CMS change.

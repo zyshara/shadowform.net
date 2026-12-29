@@ -1,5 +1,6 @@
 import {raidTitle} from "./raid-title.js";
-import { resolveSpec,specLabel } from "./forever-specs.js";
+import {specIcon} from "./spec-icon.js";
+import { compositionGroup,resolveSpec,specLabel } from "./forever-specs.js";
 import { displayTime, serverZone } from "./raid-time.js";
 const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const options = (items, selected) => items.map(v => `<option ${selected === v ? "selected" : ""}>${esc(v)}</option>`).join("");
@@ -86,7 +87,15 @@ function dateTab(date) {
   const part=options=>new Date(date).toLocaleDateString("en-US",{timeZone:serverZone,...options});
   return `<div class="dateTab" aria-label="Server date"><small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}</div>`;
 }
-function dashboardHeading(e,mine,players) {
+export function dashboardSpec(cls,spec,role) {
+  if(!role)return "";
+  const group=compositionGroup(cls,spec,role);
+  const icon=["Tank","Healer","Melee","Ranged"].includes(group)?group:"Melee";
+  const name=specLabel(cls,spec,role);
+  const brief=/^Feral Combat/.test(name)?"Feral":name==="Shadow Magic"?"Shadow":name;
+  return `<span class="ticketSpec"><span>${specIcon(cls,spec,role)}${esc(brief||"Unknown spec")}</span> · <span><img alt="" src="/role-icons/${icon}.svg">${esc(role)}</span></span>`;
+}
+function dashboardHeading(e,mine,players,ticket=false,host) {
   const url="/raids/"+esc(e.key);
   const action=(label,anchor,style)=>`<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
   const badge=(label,style)=>`<span class="raidStatus ${style}">${label}</span>`;
@@ -103,16 +112,27 @@ function dashboardHeading(e,mine,players) {
   else state=badge("Signed Up","waiting");
   const type=e.template ? esc(e.template.name)+" "+esc(e.template.size)+"m" : "";
   const meta=[type,mine?.status==="Late" ? "Arriving late" : ""].filter(Boolean).join(" · ");
+  if(ticket){
+    const duration=Number.isInteger(e.duration)&&e.duration>0?e.duration:180;
+    const cancelled=e.cancelled;
+    return `<article class="event agendaTicket${cancelled?" cancelNotice":""}" data-duration="${duration}">
+      <div class="rtStub">${dateTab(e.startsAt)}<div class="timeSet">${times(e.startsAt)}${cancelled?"":'<span class="ticketRelative"></span>'}</div></div>
+      <div class="rtBody"><div class="rtTop"><div class="ticketTitle"><a href="${url}">${esc(raidTitle(e))}</a>
+      <div class="ticketMeta">${host?host(e):""}${meta?'<span>'+meta+'</span>':""}${!host&&e.visibility?'<small>'+esc(e.visibility)+'</small>':""}</div></div>
+      ${cancelled?badge("Cancelled","absent"):state}</div>
+      ${cancelled?'<p>'+esc(e.cancelReason||"No reason recorded.")+'</p>':(players?.(e,true)||"")+(!e.open&&!e.past?'<small>Signups closed</small>':"")}</div></article>`;
+  }
   return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(raidTitle(e))}</strong></a>
     ${meta ? `<div class="raidType">${meta}</div>` : ""}${times(e.startsAt)}${players?.(e) || ""}</div>${state}</div>`;
 }
 
-export function summaries(events, empty, { host, players, showCounts = true } = {}) {
+export function summaries(events, empty, { host, players, showCounts = true, ticket=false } = {}) {
   return events.map(e => {
+    const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
+    if(ticket)return dashboardHeading(e,mine,players,true,host);
     if(e.cancelled)return `<article class="event cancelNotice">${showCounts?"":dateTab(e.startsAt)}
       ${host?host(e):""}<div class="raidHeading"><div><a href="/raids/${esc(e.key)}"><strong>${esc(raidTitle(e))}</strong></a>
       ${times(e.startsAt)}<p>${esc(e.cancelReason || "No reason recorded.")}</p></div><small>Cancelled</small></div></article>`;
-    const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
     return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
       ${!showCounts ? dashboardHeading(e,mine,players) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(raidTitle(e))}</strong></a>
       <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>`}
@@ -123,7 +143,7 @@ export function dashboard(account, guildMarkup, host, players) {
   const events = account.events || [];
   const upcoming = events.filter(e => !e.past && e.signups.some(s => s.mine));
   return `<section class="upcoming"><h2>My Upcoming Raids</h2>
-    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,players,showCounts:false})}</section>
+    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,players,showCounts:false,ticket:true})}</section>
     ${guildMarkup}`;
 }
 

@@ -1,0 +1,49 @@
+.banner:has(.mastPreview)::before{display:none}
+.mastPreview{isolation:isolate;position:relative}
+.mastPreview>svg,.mastPreview::before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.mastPreview::before{content:"";z-index:-1;background:linear-gradient(90deg,#150f20f5,rgba(24,14,37,.6) 50%,#1208190a)}
+.mastContent{display:grid;align-content:center;gap:10px;min-height:192px;padding:36px 40px}
+.mastKicker{font:700 11px/1.5 var(--font-body);text-transform:uppercase;letter-spacing:.14em;color:var(--gold)}
+.mastContent h1{font-size:clamp(26px,7vw,48px);margin:0;line-height:1.12;text-shadow:0 2px 10px #140d23aa}
+.dashboard>div,.dashboard>aside{min-width:0}
+.dashboard .upcoming,.dashboard .guildSection{container-type:inline-size}
+.dashboard .event.agendaTicket{display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);gap:16px;align-items:stretch;margin:12px 0 0;padding:15px;border:1px solid #433451;border-radius:13px;background:linear-gradient(110deg,#1e1827,#15111c);box-shadow:0 3px 9px -3px #050309aa}
+.dashboard .agendaTicket>*{grid-column:auto}
+.rtStub{display:flex;align-items:center;gap:10px;border-right:1px solid #473751;padding-right:10px}
+.dashboard .agendaTicket .dateTab{flex:0 0 52px;grid-row:auto;align-self:center;align-content:center;margin:0;width:52px;min-height:74px;padding:4px 0;gap:2px}
+.agendaTicket .dateTab b{font-size:22px}
+.timeSet{min-width:0;display:grid;gap:3px}
+.dashboard .rtStub .clocks>div{display:grid;gap:2px;border:0;padding:0;line-height:1.25}
+.dashboard .rtStub time{font:500 16px/1.25 var(--font-body);font-variant-numeric:tabular-nums;color:var(--heading)}
+.dashboard .rtStub [data-local]{color:var(--heading)}
+.dashboard .rtStub .clocks>div:first-child small{color:#d8beff}
+.dashboard .rtStub .clocks>div+div small{color:#efc282}
+.ticketRelative{color:#cbbadb;font-size:12px}
+.rtBody{display:grid;align-content:center;grid-template-columns:minmax(0,1fr);gap:9px}
+.rtTop,.ticketMeta{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.rtTop{justify-content:space-between}
+.ticketTitle{min-width:0;flex:1 1 171px;overflow-wrap:anywhere}
+.ticketTitle>a{color:var(--heading);font:var(--display-weight) 21px/1.2 var(--font-display);letter-spacing:-.025em}
+.ticketMeta{font-size:13px;color:var(--dim);margin-top:6px;gap:5px 10px}
+.dashboard .ticketMeta .eventHost{flex-wrap:wrap;gap:6px 10px;border:0;padding:0}
+.ticketMeta small{font-size:10px}
+.dashboard .agendaTicket .playing{margin:0;justify-content:space-between;gap:5px;font-size:13px;border-top:1px solid #42354d;padding-top:9px}
+.agendaTicket .playing :is(a,span){min-width:0;overflow-wrap:anywhere}
+.ticketSpec{flex-wrap:wrap}
+.playing .ticketSpec img{flex:none}
+.playing .ticketSpec span:last-child img{border-radius:50%}
+.agendaTicket :is(.ticketTitle,.playing,.eventHost) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+.agendaTicket .raidAction{padding:5px 9px;font-size:13px}
+.agendaTicket .raidStatus{padding:3px 8px;font-size:12px}
+@container(max-width:540px){
+ .dashboard .event.agendaTicket{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
+ .rtStub{border-right:none;border-bottom:1px solid #473751;padding:0 0 12px}
+ .dashboard .agendaTicket .playing{font-size:12px}
+ .dashboard .agendaTicket .playing :is(a,span){gap:4px}
+ .ticketTitle>a{font-size:19px}
+}
+@media(max-width:520px){
+ .mastContent{padding:22px 16px;min-height:150px;background:#120c1e40}
+ .mastKicker{font-size:10px}
+ .dashboard .upcoming,.dashboard .guildSection{padding:12px}
+}

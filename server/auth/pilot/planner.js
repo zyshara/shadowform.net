@@ -1,10 +1,11 @@
 import {raidTitle} from "./raid-title.js";
 import { resolveSpec, variantsFor, specLabel } from "./forever-specs.js";
 import { specIcon, spots, rosterPanel, auditPanel } from "./raid-roster.js";
-import { needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
+import { dashboardSpec, needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
+const dashboardCss = readFileSync(new URL("./dashboard.css",import.meta.url),"utf8");
 const rosterCss = readFileSync(new URL("./raid-roster.css",import.meta.url),"utf8");
 const art = readFileSync(new URL("./horizon.svg", import.meta.url), "utf8");
 const title = "Zyshara's Zealous Raid Planner";
@@ -174,7 +175,7 @@ export function componentExplorer(){
   const variants = [...colors.keys()].flatMap(cls=>variantsFor(cls).map(v=>({
     ...v,cls,img:specIcon(cls,v.spec,v.role)
   })));
-  const data = JSON.stringify({palette:Object.fromEntries(colors),css,variants,roleTiles}).replaceAll("<","\\u003c");
+  const data = JSON.stringify({palette:Object.fromEntries(colors),css,variants,roleTiles,horizon:art}).replaceAll("<","\\u003c");
   return explorer.replace("__REGISTRY__",()=>data);
 }
 function library(path){
@@ -469,18 +470,18 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       own?"/characters?character="+encodeURIComponent(own.blizzardId):"";
     return href?`<a class="rosterName" href="${escape(href)}">${escape(s.name)}</a>`:escape(s.name);
   }
-  function players(event){
+  function players(event,ticket=false){
     return event.signups.filter(s=>s.mine).map(s=>{
       const spec=s.assigned?.spec || s.spec,role=s.assigned?.role || s.role;
       return `<div class="playing"><a href="${characterLink(s.id,s.name)}" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,17)}${escape(s.name)}</a>
-        ${role?`<span>${specIcon(s.characterClass,spec,role)}${[specLabel(s.characterClass,spec,role),role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
+        ${ticket?dashboardSpec(s.characterClass,spec,s.duty||role):role?`<span>${specIcon(s.characterClass,spec,role)}${[specLabel(s.characterClass,spec,role),role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
     }).join("");
   }
   const myGuilds = memberships.map(g => `<section class="guildSection">
     <small class="guildEyebrow">Alliance · US PvP</small>
     <div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
     <a href="${guildPath(g)}">Guild overview →</a></div>
-    ${summaries(events.filter(e => e.guildKey === g.key && (e.cancelled && !e.past || e.open && e.choices.length) && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false})}
+    ${summaries(events.filter(e => e.guildKey === g.key && (e.cancelled && !e.past || e.open && e.choices.length) && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false,ticket:true})}
   </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
   const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
   const characterPage = path === "/characters";
@@ -541,7 +542,10 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       ? `<form method="post" action="/api/account/characters${characterPage ? "?from=characters" : ""}"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
-  const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
+  const isDashboard = !!account && (path === "/" || path === "/dashboard");
+  const banner = isDashboard
+    ? `<div class="banner"><div class="mastPreview">${art}<div class="mastContent"><div class="mastKicker">WoW Forever</div><h1>My Dashboard</h1></div></div></div>`
+    : `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
     <h1>${guildView ? icon(guild,home) : ""}${!account ? title : lab || (directoryRows ? "Account Directory" : settings ? "Account Settings" : characterPage ? "Your Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(raidTitle(event)) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard")}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
       ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}${picker?.view?"":raidMenu(event)}</div>` : event?.cancelled && event.manager && !picker?.view ? raidMenu(event) : ""}
@@ -554,7 +558,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
   const preference=["local","server"].includes(account?.timeDisplay)?account.timeDisplay:"auto";
   const clockMode=preference==="auto" && ["/","/dashboard","/guilds"].includes(path)?"local":preference;
   return `<!doctype html><html lang="en" data-clock="${clockMode}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}${event && !editing ? rosterCss : ""}</style><script type="module" src="/raid-time.js"></script>
+    <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}${isDashboard ? dashboardCss : ""}${event && !editing ? rosterCss : ""}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap${event?.template?.size===40 && !editing?" largeRaid":""}">${controls.banner || ""}${reminders}${profile?"":banner}${notice ? `<p role="alert">${notice}</p>` : ""}
