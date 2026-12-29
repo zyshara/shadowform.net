@@ -546,3 +546,5 @@ html:not([data-clock=auto]) .clocks{grid-template-columns:1fr}
 .pref button[type=submit],.pref form>button{margin-top:16px}
 .history li .clocks{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
 @media(max-width:590px){.agenda .event .raidHeading{display:grid}.agenda .event .raidHeading>:last-child{justify-self:start}.agenda .event .dateTab{grid-row:1/3}}
+
+.personalTrees,.personalTrees>span,.treeLabel{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}.personalTrees{gap:8px 24px;color:var(--dim);font-size:13px;margin-top:7px}.treeLabel{color:var(--heading)}.treeLabel img,.treeLabel svg{width:19px;height:19px;border-radius:4px}

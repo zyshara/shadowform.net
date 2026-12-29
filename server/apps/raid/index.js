@@ -1,3 +1,4 @@
+import {characterMedia} from "../../auth/pilot/character-media.js";
 import { createPilot } from "../../auth/pilot/app.js";
 import { discordProvider, digest } from "../../auth/pilot/discord.js";
 import { battleNetProvider } from "../../auth/pilot/battlenet.js";
@@ -44,7 +45,7 @@ function setup(env) {
   const provider = discordProvider(env.DISCORD_CLIENT_ID,env.DISCORD_CLIENT_SECRET,fetch,origin);
   const battlenet = battleNetProvider(env.BATTLENET_CLIENT_ID,env.BATTLENET_CLIENT_SECRET,fetch,origin);
   const lookupGuild = name=>fetchForeverGuild(name,env.BATTLENET_CLIENT_ID,env.BATTLENET_CLIENT_SECRET);
-  return {guildBeta:env.SF_PLANNER_MODE==="guild",accounts,provider,battlenet,origin,lookupGuild,storage:persistence(accounts)};
+  return {getMedia:characterMedia(env.BATTLENET_CLIENT_ID,env.BATTLENET_CLIENT_SECRET),guildBeta:env.SF_PLANNER_MODE==="guild",accounts,provider,battlenet,origin,lookupGuild,storage:persistence(accounts)};
 }
 
 export function registerPlanner(app, env = process.env) {

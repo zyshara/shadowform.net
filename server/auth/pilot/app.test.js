@@ -144,11 +144,15 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(nav).toContain(">Characters</a>");
   expect(nav).not.toContain("Roster");
   expect((await call("/characters")).url).toBe("/");
-  accounts.mockResolvedValueOnce({...account, guilds:[{name:"KDEN",characterIds:["123"]}], characters:[{blizzardId:"123",firstName:"Test",characterClass:"Mage",lastSyncedAt:new Date()}]});
+  accounts.mockResolvedValueOnce({...account, guilds:[{name:"KDEN",characterIds:["123"]}], characters:[{blizzardId:"123",firstName:"Test",characterClass:"Mage",mainSpec:"Fire",offSpec:"Frost",lastSyncedAt:new Date()}]});
   const characters = (await call("/characters", session)).body;
+  expect(characters).toContain('href="/characters?character=123"');
+  expect(characters).toMatch(/Main Spec.*Fire.*Off Spec.*Frost/);
+  accounts.mockResolvedValueOnce({...account,plannerOwner:true,characters:[]});
+  expect((await call("/characters?character=999",session)).status).toBe(404);
   expect(characters).not.toContain("Last imported");
   expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership"><a [^>]*>&lt;KDEN&gt;<\/a> · Member<\/small>\s*<strong[^>]*><a [^>]*>Test/);
-  expect(characters).toContain("<h1>Characters</h1>");
+  expect(characters).toContain("<h1>Your Characters</h1>");
   expect(characters).toContain("/api/account/characters?from=characters");
   expect(characters).not.toContain("My guilds");
   expect(dashboard).toContain("Second guild");

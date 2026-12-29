@@ -169,7 +169,9 @@ export function detail(e,classIcon,color) {
       <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(r.title)} →</a>` : esc(r.title)}
       ${times(r.startsAt)}</div>`).join("");
   }
-  const editingSignup=signed.find(s=>s.id===selected?.id);
+  const defaultRole=tree=>!tree?"":tree==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(tree)?"Healer":"DPS";
+  const defaults=c=>c?.mainSpec?{spec:c.mainSpec,role:defaultRole(c.mainSpec),flexSpec:c.offSpec,flexRole:defaultRole(c.offSpec)}:{};
+  const editingSignup=signed.find(s=>s.id===selected?.id) || defaults(selected);
   function pair(flex) {
     const role = flex ? "flexRole" : "role", spec = flex ? "flexSpec" : "spec";
     return `<fieldset ${editingSignup?.status === "Absent" ? "disabled" : ""}><legend>${flex ? "Off Spec · optional" : "Main Spec"}</legend>
@@ -188,7 +190,7 @@ export function detail(e,classIcon,color) {
       ${mine.assigned && !mine.confirmed && !needsConfirmation(e,mine) ? "<p>Confirmation deadline passed. Contact an officer.</p>" : ""}
       ${alternatives(mine)}</article>`).join("")}
     ${e.open && choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}
-      <label>Character<select name="id" required>${choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" data-signup="${esc(JSON.stringify(signed.filter(s=>s.id===c.id).map(({role,spec,flexRole,flexSpec,status})=>({role,spec,flexRole,flexSpec,status}))[0]||{}))}" ${selected?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Character<select name="id" required>${choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" data-signup="${esc(JSON.stringify(signed.filter(s=>s.id===c.id).map(({role,spec,flexRole,flexSpec,status})=>({role,spec,flexRole,flexSpec,status}))[0]||defaults(c)))}" ${selected?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
       <label>Availability<select name="status">${options(["Available","Tentative","Absent","Late"],editingSignup?.status)}</select></label>
       ${pair(false)}${pair(true)}<button>${signed.length ? "Sign up or update character" : "Sign up"}</button></form>` :
       `<p>${mine ? "" : e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}

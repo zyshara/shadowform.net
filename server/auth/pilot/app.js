@@ -14,7 +14,7 @@ function read(req, key) {
 }
 
 // Local development keeps Maps. The hosted planner requires an external state store.
-export function createPilot({ provider, battlenet, accounts, lookupGuild, now = Date.now, origin = localOrigin, guildBeta = false, storage }) {
+export function createPilot({ provider, battlenet, accounts, lookupGuild, getMedia, now = Date.now, origin = localOrigin, guildBeta = false, storage }) {
   const hosted = origin !== localOrigin;
   if (hosted && (!storage || origin !== "https://raid.shadowform.net")) throw Error("Invalid hosted planner");
   const cookie = { httpOnly:true, sameSite:"lax", path:"/", secure:hosted };
@@ -28,7 +28,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     res.set({
       // Keep the form POST's Origin intact while withholding referrers from Discord.
       "Cache-Control": "no-store", "Referrer-Policy": req.method === "GET" && !req.path.startsWith("/api/") ? "same-origin" : "no-referrer",
-      "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self' blob: data: https://render.worldofwarcraft.com; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
       "X-Content-Type-Options": "nosniff",
     });
     if (req.get("host") !== new URL(origin).host) return res.sendStatus(404);
@@ -153,6 +153,14 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     res.cookie(session, token, { ...cookie, maxAge });
     res.redirect(303, "/");
   });
+  app.post("/characters/specs",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
+    const active=await sessions.get(read(req,session));
+    if(!active)return res.sendStatus(401);
+    const {id,key,mainSpec,offSpec}=req.body;
+    if(![id,key,mainSpec,offSpec].every(v=>typeof v==="string"))return res.sendStatus(400);
+    const result=await accounts("setCharacterSpecs",{actor:active.actor,id,key,mainSpec,offSpec});
+    return res.sendStatus(result?.saved?200:403);
+  });
   app.post("/settings/time",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
     const active=await sessions.get(read(req,session));
     if(!active)return res.sendStatus(401);
@@ -169,7 +177,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["composition.js","history.js","composition.css","horizon.svg"]){
+  for(const file of ["composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
@@ -329,7 +337,19 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
       const data=JSON.stringify({runs,key:raid.key,members,guildSlug,timeDisplay:account.timeDisplay}).replaceAll("<","\\u003c");
       return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
     }
-    const html=renderPlanner({
+    let profile;
+    if ("character" in req.query && (req.path==="/characters" || req.path.endsWith("/roster"))) {
+      const personal=req.path==="/characters";
+      const member=personal?null:guild.members.find(c=>c.name===req.query.character);
+      const own=account.characters?.find(c=>c.blizzardId && c.blizzardId===(personal?req.query.character:member?.id));
+      if(!own && !member)return sendError(req,res,404);
+      const name=member?.name || [own.firstName,own.lastName].filter(Boolean).join(" ");
+      const id=own?.blizzardId || member?.id;
+      const home=personal?account.guilds?.find(g=>g.characterIds?.includes(id)):guild;
+      profile={...member,...own,name,id,home,personal,editable:!!(!sample && id && (own || guild?.canManage)),
+        mine:!!own,media:await getMedia?.(name,id) || {}};
+    }
+    const html=renderPlanner({profile,
       path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     });
     // A preview left open in another tab must not post after exiting.
