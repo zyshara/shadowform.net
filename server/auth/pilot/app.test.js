@@ -653,3 +653,37 @@ it("places one clock above both signed characters and links the correct profiles
   expect(page.indexOf('class="clocks"')).toBeLessThan(page.indexOf('class="playing"'));
   for(const s of signups)expect(page).toContain('/guilds/alpha/roster?character='+s.name);
 });
+
+it("passes optional profile roles with the signed-in actor and supports older clients",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const send=fields=>call("/characters/specs",session,{"content-type":"application/x-www-form-urlencoded"},
+    "actor=other&id=123&key=&mainSpec=Feral+Combat&offSpec="+fields);
+  expect((await send("&mainRole=Main+Tank")).status).toBe(400);
+  accounts.mockResolvedValueOnce({saved:true});
+  expect((await send("Feral+Combat&mainRole=Tank&offRole=DPS")).status).toBe(200);
+  expect(accounts).toHaveBeenLastCalledWith("setCharacterSpecs",{actor:account.id,id:"123",key:"",
+    mainSpec:"Feral Combat",mainRole:"Tank",offSpec:"Feral Combat",offRole:"DPS"});
+  accounts.mockResolvedValueOnce({saved:true});
+  expect((await send("")).status).toBe(200);
+});
+
+it("keeps Feral profile roles separate from historical assignments and unresolved imports",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const druid={blizzardId:"42",firstName:"Example",characterClass:"Druid",mainSpec:"Feral Combat",mainRole:"Tank",
+    offSpec:"Feral Combat",offRole:"DPS",history:[{key:"past",startsAt:"2026-12-20T10:00:00Z",guildName:"Host",
+      attended:"Present",spec:"Feral Combat",role:"DPS"}]};
+  const get=async(c,path)=>{
+    accounts.mockResolvedValueOnce({...account,characters:[c]});
+    return (await call(path,session)).body;
+  };
+  const list=await get(druid,"/characters");
+  expect(list).toContain("Bear.jpg");
+  expect(list).toContain("Feral.jpg");
+  expect(list).toMatch(/Feral Combat \(Bear\).*Feral Combat \(Cat\)/);
+  const data=JSON.parse((await get(druid,"/characters?character=42")).split('id="character-data">')[1].split('</script>')[0]);
+  expect(data.current).toEqual(["Feral Combat (Bear)","Feral Combat (Cat)"]);
+  expect(data.raids[0].spec).toBe("Feral Combat (Cat)");
+  const old=await get({...druid,mainRole:null,offSpec:"",offRole:null},"/characters");
+  expect(old).toContain("Feral Combat · Role needed");
+  expect(old).not.toContain("Feral.jpg");
+});

@@ -1,5 +1,8 @@
 const $=s=>document.querySelector(s);
-const {name,cls,media,color,bio,region,choices,current,edit,icons,mode,home,homeUrl,guild,raids}=JSON.parse($('#character-data').textContent);
+const {name,cls,media,color,bio,region,variants,current,edit,icons,mode,home,homeUrl,guild,raids}=JSON.parse($('#character-data').textContent);
+const choices=variants.map(v=>v.label);
+const variant=label=>variants.find(v=>v.label===label);
+const unresolved=label=>Boolean(label && !variant(label));
 const alt=cls==='Druid';
 const role=edit?.key?'Admin':'Owner';
 const canEdit=()=>Boolean(edit);
@@ -30,13 +33,14 @@ function layer(spec,side){
  <g fill="#110e1e">${trees(39,304,42)}<path d="M0 260Q215 213 478 257T800 230V320H0Z"/></g></svg>`;
  return '<div class="land '+side+'" style="background-image:url(data:image/svg+xml;base64,'+btoa(svg)+')"></div>';
 }
-function paint(pair){
+function paint(labels){
+ let pair=[...new Set(labels.map(label=>variant(label)?.spec || label))];
  if(!['Priest','Druid'].includes(cls))pair=[];
  $('#scene').innerHTML=!pair[0]?'':layer(pair[0],pair[1]?'first':'only')+(pair[1]?layer(pair[1],'second'):'');
  $('#scene').classList.toggle('neutral',!pair[0]);
 }
 function badge(spec,i){
- return '<div class="specSlot">'+(spec?glyph(spec):'<span class="missing" aria-hidden="true">＋</span>')+'<div><small>'+(i?'Off Spec':'Main Spec')+'</small><strong>'+(spec||'Not set')+'</strong></div></div>';
+ return '<div class="specSlot">'+(unresolved(spec)?'<span class="missing" aria-hidden="true">!</span>':spec?glyph(spec):'<span class="missing" aria-hidden="true">＋</span>')+'<div><small>'+(i?'Off Spec':'Main Spec')+'</small><strong>'+(spec||'Not set')+(unresolved(spec)?' <em>Role needed</em>':'')+'</strong></div></div>';
 }
 function stamp(iso){
 
@@ -94,6 +98,7 @@ function render(){
  <h1 style="color:${color}">${name}</h1>
  <div class="bio"><img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">${bio}</div>
  <div class="specs">${current.filter((spec,i)=>!i || spec).map(badge).join('')}</div>
+ ${canEdit() && current.some(unresolved)?'<p class="roleNotice">Choose a role for '+current.filter(unresolved).join(' and ')+' in Edit Character.</p>':''}
  ${canEdit()?'<button id="edit" class="'+(role==='Admin'?'adminLink':'')+'"><span aria-hidden="true">⚙</span> Edit Character</button>':''}
  </div></div>
  ${summaries()}<section id="records"></section>
@@ -110,14 +115,20 @@ function openEditor(){
  const draft=[...current];
  modal.innerHTML=`<small>${role==='Admin'?'Guild admin':'Character settings'}</small><h2 id="editHeading">Edit Character</h2><p>${name} · ${cls}</p>
  <div class="miniHero" id="sample"></div>
- <form><label>Main Spec<select id="primary"></select></label><label>Off Spec<select id="secondary"></select></label><p id="reason"></p>
+ <form><label>Main Spec<select id="primary"></select></label><label>Off Spec<select id="secondary"></select></label><p id="reason" role="status"></p>
  <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="${role==='Admin'?'adminLink':''}">Save changes</button></div></form>`;
  function update(){
   for(const [i,el] of [$('#primary'),$('#secondary')].entries()){
     el.replaceChildren(new Option(i?'None':'Not set',''),...choices.filter(c=>!i||c!==draft[0]).map(c=>new Option(c,c)));
+    if(unresolved(draft[i])){
+      const pending=new Option(draft[i]+' — choose role',draft[i]);
+      pending.disabled=true;
+      el.add(pending);
+    }
     el.value=draft[i];el.disabled=!!i&&!draft[0];
   }
-  $('#reason').textContent=draft[0]?'Off Spec is optional. Existing raid signups stay unchanged.':'Choose a Main Spec to unlock Off Spec.';
+  modal.querySelector('[type=submit]').disabled=draft.some(unresolved);
+  $('#reason').textContent=draft.some(unresolved)?'Select a role for each unresolved spec before saving.':draft[0]?'Off Spec is optional. Existing raid signups stay unchanged.':'Choose a Main Spec to unlock Off Spec.';
   paint(draft);
   $('#sample').innerHTML=$('#scene').innerHTML;
   $('#sample').classList.toggle('neutral',!draft[0]);
@@ -127,12 +138,13 @@ function openEditor(){
  $('#cancel').onclick=()=>modal.close();
  modal.onclose=()=>paint(current);
  modal.querySelector('form').onsubmit=async e=>{
-  e.preventDefault();if(!canEdit()||(!draft[0]&&draft[1]))return;
+  e.preventDefault();if(!canEdit()||draft.some(unresolved)||(!draft[0]&&draft[1]))return;
   const button=modal.querySelector('[type=submit]');
   button.disabled=true;
   try {
     const result=await fetch('/characters/specs',{method:'POST',redirect:'error',
-      body:new URLSearchParams({...edit,mainSpec:draft[0],offSpec:draft[1]})});
+      body:new URLSearchParams({...edit,mainSpec:variant(draft[0])?.spec || '',mainRole:variant(draft[0])?.role || '',
+        offSpec:variant(draft[1])?.spec || '',offRole:variant(draft[1])?.role || ''})});
     if(result.ok){location.reload();return}
   } catch { /* Keep the draft open on failure. */ }
   button.disabled=false;

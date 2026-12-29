@@ -131,3 +131,12 @@ Guilds uses banner cards for memberships and a separate list of other hosts with
 
 ### Character profiles
 Your Characters uses only the current account import. Guild profiles use the authorized roster. View As stays read-only. Profile preferences seed new raid signups only. Attendance counts Present and Late in the last 30 days. Portraits use optional cached Forever media. Loot remains a placeholder.
+\n\n### Forever role resolution, phase 1\nStrapi src/forever-specs.js owns class trees, role variants, icons and composition groups. From the web repo run `node scripts/sync-forever-specs.mjs ../shadowform-strapi-accounts` to regenerate the browser module. Append `--check` to verify parity. Ship Strapi first because signup choices now carry characterClass. Feral Combat requires Tank (Bear) or DPS (Cat). Preserve explicit historical assignments. Unknown and ambiguous choices have no inferred role. Profile role persistence and migrations remain pending.\n
+### Character role storage, phase 2
+Strapi adds private nullable mainRole and offRole to sf_character_profiles. After schema sync, bootstrap fills only null roles for Forever US tree names with one role across all registered classes. Ambiguous Feral Combat stays unresolved. No raid data changes. Legacy spec-only requests preserve matching saved roles, preferring the same slot. Role-aware requests require a valid role for each hybrid choice. Main and Off Spec can share a tree with different roles. Clearing a slot clears its role. Profile editing UI follows separately.
+
+### Character role presentation, phase 3
+Character profiles, personal cards and guild rosters use registry labels and role-specific icons. Unresolved Feral trees prompt for a choice. The editor saves canonical tree and role pairs and keeps Off Spec optional. Personal raid history uses the recorded role and spec independently of profile changes.
+
+### Raid spec variants
+Post the original spec and canonical role separately. Hybrid selections must match the registry. Draft assignments still reference primary or flex. Historical edits preserve unknown legacy values and existing duty labels. Test the dual Feral lifecycle in scripts/test-shared-accounts.js in the CMS. Verify registry parity before web release.

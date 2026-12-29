@@ -1,3 +1,4 @@
+import { resolveSpec,specLabel } from "./forever-specs.js";
 import { displayTime, serverZone } from "./raid-time.js";
 const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const options = (items, selected) => items.map(v => `<option ${selected === v ? "selected" : ""}>${esc(v)}</option>`).join("");
@@ -154,7 +155,7 @@ export function detail(e,classIcon,color) {
     if (s.otherRuns?.some(r => r.placed)) return "<p>Placed in another run this week.</p>";
     const choices = [["primary", s.role, s.spec], ["flex", s.flexRole, s.flexSpec]]
       .filter(([,role]) => role).map(([value,role,spec]) =>
-        `<option value="${value}" ${s.assignment === value ? "selected" : ""}>${esc(role)} · ${esc(spec)}</option>`).join("");
+        `<option value="${value}" ${s.assignment === value ? "selected" : ""}>${esc(role)} · ${esc(specLabel(s.characterClass,spec,role))}</option>`).join("");
     return `<form class="placement" method="post" action="/raids/place">${key}
       <input type="hidden" name="id" value="${esc(s.id)}">
       <select name="assignment" aria-label="Placement for ${esc(s.name)}" required>
@@ -169,8 +170,8 @@ export function detail(e,classIcon,color) {
       <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(r.title)} →</a>` : esc(r.title)}
       ${times(r.startsAt)}</div>`).join("");
   }
-  const defaultRole=tree=>!tree?"":tree==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(tree)?"Healer":"DPS";
-  const defaults=c=>c?.mainSpec?{spec:c.mainSpec,role:defaultRole(c.mainSpec),flexSpec:c.offSpec,flexRole:defaultRole(c.offSpec)}:{};
+  const defaultRole=(c,tree,role)=>resolveSpec(c.characterClass,tree,role)?.role || "";
+  const defaults=c=>c?.mainSpec?{spec:c.mainSpec,role:defaultRole(c,c.mainSpec,c.mainRole),flexSpec:c.offSpec,flexRole:defaultRole(c,c.offSpec,c.offRole)}:{};
   const editingSignup=signed.find(s=>s.id===selected?.id) || defaults(selected);
   function pair(flex) {
     const role = flex ? "flexRole" : "role", spec = flex ? "flexSpec" : "spec";
@@ -184,13 +185,13 @@ export function detail(e,classIcon,color) {
   return `<div class="raids signupLayout raidSignup"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
     <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot by the confirmation deadline.</b></p></details>
     ${signed.map(mine=>`<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
-      ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(mine.assigned.spec)}</p>` : ""}
+      ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(specLabel(mine.characterClass,mine.assigned.spec,mine.assigned.role))}</p>` : ""}
       ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}
       ${mine.ticket && mine.assigned ? `<form method="post" action="/raids/decline">${key}<input type="hidden" name="ticket" value="${esc(mine.ticket)}"><button>Decline spot</button></form>` : !mine.assigned ? `<form method="post" action="/raids/withdraw">${key}<input type="hidden" name="id" value="${esc(mine.id)}"><button>Withdraw</button></form>` : ""}
       ${mine.assigned && !mine.confirmed && !needsConfirmation(e,mine) ? "<p>Confirmation deadline passed. Contact an officer.</p>" : ""}
       ${alternatives(mine)}</article>`).join("")}
     ${e.open && choices.length ? `<form id="signup" method="post" action="/raids/signup">${key}
-      <label>Character<select name="id" required>${choices.map(c => `<option value="${esc(c.id)}" data-specs="${esc(JSON.stringify(c.specs || []))}" data-signup="${esc(JSON.stringify(signed.filter(s=>s.id===c.id).map(({role,spec,flexRole,flexSpec,status})=>({role,spec,flexRole,flexSpec,status}))[0]||defaults(c)))}" ${selected?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Character<select name="id" required>${choices.map(c => `<option value="${esc(c.id)}" data-class="${esc(c.characterClass)}" data-specs="${esc(JSON.stringify(c.specs || []))}" data-signup="${esc(JSON.stringify(signed.filter(s=>s.id===c.id).map(({role,spec,flexRole,flexSpec,status})=>({role,spec,flexRole,flexSpec,status}))[0]||defaults(c)))}" ${selected?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
       <label>Availability<select name="status">${options(["Available","Tentative","Absent","Late"],editingSignup?.status)}</select></label>
       ${pair(false)}${pair(true)}<button>${signed.length ? "Sign up or update character" : "Sign up"}</button></form>` :
       `<p>${mine ? "" : e.open ? "No eligible character. Check your imported characters." : "Signups closed."}</p>`}
@@ -201,10 +202,10 @@ export function detail(e,classIcon,color) {
       const id = `<input type="hidden" name="id" value="${esc(s.id)}">`;
       return `<article class="signupRow"><div class="line"><strong class="classLabel" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,28)}${esc(s.name)}</strong>${e.past && s.group ? `<small>Group ${esc(s.group)}</small>` : ""}<small>${esc(e.past ? s.attended || "Unmarked" : s.placement)}</small></div>
         <p>${esc(s.characterClass)}${!e.past && s.status !== s.placement ? " · " + esc(s.status) : ""}${s.guest ? " · Guest" : ""}
-        ${s.role ? `<br>${esc(s.role)} · ${esc(s.spec)}` : ""}
-        ${s.flexRole ? `<br>Off Spec · ${esc(s.flexRole)} · ${esc(s.flexSpec)}` : ""}</p>
+        ${s.role ? `<br>${esc(s.role)} · ${esc(specLabel(s.characterClass,s.spec,s.role))}` : ""}
+        ${s.flexRole ? `<br>Off Spec · ${esc(s.flexRole)} · ${esc(specLabel(s.characterClass,s.flexSpec,s.flexRole))}` : ""}</p>
         ${s.group ? `<p>Group ${esc(s.group)}${s.duty ? " · "+esc(s.duty) : ""}</p>` : ""}
-        ${s.assigned ? `<p>Assigned · ${esc(s.assigned.role)} · ${esc(s.assigned.spec)}</p>` : ""}
+        ${s.assigned ? `<p>Assigned · ${esc(s.assigned.role)} · ${esc(specLabel(s.characterClass,s.assigned.spec,s.assigned.role))}</p>` : ""}
         ${!e.past && e.manager && !s.mine ? alternatives(s) : ""}${plannerControls(s)}
         ${e.manager && e.past && e.attendance ? `<form class="line" method="post" action="/raids/attendance">${key}${id}
           <select name="mark" aria-label="Attendance for ${esc(s.name)}">${options(["Unmarked","Present","Late","Absent","Excused"],s.attended)}</select><button>Save</button></form>` : ""}

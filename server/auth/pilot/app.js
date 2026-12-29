@@ -156,9 +156,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   app.post("/characters/specs",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
     const active=await sessions.get(read(req,session));
     if(!active)return res.sendStatus(401);
-    const {id,key,mainSpec,offSpec}=req.body;
+    const {id,key,mainSpec,offSpec,mainRole,offRole}=req.body || {};
+    if(![mainRole,offRole].every(r=>r===undefined || ["","DPS","Healer","Tank"].includes(r)))return res.sendStatus(400);
     if(![id,key,mainSpec,offSpec].every(v=>typeof v==="string"))return res.sendStatus(400);
-    const result=await accounts("setCharacterSpecs",{actor:active.actor,id,key,mainSpec,offSpec});
+    const result=await accounts("setCharacterSpecs",{actor:active.actor,id,key,mainSpec,offSpec,mainRole,offRole});
     return res.sendStatus(result?.saved?200:403);
   });
   app.post("/settings/time",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
@@ -177,7 +178,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
@@ -332,10 +333,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
             ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link,msRole,historySpec,attended,group,guest}))
         }));
       const members=guild?.canManage && guild.key===raid.guildKey
-        ? guild.members.map(({id,name,characterClass,specs})=>({id,name,characterClass,specs})) : [];
+        ? guild.members.map(({id,name,characterClass,specs,mainSpec,mainRole,offSpec,offRole})=>({id,name,characterClass,specs,mainSpec,mainRole,offSpec,offRole})) : [];
       const guildSlug=raid.guildKey==="forever:us:35728"?"kden":encodeURIComponent(raid.guildKey);
       const data=JSON.stringify({runs,key:raid.key,members,guildSlug,timeDisplay:account.timeDisplay}).replaceAll("<","\\u003c");
-      return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
+      return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script type="module" src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
     }
     let profile;
     if ("character" in req.query && (req.path==="/characters" || req.path.endsWith("/roster"))) {

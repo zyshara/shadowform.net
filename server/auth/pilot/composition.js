@@ -1,3 +1,5 @@
+import {specPicker} from "./spec-picker.js";
+import { compositionGroup, resolveSpec, specLabel } from "./forever-specs.js";
 "use strict";
 const {runs,key,members=[],guildSlug,timeDisplay}=JSON.parse(document.querySelector("#data").textContent);
 const zones=timeDisplay==="local"?[undefined]:timeDisplay==="server"?["America/Chicago"]:["America/Chicago",undefined];
@@ -11,10 +13,10 @@ const title=r=>esc(r.icon+" "+r.title);
 const active=s=>["Available","Late","Invited"].includes(s.status);
 const seated=s=>s.assignment==="primary"||s.assignment==="flex";
 const spec=(s,a)=>a==="flex"?s.flexSpec:s.spec;
+const displaySpec=(s,a)=>specLabel(s.characterClass,spec(s,a),role(s,a));
 function role(s,a){
  const type=a==="flex"?s.flexRole:s.role;
- if(type==="Tank"||type==="Healer")return type;
- return ["Warrior","Rogue","Paladin"].includes(s.characterClass)||["Feral Combat","Enhancement"].includes(spec(s,a))?"Melee":"Ranged";
+ return compositionGroup(s.characterClass,spec(s,a),type);
 }
 members.sort((a,b)=>a.name.localeCompare(b.name)).forEach((m,index)=>m.index=index);
 const people=[];
@@ -52,14 +54,13 @@ const snapshot=()=>runs.map(positions);
 function display(s){return published?{...live(s),i:s.i,j:s.j,person:s.person}:s}
 function specImage(s,a){
  const tree=spec(s,a);
- const short=tree==="Feral Combat"?(role(s,a)==="Tank"?"Bear":"Feral"):tree==="Shadow Magic"?"Shadow":tree;
- const image=["Shadow","Protection","Holy","Frost","Balance","Restoration","Affliction","Combat","Marksmanship","Feral","Discipline","Arcane","Survival","Destruction","Fury","Arms","PaladinProtection","PaladinHoly","PriestHoly","Bear"].find(name=>name===s.characterClass+short)||["Shadow","Protection","Holy","Frost","Balance","Restoration","Affliction","Combat","Marksmanship","Feral","Discipline","Arcane","Survival","Destruction","Fury","Arms","PaladinProtection","PaladinHoly","PriestHoly","Bear"].find(name=>name===short);
+ const image=resolveSpec(s.characterClass,tree,role(s,a))?.icon;
  return image?'<img class="spec" alt="" src="/role-icons/'+image+'.jpg">':"";
 }
 function skills(s,pool=false){
  return ["primary","flex"].filter(a=>spec(s,a)).map(a=>{
-  const label=(a==="flex"?"Off Spec":"Main Spec")+" · "+role(s,a)+" · "+spec(s,a);
-  return `<button class="skill" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${(pool&&!published?selected(s):s.assignment)===a}" data-action="spec:${s.i}:${s.j}:${a}:${pool}" draggable="${!published}" ${published?"disabled":""}>${icon(role(s,a))}${specImage(s,a)}${esc(spec(s,a))} <small>${a==="flex"?"OS":"MS"}</small></button>`
+  const label=(a==="flex"?"Off Spec":"Main Spec")+" · "+role(s,a)+" · "+displaySpec(s,a);
+  return `<button class="skill" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${(pool&&!published?selected(s):s.assignment)===a}" data-action="spec:${s.i}:${s.j}:${a}:${pool}" draggable="${!published}" ${published?"disabled":""}>${icon(role(s,a))}${specImage(s,a)}${esc(displaySpec(s,a))} <small>${a==="flex"?"OS":"MS"}</small></button>`
  }).join("");
 }
 const classColor=s=>({Warrior:"#c79c6e",Paladin:"#f58cba",Druid:"#ff7d0a",Priest:"#fff",Warlock:"#ad98e2",Hunter:"#abd473",Mage:"#69ccf0",Shaman:"#449aff",Rogue:"#fff569"})[s.characterClass]||"#fff";
@@ -72,7 +73,7 @@ function card(s,pool=false){
  <span class="tag">${status}</span><div class="skills">${skills(s,pool)}</div></div>`;
 }
 function matches(s){
- return (filter==="All"||role(s,"primary")===filter||s.flexSpec&&role(s,"flex")===filter)&&[s.name,s.spec,s.flexSpec,s.characterClass].join(" ").toLowerCase().includes(query.toLowerCase());
+ return (filter==="All"||role(s,"primary")===filter||s.flexSpec&&role(s,"flex")===filter)&&[s.name,displaySpec(s,"primary"),displaySpec(s,"flex"),s.characterClass].join(" ").toLowerCase().includes(query.toLowerCase());
 }
 let directory=false;
 function memberRow(m,r){
@@ -103,7 +104,7 @@ function memberDialog(m){
     <div class="times">${clocksFor(r)}</div>
     ${canAdd?`<div class="proposalFields">
      <label>Spec<select name="proposedSpec"><option value="">Choose spec</option>${m.specs.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label>
-     <label>Role<select name="proposedRole"><option>Tank</option><option>Healer</option><option>DPS</option></select></label></div>
+     <label>Role<select name="proposedRole"><option value="">Choose role</option><option>Tank</option><option>Healer</option><option>DPS</option></select></label></div>
      <div class="pickActions">${button("Bench","invite:"+r.i+":"+s.j+":bench","",true)}${button(occupied>=template.size?"Run full":"Add to draft","invite:"+r.i+":"+s.j+":primary","purple",true)}</div>`:
      !published && s && active(s) && !unsigned?button("Manage placement →","choose:"+s.i+":"+s.j,"purple"):""}
     </section>`;
@@ -112,11 +113,14 @@ function memberDialog(m){
  ${published?"":'<p class="proposalNote">Drafts are private. Publishing a seat requests confirmation from the linked player. Bench spots do not require confirmation.</p>'}
  <div class="optionsList">${choices}</div></div>`);
  for(const spec of modal.querySelectorAll("[name=proposedSpec]")){
-  spec.onchange=()=>{
-   const box=spec.closest("section");
-   box.querySelector("[name=proposedRole]").value=spec.value==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(spec.value)?"Healer":"DPS";
-   for(const btn of box.querySelectorAll("[data-action^='invite:']"))btn.disabled=!spec.value||btn.textContent==="Run full";
-  };
+  const box=spec.closest("section");
+  const field=box.querySelector("[name=proposedRole]");
+  function update(){
+   for(const btn of box.querySelectorAll("[data-action^='invite:']"))btn.disabled=!spec.value||!field.value||btn.textContent==="Run full";
+  }
+  specPicker(spec,field,m.characterClass,m.mainSpec,m.mainRole);
+  box.addEventListener("change",update);
+  update();
  }
 }
 function pool(){
@@ -240,7 +244,7 @@ function choose(s){
   const label=full?"Run full":seated(t)?pick===t.assignment?"Assigned":"Change spec":"Assign to run";
   const picks=["primary","flex"].filter(a=>spec(t,a)).map(a=>
    `<button type="button" class="pickSpec" data-pick="${t.i}:${a}" aria-pressed="${a===pick}">
-    ${specImage(t,a)}<span><small>${a==="flex"?"Off Spec":"Main Spec"}</small><b>${esc(spec(t,a))}</b></span>
+    ${specImage(t,a)}<span><small>${a==="flex"?"Off Spec":"Main Spec"}</small><b>${esc(displaySpec(t,a))}</b></span>
     <span class="pickRole">${icon(role(t,a))}${role(t,a)}</span></button>`).join("");
   return `<section class="optionRun" data-run-choice="${t.i}">
    <div class="row"><h3>${title(r)}</h3><span class="availability">${t.assignment==="bench"?"Benched":seated(t)?"Assigned":esc(t.status)}</span></div>
@@ -335,7 +339,7 @@ document.addEventListener("click",async e=>{
  else if(act==="spec"||act==="place"||act==="move")return place(s,a,Number(n)||0,act==="move");
  else if(act==="release")return edit(()=>clear(s));
  else if(act==="duty")return edit(()=>s.duty=["","Main Tank","Off Tank"][a]);
- else if(act==="pick")return dialog('<h2>'+title(r)+'</h2>'+ (r.work.filter(t=>active(t)&&eligible(t)&&!seated(t)).map(t=>'<div class="row"><b>'+esc(t.name)+'</b><div class="actions">'+(+j?["primary","flex"].filter(v=>spec(t,v)).map(v=>button(icon(role(t,v))+" "+esc(spec(t,v)),["place",i,t.j,v,j].join(":"))).join(""):button("Bench","place:"+i+":"+t.j+":bench:0"))+'</div></div>').join("")||"<p>No available signups.</p>"));
+ else if(act==="pick")return dialog('<h2>'+title(r)+'</h2>'+ (r.work.filter(t=>active(t)&&eligible(t)&&!seated(t)).map(t=>'<div class="row"><b>'+esc(t.name)+'</b><div class="actions">'+(+j?["primary","flex"].filter(v=>spec(t,v)).map(v=>button(icon(role(t,v))+" "+esc(displaySpec(t,v)),["place",i,t.j,v,j].join(":"))).join(""):button("Bench","place:"+i+":"+t.j+":bench:0"))+'</div></div>').join("")||"<p>No available signups.</p>"));
  else if(act==="publish"){
   busy=true;modal.close();message="Publishing…";render();
   try{await save(r,"compose");location.reload()}catch(err){busy=false;message="Publication failed. Review the draft.";render();dialog("<h2>Check the roster</h2><p>"+esc(err.message)+"</p>"+button("Reload","reload"))}

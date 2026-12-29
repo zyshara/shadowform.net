@@ -138,3 +138,11 @@ dialog p{color:var(--dim);font-size:14px}
 .land.first{mask-image:linear-gradient(90deg,black 72%,transparent)}
 #scene .land.second{opacity:1}
 .specSlot>svg{width:32px;height:32px}.tree svg{width:16px;height:16px}.hosts:empty:after{content:"No recent raids";color:var(--dim)}
+
+.specSlot em,.roleNotice{font-size:13px;font-style:normal;color:#ffda9f}
+.roleNotice{margin:-6px 0 16px;max-width:36ch}
+@media(max-width:540px){
+ .profileHero .specs{display:grid;gap:10px}
+ .specSlot+div{border:0;padding:0}
+ .profileHero .intro{padding-top:165px}
+}

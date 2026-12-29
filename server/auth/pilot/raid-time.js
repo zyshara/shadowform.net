@@ -1,3 +1,4 @@
+import { specPicker } from "./spec-picker.js";
 // Also loaded as a browser module so the scheduling preview and server agree.
 export const serverZone = "America/Chicago";
 export function deadlineMinutes(days, minutes) {
@@ -110,38 +111,50 @@ if (typeof document !== "undefined") {
     form.addEventListener("input", update);
     update();
   }
+  const manual=document.querySelector('form[action="/raids/manual"]');
+  if(manual){
+    const {characterClass,spec,role}=manual.elements;
+    const other=manual.querySelector("#otherTree");
+    const custom=other.querySelector("input");
+    function showCustom(){
+      const enabled=spec.value==="__other";
+      other.hidden=!enabled;
+      custom.disabled=!enabled;
+      spec.name=enabled?"specChoice":"spec";
+      custom.name=enabled?"spec":"customTree";
+      if(!enabled)custom.value="";
+    }
+    characterClass.onchange=()=>{
+      specPicker(spec,role,characterClass.value,"","",{empty:"Unknown"});
+      spec.add(new Option("Other…","__other"));
+      showCustom();
+    };
+    spec.addEventListener("change",showCustom);
+  }
   const signup = document.querySelector("#signup");
   if (signup) {
     const character = signup.elements.namedItem("id");
-    character.addEventListener("change", () => {
-      const specs = JSON.parse(character.selectedOptions[0].dataset.specs);
-      for (const name of ["spec", "flexSpec"]) {
-        const field = signup.elements.namedItem(name);
-        field.replaceChildren(new Option("Choose spec", ""), ...specs.map(s => new Option(s, s)));
-      }
+    function loadCharacter(){
+      const option=character.selectedOptions[0];
+      const previous=JSON.parse(option.dataset.signup || "{}");
+      const f=signup.elements;
+      f.status.value=previous.status || "Available";
+      specPicker(f.spec,f.role,option.dataset.class,previous.spec,previous.role);
+      specPicker(f.flexSpec,f.flexRole,option.dataset.class,previous.flexSpec,previous.flexRole,{empty:"None"});
       update();
-    });
+    }
     function update() {
       const absent = signup.elements.status.value === "Absent";
       for (const group of signup.querySelectorAll("fieldset")) group.disabled = absent;
       const { flexRole, flexSpec } = signup.elements;
+      const duplicate=flexSpec.value && flexSpec.value===signup.elements.spec.value && flexRole.value===signup.elements.role.value;
+      flexSpec.setCustomValidity(flexSpec.selectedOptions[0]?.dataset.pending?"Select an Off Spec variant or None.":duplicate?"Choose a different Off Spec or select None.":"");
       flexSpec.required = Boolean(flexRole.value);
       flexRole.required = Boolean(flexSpec.value.trim());
     }
-    signup.addEventListener("change",e=>{
-      for(const [name,role] of [["spec","role"],["flexSpec","flexRole"]]){
-        if(e.target.name!==name && e.target!==character)continue;
-        const tree=signup.elements[name].value;
-        signup.elements[role].value=!tree?"":tree==="Protection"?"Tank":["Holy","Discipline","Restoration"].includes(tree)?"Healer":"DPS";
-      }
-      if(e.target===character){
-        const previous=JSON.parse(character.selectedOptions[0].dataset.signup || "{}");
-        for(const name of ["spec","role","flexSpec","flexRole","status"])signup.elements[name].value=previous[name] || (name==="status"?"Available":"");
-      }
-      update();
-    });
-    signup.addEventListener("input",update);
-    update();
+    character.addEventListener("change",loadCharacter);
+    signup.addEventListener("change",update);
+    loadCharacter();
   }
 }
 

@@ -1,3 +1,4 @@
+import { resolveSpec, variantsFor, specLabel } from "./forever-specs.js";
 import { specIcon, spots, rosterPanel, auditPanel } from "./raid-roster.js";
 import { needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
@@ -32,16 +33,20 @@ function rankLabel(c) {
   return rank + (c.raidLeader ? ' · <span class="raidLeaderLabel">Raid Leader</span>' : "");
 }
 
-function treeLabel(c,spec){
-  return spec ? `<span class="treeLabel">${specIcon(c.characterClass,spec)}${escape(spec)}</span>` : '<span class="emptySpec" aria-label="Not set">—</span>';
+function treeLabel(c,spec,role){
+  const variant=resolveSpec(c.characterClass,spec,role);
+  if(spec && !variant && variantsFor(c.characterClass).some(v=>v.spec===spec)){
+    return `<span class="treeLabel unresolved">${escape(spec)} · Role needed</span>`;
+  }
+  return spec ? `<span class="treeLabel">${specIcon(c.characterClass,spec,role)}${escape(variant?.label || spec)}</span>` : '<span class="emptySpec" aria-label="Not set">—</span>';
 }
 function characterProfile(c,account) {
   const events=account.events || [];
   const raids=[];
-  function record(e,state,spec,link=true){
+  function record(e,state,spec,role,link=true){
     raids.push({title:escape(e.title),host:escape(e.guildName),when:new Date(e.startsAt).toISOString(),
       instance:e.template?escape(e.template.name+" "+e.template.size+"m"):"",
-      path:link?"/raids/"+encodeURIComponent(e.key):"",state:escape(state),spec:escape(spec),past:!!e.past});
+      path:link?"/raids/"+encodeURIComponent(e.key):"",state:escape(state),spec:escape(resolveSpec(c.characterClass,spec,role)?.label || spec),past:!!e.past});
   }
   for(const e of events){
     if(e.cancelled || (e.past && c.history))continue;
@@ -51,17 +56,21 @@ function characterProfile(c,account) {
     if(e.past && !["Present","Late"].includes(row.attended) &&
       (!(c.mine || e.manager) || !["Absent","Excused"].includes(row.attended)))continue;
     if(!e.past && row.status==="Absent")continue;
-    record(e,e.past?row.attended:row.placement || row.status,row.historySpec || row.assigned?.spec || row.spec);
+    record(e,e.past?row.attended:row.placement || row.status,row.historySpec || row.assigned?.spec || row.spec,
+      row.msRole || row.duty || row.assigned?.role || row.role);
   }
-  for(const r of c.history || [])record({...r,past:true},r.attended,r.spec,events.some(e=>e.key===r.key));
+  for(const r of c.history || [])record({...r,past:true},r.attended,r.spec,r.role,events.some(e=>e.key===r.key));
   const home=c.home;
+  const variants=variantsFor(c.characterClass);
+  const selection=(tree,role)=>resolveSpec(c.characterClass,tree,role)?.label ||
+    (variants.some(v=>v.spec===tree)?tree:"");
   const data={name:escape(c.name),cls:escape(c.characterClass),color:color(c.characterClass),media:c.media,
     bio:escape(["Level "+(c.level||60),c.race,c.characterClass,c.faction].filter(Boolean).join(" · ")),
     region:escape(c.ruleset || "PvP"),home:escape(home?.name),homeUrl:home?guildPath(home):"",
     guild:home?.icon?guildPath(home)+"/images/icon":"",mode:account.timeDisplay,
     edit:c.editable?{id:c.id,key:c.mine?"":home.key}:null,
-    choices:c.specs || [],icons:Object.fromEntries((c.specs || []).map(s=>[s,specIcon(c.characterClass,s)])),
-    current:[c.mainSpec || "",c.offSpec || ""],raids};
+    variants,icons:Object.fromEntries(variants.map(v=>[v.label,specIcon(c.characterClass,v.spec,v.role)])),
+    current:[selection(c.mainSpec,c.mainRole),selection(c.offSpec,c.offRole)],raids};
   return `<link rel="stylesheet" href="/profile.css"><div class="memberProfile"><div id="sheet">${escape(c.name)}</div></div>
     <dialog id="editor" aria-labelledby="editHeading"></dialog>
     <script type="application/json" id="character-data">${JSON.stringify(data).replaceAll("<","\\u003c")}</script>
@@ -82,7 +91,7 @@ function roster(guild, query, list) {
       <th scope="row"><a class="classLabel" style="color:${color(c.characterClass)}" href="${list}?character=${encodeURIComponent(c.name)}">
         ${classIcon(c.characterClass,28)}${escape(c.name)}</a></th>
       <td>${escape(c.characterClass)}</td><td>${rankLabel(c)}</td>
-      <td data-label="Main Spec">${treeLabel(c,c.mainSpec)}</td><td data-label="Off Spec">${treeLabel(c,c.offSpec)}</td></tr>`).join("")}
+      <td data-label="Main Spec">${treeLabel(c,c.mainSpec,c.mainRole)}</td><td data-label="Off Spec">${treeLabel(c,c.offSpec,c.offRole)}</td></tr>`).join("")}
       </tbody></table>` : "<p>No characters match these filters.</p>"}
   </section>`;
 }
@@ -378,7 +387,7 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
     return event.signups.filter(s=>s.mine).map(s=>{
       const spec=s.assigned?.spec || s.spec,role=s.assigned?.role || s.role;
       return `<div class="playing"><a href="${characterLink(s.id,s.name)}" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,17)}${escape(s.name)}</a>
-        ${role?`<span>${specIcon(s.characterClass,spec,role)}${[spec,role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
+        ${role?`<span>${specIcon(s.characterClass,spec,role)}${[specLabel(s.characterClass,spec,role),role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
     }).join("");
   }
   const myGuilds = memberships.map(g => `<section class="guildSection">
@@ -437,7 +446,7 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
       <div>${verified ? `<small class="membership"><a href="${guildPath(verified)}">${guildTag(verified.name)}</a> · Member</small>` : ""}
       <strong style="color:${color(c.characterClass)}"><a href="${"/characters?character="+encodeURIComponent(c.blizzardId)}">${escape(name)}</a></strong>
       <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
-      ${characterPage?`<div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec)}</span>${c.offSpec?`<span>Off Spec ${treeLabel(c,c.offSpec)}</span>`:""}</div>`:""}</div></article>`;
+      ${characterPage?`<div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec,c.mainRole)}</span>${c.offSpec?`<span>Off Spec ${treeLabel(c,c.offSpec,c.offRole)}</span>`:""}</div>`:""}</div></article>`;
     }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
     ${status ? `<p role="status">${status}</p>` : ""}
     ${account?.providers?.includes("battlenet") && providers.get("battlenet")
@@ -486,7 +495,8 @@ function lineup(e) {
           <label>Full character name<input required name="name" maxlength="64"></label>
           <label>Class<select name="characterClass" required><option value="">Choose class</option>${options([...colors.keys()])}</select></label>
           <label>Role<select name="role" required><option value="">Choose role</option>${options(["Tank","Healer","DPS"])}</select></label>
-          <label>Spec (optional)<input name="spec" maxlength="48"></label>
+          <label>Spec (optional)<select name="spec"><option value="">Unknown</option></select></label>
+          <label id="otherTree" hidden>Other spec<input maxlength="48" disabled></label>
           <label><input type="checkbox" name="guest"> PUG</label><button>Add player</button>
         </form>
       </details>

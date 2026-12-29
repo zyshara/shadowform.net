@@ -1,3 +1,5 @@
+import {specPicker} from "./spec-picker.js";
+import { classes, specsFor, compositionGroup, specLabel } from "./forever-specs.js";
 "use strict";
 document.body.classList.add("archive");
 const {runs:[raid],members,preview,timeDisplay}=JSON.parse(document.querySelector("#data").textContent);
@@ -5,7 +7,7 @@ const root=document.querySelector("#planner"),modal=document.querySelector("#mod
 const size=raid.template.size;
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const btn=(label,action,cls="",disabled=false)=>`<button type="button" class="${cls}" data-do="${action}" ${disabled?"disabled":""}>${label}</button>`;
-const trees={Priest:["Holy","Discipline","Shadow Magic"],Druid:["Feral Combat","Restoration","Balance"],Paladin:["Holy","Protection","Retribution"],Shaman:["Elemental Combat","Restoration","Enhancement"],Warrior:["Protection","Fury","Arms"],Hunter:["Marksmanship","Survival","Beast Mastery"],Warlock:["Affliction","Destruction","Demonology"],Mage:["Frost","Fire","Arcane"],Rogue:["Combat","Assassination","Subtlety"]};
+const trees=Object.fromEntries(classes.map(characterClass=>[characterClass,specsFor({characterClass})]));
 const roles=["Tank","Main Tank","Off Tank","Healer","DPS"], marks=["Unmarked","Present","Late","Absent","Excused"];
 const opts=(items,current)=>[...new Set([...items,current].filter(Boolean))].map(x=>`<option ${x===current?"selected":""}>${esc(x)}</option>`).join("");
 const original=raid.rows.map((s,index)=>({
@@ -27,7 +29,7 @@ function change(fn){
 }
 function identity(s){
  const cls=s.characterClass;
- return (Object.hasOwn(trees,cls)?`<img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">`:"")+`<span class="who"><b>${esc(s.name)}</b><em>${esc([cls,s.role,s.spec && s.spec!=="Unspecified"?s.spec:"Unknown spec",s.guest&&"PUG"].filter(Boolean).join(" · "))}</em></span>`;
+ return (Object.hasOwn(trees,cls)?`<img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">`:"")+`<span class="who"><b>${esc(s.name)}</b><em>${esc([cls,s.role,s.spec && s.spec!=="Unspecified"?specLabel(cls,s.spec,s.role):"Unknown spec",s.guest&&"PUG"].filter(Boolean).join(" · "))}</em></span>`;
 }
 function seat(s){
  const i=rows.indexOf(s);
@@ -43,7 +45,7 @@ function list(){
 function render(){
  const seated=rows.filter(r=>r.slot);
  const stats=["Tank","Healer","Melee","Ranged"].map(role=>{
-   const n=seated.filter(r=>role===(r.role.includes("Tank")?"Tank":r.role==="DPS"?(["Warrior","Rogue","Paladin"].includes(r.characterClass)||["Feral Combat","Enhancement"].includes(r.spec)?"Melee":"Ranged"):r.role)).length;
+   const n=seated.filter(r=>role===compositionGroup(r.characterClass,r.spec,r.role)).length;
    return `<div class="stat"><img class="role" alt="" src="/role-icons/${role}.svg">${role} <b>${n}</b></div>`;
  }).join("");
  const groups=Array.from({length:size/5},(_,g)=>`<div><div class="row groupTitle"><h3>Party ${g+1}</h3><span>${seated.filter(r=>Math.ceil(r.slot/5)===g+1).length} / 5</span></div>${Array.from({length:5},(_,j)=>{
@@ -77,7 +79,9 @@ function edit(s,index){
  <label>Attendance<select name="mark">${opts(marks,s.mark||"Unmarked")}</select></label>
  <p role="alert"></p><div class="actions">${index!==undefined?btn("Remove","remove:"+index):""}${btn("Cancel","close")}<button class="gold">Apply</button></div></form>`;
  const form=modal.querySelector("form");
- if(manual)form.elements.cls.onchange=()=>form.elements.spec.innerHTML='<option value="">Unknown</option>'+opts(trees[form.elements.cls.value]);
+ const prepare=(c,tree,role)=>specPicker(form.elements.spec,form.elements.role,c,tree,role || "DPS",{empty:"Unknown",legacy:true});
+ prepare(cls,s.spec,s.role);
+ if(manual)form.elements.cls.onchange=()=>prepare(form.elements.cls.value,"","DPS");
  form.onsubmit=e=>{
    e.preventDefault();
    const values=Object.fromEntries(new FormData(form)),name=manual?values.player.trim():s.name;
@@ -93,7 +97,7 @@ function edit(s,index){
  modal.showModal();
 }
 function review(){
- const summary=s=>s?[s.slot?"Party "+Math.ceil(s.slot/5)+" · Seat "+((s.slot-1)%5+1):"Unseated",s.role,s.spec,s.mark].filter(Boolean).join(" · "):"Removed";
+ const summary=s=>s?[s.slot?"Party "+Math.ceil(s.slot/5)+" · Seat "+((s.slot-1)%5+1):"Unseated",s.role,specLabel(s.characterClass,s.spec,s.role),s.mark].filter(Boolean).join(" · "):"Removed";
  const changes=[...original.map(a=>[a,rows.find(b=>b.index===a.index)]),...rows.filter(b=>b.source!=="existing").map(b=>[null,b])].filter(([a,b])=>!a||!b||summary(a)!==summary(b));
  modal.innerHTML=`<small>Historical editing</small><h2>Review & Save</h2><p>${title} · This raid only</p>${changes.map(([a,b])=>`<div class="row"><div><b>${esc((a||b).name)}</b><p>${a?esc(summary(a)):"Added"} → ${esc(summary(b))}</p></div></div>`).join("")}<p role="alert"></p><div class="actions">${btn("Cancel","close")}${btn(preview?"Apply locally":"Save changes","save","gold",!changes.length)}</div>`;
  modal.showModal();
