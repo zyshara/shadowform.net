@@ -109,8 +109,8 @@ function leadership(guild, home) {
   }).filter(row => row.labels.length).sort((a,b) => roles.indexOf(a.labels[0]) - roles.indexOf(b.labels[0]));
   return `<section class="leaders"><div class="line"><h2>Guild Leadership</h2>
     ${guild.canBrand ? `<a href="${home}/admin#leadership">Edit roles →</a>` : ""}</div>
-    ${rows.map(({c,labels}) => `<div class="leader"><strong><a style="color:${color(c.characterClass)}" href="${home}/roster?character=${encodeURIComponent(c.name)}">${escape(c.name)}</a></strong>
-      <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</section>`;
+    <div class="scrollBox" tabindex="0" aria-label="Guild leadership">${rows.map(({c,labels}) => `<div class="leader"><strong><a style="color:${color(c.characterClass)}" href="${home}/roster?character=${encodeURIComponent(c.name)}">${escape(c.name)}</a></strong>
+      <span>${labels.join(" · ")}</span></div>`).join("") || "<p>No leaders listed yet.</p>"}</div></section>`;
 }
 
 function plannerIndex(guild, account, events) {
@@ -133,28 +133,49 @@ function plannerIndex(guild, account, events) {
   </section>`;
 }
 
-function overview(guild, events, home) {
+function overview(guild, events, home, players, query) {
   const list = home + "/roster";
   const past = events.filter(e => e.past).reverse();
   const bars = group(guild.members,"characterClass").map(([name,count]) =>
     `<a class="bar" href="${list}?q=${encodeURIComponent(name)}" style="--ink:${color(name)}">
       <span class="classLabel">${classIcon(name)}${escape(name)}</span>
       <span class="track"><b style="width:${count / guild.members.length * 100}%"></b></span>${count}</a>`).join("");
-  return `<section><h2>Upcoming Raids</h2>
-      ${summaries(events.filter(e => !e.past),"No upcoming raids.")}
-    </section>
-    <div class="grid guildStats">
-      <section><div class="line"><h2>Class composition</h2><a href="${list}">Roster →</a></div>${bars || "No level 60 characters."}</section>
-      ${leadership(guild,home)}
-    </div>
-      <section><h2>Raid History</h2>
-        ${past.length ? '<ul class="history">' + past.map(e => `<li>
-          <strong>${e.key ? `<a href="/raids/${escape(e.key)}">${escape(raidTitle(e))}</a>` : escape(raidTitle(e))}</strong>
-          ${times(e.startsAt)}
-          ${e.key ? `<a href="/raids/${escape(e.key)}">${e.cancelled?"Cancelled":"Attendance"} →</a>` : ""}
-        </li>`).join("") + "</ul>" : "<p>No raids in the last 30 days.</p>"}</section>`;
+  const future=events.filter(e=>!e.past);
+  const days=[7,30,183].includes(+query.days)?+query.days:183;
+  const instances=[...new Set(past.map(e=>e.template?.name).filter(Boolean))];
+  const instance=instances.includes(query.instance)?query.instance:"";
+  const history=past.filter(e=>(!instance||e.template?.name===instance)&&Date.parse(e.startsAt)>=Date.now()-days*86400000);
+  const page=Math.min(Math.ceil(history.length/8)||1,Math.max(1,parseInt(query.page,10)||1));
+  const from=(page-1)*8;
+  const link=n=>'?'+escape(new URLSearchParams({days,instance,page:n}).toString())+'#archive';
+  return `<section class="upNext"><h2>Upcoming Raids <span class="tally">${future.length}</span></h2>
+  <div class="filters"><button aria-pressed="true" data-show="all">All raids</button><button aria-pressed="false" data-show="mine">My signups</button><button aria-pressed="false" data-show="join">Available to join</button></div>
+  <div class="agenda scrollBox" tabindex="0" aria-label="Upcoming raids">${future.map(e=>{
+    const mine=e.signups.some(s=>s.mine);
+    return '<div data-list="'+(mine?'mine':e.open&&!e.cancelled&&e.choices?.length?'join':'other')+'">'+summaries([e],"",{players,showCounts:false})+'</div>';
+  }).join("")}<p id="noRuns" ${future.length?"hidden":""}>No matching upcoming raids.</p></div></section>
+  <div class="grid guildStats">${leadership(guild,home)}
+  <section><div class="line"><h2>Roster <span class="tally">${guild.members.length} raiders</span></h2><a href="${list}">View roster →</a></div>
+  <div class="scrollBox" tabindex="0" aria-label="Class breakdown">${bars||"No level 60 characters."}</div></section></div>
+  <section id="archive"><div class="line"><h2>Raid History <span class="tally">${history.length} raid${history.length===1?"":"s"}</span></h2>
+  <form action="${home}#archive"><select aria-label="Raid" name="instance"><option value="">All raids</option>${instances.map(t=>`<option ${instance===t?"selected":""}>${escape(t)}</option>`).join("")}</select>
+  <select aria-label="Date range" name="days">${[7,30,183].map(n=>`<option value="${n}" ${days===n?"selected":""}>Last ${n===183?"6 months":n+" days"}</option>`).join("")}</select><button>Apply</button></form></div>
+  <div class="pastRow pastHead"><small>Title</small><small>Raid</small><small>Start Time</small></div>
+  ${history.slice(from,from+8).map(e=>`<a class="pastRow" href="/raids/${encodeURIComponent(e.key)}"><strong>${escape(raidTitle(e))}${e.cancelled?" · Cancelled":""}</strong><span>${e.template?escape(e.template.name)+" "+e.template.size+"m":"—"}</span>${times(e.startsAt)}<b aria-hidden="true">→</b></a>`).join("")||"<p>No raids in this range.</p>"}
+  ${history.length>8?`<div class="line pager"><span>${from+1}–${Math.min(from+8,history.length)} of ${history.length}</span>${page>1?`<a href="${link(page-1)}">← Previous</a>`:""}${from+8<history.length?`<a href="${link(page+1)}">Next →</a>`:""}</div>`:""}</section>
+  <section><h2>Loot History</h2><p>Feature coming soon!</p></section><script type="module" src="/guild-ui.js"></script>`;
 }
-
+function library(path){
+ if(path==="/owner/style-guide")return `<section><h2>Typography</h2>${["Title","Heading","Subheading","Body","Caption","Label"].map((t,i)=>`<div class="line specimen"><span style="font:var(--text-${t.toLowerCase()}) var(--font-${i<3?"display":"body"});color:var(--${["heading","heading","subheading","body","dim","gold"][i]})">${t}</span><code></code></div>`).join("")}</section>
+ <section><h2>Palette</h2><div class="samples">${["heading","subheading","body","dim","gold","line","label"].map(t=>`<span class="swatch" style="border-color:var(--${t})">${t} <code></code></span>`).join("")}</div></section>
+ <section><h2>Class, spec and role assets</h2>${[...colors].map(([c,ink])=>`<div class="samples specimen"><strong style="color:${ink}">${classIcon(c)} ${c} · ${ink}</strong>${variantsFor(c).map(v=>`<span>${specIcon(c,v.spec,v.role)} ${escape(v.label)}</span>`).join("")}</div>`).join("")}
+ <div class="samples">${["Tank","Healer","Melee","Ranged"].map(g=>`<span><img alt="" src="/role-icons/${g}.svg"> ${g}</span>`).join("")}</div></section>`;
+ const date=new Date(Date.now()+86400000).toISOString();
+ return `<section><h2>Raid start</h2><label>Clock display <select id="demoClock"><option value="auto">Server and local</option><option value="server">Server only</option><option value="local">Local only</option></select></label>${times(date)}</section>
+ <section><h2>Specialization</h2><label>Class and spec <select id="demoSpec">${[...colors.keys()].flatMap(c=>variantsFor(c).map(v=>`<option>${c} · ${escape(v.label)}</option>`)).join("")}</select></label>
+ <label><input type="checkbox" id="demoRole" checked> Show role</label>
+ ${[...colors.keys()].flatMap(c=>variantsFor(c).map(v=>`<div class="samples" data-sample hidden>${specIcon(c,v.spec,v.role)} ${escape(v.label)} <span>· <img alt="" src="/role-icons/${v.group}.svg"> ${v.role}</span></div>`)).join("")}</section>`;
+}
 const memberSearch = label => `<div class="tools"><input type="search" placeholder="Find a character" aria-label="Find a character in ${label}" data-member-search><span role="status"></span></div>`;
 
 const siteBadge = '<span class="siteBadge">✦ Site Admin</span>';
@@ -399,6 +420,7 @@ function viewControls(picker,guild,path) {
 }
 
 export function renderPlanner({profile,directoryRows,picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
+  const lab=account?.plannerOwner&&!picker?.view&&({"/owner/style-guide":"Style Guide","/owner/components":"Components"})[path];
   const controls=viewControls(picker,guild,path);
   const settings = path === "/settings", directory = path === "/guilds";
   const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
@@ -513,15 +535,15 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
-    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : directoryRows ? "Account Directory" : settings ? "Account Settings" : characterPage ? "Your Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(raidTitle(event)) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : lab || (directoryRows ? "Account Directory" : settings ? "Account Settings" : characterPage ? "Your Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(raidTitle(event)) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard")}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
       ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}${picker?.view?"":raidMenu(event)}</div>` : event?.cancelled && event.manager && !picker?.view ? raidMenu(event) : ""}
     ${admin || planning ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
-    <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button adminLink")}` : `<a href="${home}">← Guild overview</a>`}
-    ${full && guild.canManage && !picker?.view ? `<a class="button adminLink" href="${home}/planner">Raid Planner →</a>` : ""}
-    ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
+    <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>` : `<a href="${home}">← Guild overview</a>`}
+    ${full && (guild.canManage||guild.canBrand) && !picker?.view ? `<details class="commands"><summary aria-label="Admin Controls">${cog}<span>Admin Controls ▾</span></summary><div>${scheduleLink(guild)}${guild.canManage? `<a href="${home}/planner">Raid Planner →</a>` : ""}${guild.canBrand?`<a href="${home}/admin">Guild Settings</a>`:""}</div></details>`:""}
+    ${!full && guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
   const preference=["local","server"].includes(account?.timeDisplay)?account.timeDisplay:"auto";
   const clockMode=preference==="auto" && ["/","/dashboard","/guilds"].includes(path)?"local":preference;
   return `<!doctype html><html lang="en" data-clock="${clockMode}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -529,7 +551,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap${event?.template?.size===40 && !editing?" largeRaid":""}">${controls.banner || ""}${reminders}${profile?"":banner}${notice ? `<p role="alert">${notice}</p>` : ""}
-    ${profile ? characterProfile(profile,account) : !account ? accountPanel : directoryRows ? accountDirectory(directoryRows) : settings ? providerCards(account,labels,providers)+timeSettings(preference)+'<form class="signOut" method="post" action="/api/account/logout"><button>Sign out</button></form>' : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
+    ${lab ? library(path)+'<script type="module" src="/guild-ui.js"></script>' : profile ? characterProfile(profile,account) : !account ? accountPanel : directoryRows ? accountDirectory(directoryRows) : settings ? providerCards(account,labels,providers)+timeSettings(preference)+'<form class="signOut" method="post" action="/api/account/logout"><button>Sign out</button></form>' : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event,raidGuildIdentity(event,memberships))
       : event?.cancelled ? `<section class="cancelNotice"><h2>Raid cancelled</h2><p>${escape(event.cancelReason || "No reason recorded.")}</p></section>` + raidDetails(event,memberships) + auditPanel(event)
       : event ? (event.manager && !event.past ? event.signups.filter(s=>s.status==="Declined").map(s=>`<aside class="reminders">⚠ ${escape(s.name)} declined. Their seat was released.</aside>`).join(""):"") + spots(event,classIcon,rosterName) + raidDetails(event,memberships)
@@ -537,9 +559,9 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
         + (event.template ? event.past && event.manager && query.attendance==="edit" && event.signups.length
           ? attendanceBoard(event,true) : rosterPanel(event,classIcon,color,rosterName) : "")
         + auditPanel(event)
-      : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
+      : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home, players, query)}</div>`
       : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost,players)}</div><aside>${characters}</aside></div>`}
-    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${account?.plannerOwner && !picker?.view && !directoryRows?'<div class="ownerTools"><a class="button adminLink" href="/owner/accounts">Account Directory →</a></div>':""}${controls.menu || ""}</main></html>`;
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${account?.plannerOwner && !picker?.view && !directoryRows?'<div class="ownerTools"><a class="button adminLink" href="/owner/accounts">Account Directory →</a><a class="button adminLink" href="/owner/style-guide">Style Guide</a><a class="button adminLink" href="/owner/components">Components</a></div>':""}${controls.menu || ""}</main></html>`;
 }
 
 function raidMenu(e){

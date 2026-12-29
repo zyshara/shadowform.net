@@ -1,5 +1,9 @@
 # Change notes
 
+## Guild agenda and owner tools
+
+Guild pages use dashboard signups, paired clocks and eight-row history pages. Admin Controls respects guild permissions. Style Guide and Components are owner-only and unavailable during View As.
+
 ## Specialization artwork
 
 Replaced seven placeholder glyphs and added a separate Restoration Shaman image. Tests require a distinct local JPEG for every supported variant. New artwork comes from the Wowhead icon CDN.

@@ -198,7 +198,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["guild-ui.js","roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   const guestLimits=new Map();
@@ -351,7 +351,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
       res.sendStatus(image?.status || 403);
     });
   app.use(imagePath, (err,_req,res,_next) => res.sendStatus(err.status === 413 ? 413 : 400));
-  app.get(["/owner/accounts", "/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
+  app.get(["/owner/style-guide","/owner/components","/owner/accounts", "/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
     const active = await sessions.get(key);
     let account = active && await accounts("current", active.actor);
@@ -366,6 +366,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     if (sample) account=sample.account;
     if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
     if (req.path !== "/" && !account) return res.redirect(303, "/");
+    if(req.path.startsWith("/owner/") && (!owner || sample || !active))return sendError(req,res,403);
     let directoryRows;
     if(req.path==="/owner/accounts"){
       if(!owner || sample || !active)return sendError(req,res,403);

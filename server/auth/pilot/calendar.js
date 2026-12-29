@@ -91,7 +91,7 @@ function dashboardHeading(e,mine,players) {
   const action=(label,anchor,style)=>`<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
   const badge=(label,style)=>`<span class="raidStatus ${style}">${label}</span>`;
   let state;
-  if (!mine) state=action("Sign Up","signup","joinRaid");
+  if (!mine) state=e.open && e.choices?.length ? action("Sign Up","signup","joinRaid") : action("View","","joinRaid");
   else if (mine.assignment==="bench") state=badge("Benched","standby");
   else if (needsConfirmation(e,mine)) state=action("Confirm Spot","confirm-spot","confirmRaid");
   else if (mine.assignment && !mine.confirmed) state=badge("Overdue","uncertain");

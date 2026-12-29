@@ -116,3 +116,7 @@ The historical editor in history.js keeps draft seat changes local until Review 
 ## Shared roster editor
 
 The upcoming and historical planners share roster-editor.js. The web server checks raid management rights, resolves exact US Forever Battle.net profiles and replaces client verification fields before forwarding changes. Run scripts/test-roster-browser.cjs with playwright-core, Edge and PLANNER_CMS pointing to the CMS checkout.
+
+## Planner reference pages
+
+The owner routes share the account directory access boundary. The style guide reads planner CSS and the spec registry. Component examples use local browser controls without saving preferences. Guild history filters the authorized calendar before rendering.
