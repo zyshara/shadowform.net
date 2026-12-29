@@ -27,6 +27,40 @@ export function displayTime(date, timeZone) {
     year:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short" }).format(new Date(date));
 }
 if (typeof document !== "undefined") {
+  const mode=document.documentElement.dataset.clock;
+  const calendarZone=mode==="server"?serverZone:undefined;
+  const day=(date,zone)=>date.toLocaleDateString("sv-SE",{timeZone:zone});
+  function refresh(){
+    const now=new Date();
+    for(const tab of document.querySelectorAll(".agenda .dateTab")){
+      const date=new Date(tab.closest(".event").querySelector("time").dateTime);
+      const diff=(Date.parse(day(date,calendarZone))-Date.parse(day(now,calendarZone)))/86400000;
+      const part=options=>date.toLocaleDateString("en-US",{timeZone:calendarZone,...options});
+      const label=diff===0?"Today":diff===1?"Tomorrow":diff>1&&diff<=7?"In "+diff+" days":"";
+      tab.setAttribute("aria-label",part({dateStyle:"full"})+(calendarZone?" server":" local"));
+      tab.innerHTML=`<small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}${label?"<span>"+label+"</span>":""}`;
+    }
+    for(const timer of document.querySelectorAll("[data-due]")){
+      const left=Math.ceil((Date.parse(timer.dataset.due)-now)/60000);
+      timer.textContent=left<=0?"Deadline passed":(left>=60?Math.floor(left/60)+"h ":"")+left%60+"m left";
+    }
+  }
+  if(document.querySelector(".dateTab,[data-due]")){
+    refresh();
+    setInterval(refresh,30000);
+  }
+  document.addEventListener("click",event=>{
+    const clicked=event.target.closest(".question button");
+    for(const button of document.querySelectorAll(".question button")){
+      button.setAttribute("aria-expanded",String(button===clicked && button.getAttribute("aria-expanded")!=="true"));
+    }
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape")for(const button of document.querySelectorAll(".question button")){
+      button.setAttribute("aria-expanded","false");
+      button.blur();
+    }
+  });
   for (const node of document.querySelectorAll("time[data-local]")) node.textContent = displayTime(node.dateTime);
   for (const node of document.querySelectorAll(".raidWhen time")) {
     const timeZone=node.hasAttribute("data-local") ? undefined : serverZone;
@@ -38,8 +72,7 @@ if (typeof document !== "undefined") {
   for (const node of document.querySelectorAll(".agenda .event time")) {
     const date=new Date(node.dateTime);
     const timeZone=node.hasAttribute("data-local") ? undefined : serverZone;
-    const day=zone=>date.toLocaleDateString("en-US",{timeZone:zone});
-    const otherDate=day(timeZone)!==day(serverZone);
+    const otherDate=day(date,timeZone)!==day(date,calendarZone);
     node.title=displayTime(date,timeZone);
     node.setAttribute("aria-label",node.title);
     node.textContent=date.toLocaleTimeString("en-US",{timeZone,hour:"numeric",minute:"2-digit",timeZoneName:"short",

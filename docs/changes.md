@@ -1,5 +1,9 @@
 # Change notes
 
+## Account clocks and agenda
+
+Add account time display, local calendar days, confirmation countdowns, character and spec rows, guild signup information and planner publication controls above the run name.
+
 ## Historical raid planning
 
 Managers can backfill a run and edit attendance and seats together. Unsaved roster changes remain in the browser until review.

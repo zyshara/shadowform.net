@@ -106,7 +106,7 @@ it("renders the guild pages and submits raid signups with the session actor", as
   const directory = (await call("/guilds", session)).body;
   expect(directory).toContain('href="/guilds/alpha"');
   expect(directory).not.toMatch(/Class composition|<h2>Raids/);
-  expect(directory).toContain("No other guilds have raids");
+  expect(directory).toContain("No open signups right now");
   const offer={key:"join",guildKey:"other",guildName:"Other Guild",title:"Open night",visibility:"PUG-friendly",startsAt:"2027-07-05T05:00:00Z",open:true,choices:[{id:"1"}],signups:[]};
   accounts.mockResolvedValueOnce({...account,guilds:[{key:"k",kden:true,name:"KDEN",canManage:true}],events:[
     offer,{...offer,key:"mine",guildKey:"k",guildName:"KDEN"},
@@ -117,7 +117,7 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(listings).toContain('/guilds/kden/images/banner');
   expect(listings).toContain('/guilds/kden/admin');
   expect(listings).not.toContain("Guild Registry");
-  const others=listings.split("<h2>Guilds Open for Signup</h2>")[1];
+  const others=listings.split("<h2>Guilds with Open Signups")[1];
   expect(others).toContain('/raids/join#signup');
   expect(others).not.toMatch(/KDEN|\/raids\/(mine|closed|ineligible|already|cancelled)/);
   expect(others.match(/Sign Up →/g)).toHaveLength(1);
@@ -147,12 +147,12 @@ it("renders the guild pages and submits raid signups with the session actor", as
   accounts.mockResolvedValueOnce({...account, guilds:[{name:"KDEN",characterIds:["123"]}], characters:[{blizzardId:"123",firstName:"Test",characterClass:"Mage",lastSyncedAt:new Date()}]});
   const characters = (await call("/characters", session)).body;
   expect(characters).not.toContain("Last imported");
-  expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership">&lt;KDEN&gt; · Guild member<\/small>\s*<strong[^>]*>Test/);
+  expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership"><a [^>]*>&lt;KDEN&gt;<\/a> · Member<\/small>\s*<strong[^>]*><a [^>]*>Test/);
   expect(characters).toContain("<h1>Characters</h1>");
   expect(characters).toContain("/api/account/characters?from=characters");
   expect(characters).not.toContain("My guilds");
   expect(dashboard).toContain("Second guild");
-  expect(dashboard).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership">&lt;KDEN&gt; · Guild member<\/small>\s*<strong[^>]*>Test/);
+  expect(dashboard).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership"><a [^>]*>&lt;KDEN&gt;<\/a> · Member<\/small>\s*<strong[^>]*><a [^>]*>Test/);
   expect(dashboard).not.toContain("Recent attendance");
   expect(dashboard).toContain("Level 60 · Human · Mage · Alliance · PvP");
   expect(dashboard).not.toMatch(/Class composition|Characters saved|<small>Level 60/);
@@ -617,4 +617,31 @@ it.each(["", "Unspecified","Forgotten <tree>"])("renders a manual historical PUG
   expect(page).toContain("1 / 1 attended");
   expect(page).toContain(spec.startsWith("Forgotten")?"Forgotten &lt;tree&gt;":"Unknown spec");
   expect(page).not.toMatch(/<tree>|Unspecified.jpg|undefined.jpg/);
+});
+
+it("saves a clock mode only for the authenticated account and labels single-clock pages",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const headers={"content-type":"application/x-www-form-urlencoded"};
+  const send=(cookie,form)=>call("/settings/time",cookie,headers,form);
+  expect((await send("","mode=local")).status).toBe(401);
+  expect((await send(session,"mode=unknown")).status).toBe(400);
+  accounts.mockResolvedValueOnce({saved:true});
+  expect((await send(session,"actor=other&mode=server")).url).toBe("/settings?saved");
+  expect(accounts).toHaveBeenLastCalledWith("setTimeDisplay",{actor:account.id,mode:"server"});
+  accounts.mockImplementation(async action=>action==="current"?{...account,timeDisplay:"server"}:{available:false});
+  expect((await call("/settings",session)).body).toContain('value="server" checked');
+  expect((await call("/dashboard",session)).body).toContain('data-clock="server"');
+  accounts.mockImplementation(async action=>action==="current"?account:{available:false});
+  expect((await call("/guilds",session)).body).toContain('data-clock="local"');
+});
+it("places one clock above both signed characters and links the correct profiles",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const signups=["One","Two"].map(name=>({id:name,name,mine:true,characterClass:"Mage",role:"DPS",spec:"Frost"}));
+  const event={key:"multi",guildName:"Example",title:"Example raid",startsAt:"2027-01-03T06:30:00Z",open:true,choices:[],signups};
+  accounts.mockImplementation(async action=>action==="current"?{...account,events:[event],guilds:[{key:"alpha",name:"Alpha",characterIds:["One","Two"]}]}:{available:false});
+  const page=(await call("/dashboard",session)).body;
+  expect(page.match(/class="clocks"/g)).toHaveLength(1);
+  expect(page.match(/class="playing"/g)).toHaveLength(2);
+  expect(page.indexOf('class="clocks"')).toBeLessThan(page.indexOf('class="playing"'));
+  for(const s of signups)expect(page).toContain('/guilds/alpha/roster?character='+s.name);
 });

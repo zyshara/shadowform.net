@@ -1,4 +1,4 @@
-import { spots, rosterPanel, auditPanel } from "./raid-roster.js";
+import { specIcon, spots, rosterPanel, auditPanel } from "./raid-roster.js";
 import { needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
@@ -32,6 +32,17 @@ function rankLabel(c) {
   return rank + (c.raidLeader ? ' · <span class="raidLeaderLabel">Raid Leader</span>' : "");
 }
 
+function characterProfile(c,list="/characters") {
+  const personal=list==="/characters";
+  const emptySpec='<span class="emptySpec" aria-label="Not set">—</span>';
+  return `<section class="memberProfile">
+    <div class="line"><div class="classLabel">${classIcon(c.characterClass,52)}
+      <div><small>${escape(c.characterClass)}</small><h2 style="color:${color(c.characterClass)}">${escape(c.name)}</h2></div></div>
+      <a href="${list}">← ${personal?"Characters":"Guild roster"}</a></div>
+    <dl><div><dt>${personal?"Level":"Rank"}</dt><dd>${personal?escape(c.level):rankLabel(c)}</dd></div>
+    <div><dt>Main Spec</dt><dd>${emptySpec}</dd></div><div><dt>Off Spec</dt><dd>${emptySpec}</dd></div></dl>
+  </section>`;
+}
 function roster(guild, query, list) {
   const q = text(query.q);
   const rows = guild.members.filter(c =>
@@ -40,13 +51,7 @@ function roster(guild, query, list) {
   const emptySpec = '<span class="emptySpec" aria-label="Not set">—</span>';
   if (typeof query.character === "string") {
     const c = guild.members.find(row=>row.name === query.character);
-    return `<section class="memberProfile">
-      <div class="line"><div class="classLabel">${classIcon(c.characterClass,52)}
-        <div><small>${escape(c.characterClass)}</small><h2 style="color:${color(c.characterClass)}">${escape(c.name)}</h2></div></div>
-        <a href="${list}">← Guild roster</a></div>
-      <dl><div><dt>Rank</dt><dd>${rankLabel(c)}</dd></div>
-      <div><dt>Main Spec</dt><dd>${emptySpec}</dd></div><div><dt>Off Spec</dt><dd>${emptySpec}</dd></div></dl>
-    </section>`;
+    return characterProfile(c,list);
   }
   return `<section class="guildRoster"><div class="line"><h2>Guild roster</h2><span>${rows.length} of ${guild.members.length} characters</span></div>
     <form class="tools"><input type="search" aria-label="Character or class" name="q" placeholder="Search character or class" value="${escape(q)}">
@@ -115,7 +120,7 @@ function overview(guild, events, home) {
       <section><h2>Raid History</h2>
         ${past.length ? '<ul class="history">' + past.map(e => `<li>
           <strong>${e.key ? `<a href="/raids/${escape(e.key)}">${escape(e.title)}</a>` : escape(e.title)}</strong>
-          <div class="historyTime"><small>Server time</small><time datetime="${escape(e.startsAt)}">${displayTime(e.startsAt,serverZone)}</time></div>
+          ${times(e.startsAt)}
           ${e.key ? `<a href="/raids/${escape(e.key)}">Attendance →</a>` : ""}
         </li>`).join("") + "</ul>" : "<p>No raids in the last 30 days.</p>"}</section>`;
 }
@@ -242,6 +247,21 @@ function attendanceBoard(e, edit) {
     </form><script type="module" src="/raid-board.js"></script>`;
 }
 
+function helpTip(id,label,copy) {
+  return `<span class="question"><button type="button" aria-expanded="false" aria-label="${label}" aria-describedby="${id}">?</button><span id="${id}" role="tooltip">${copy}</span></span>`;
+}
+function timeSettings(mode) {
+  const choices=[
+    ["auto","Show local and server time where applicable","Local on My Dashboard and Guilds. Both on guild pages, raid details, planning, scheduling and history."],
+    ["local","Show only local time","Use your device’s time for displayed dates and times."],
+    ["server","Show only server time","Use the in-game clock for displayed dates and times."]
+  ];
+  return `<section class="pref"><h2>Time display ${helpTip("timeHelp","About time display","Local time follows your device. Server time uses the US PvP realm clock. Calendar dates follow the displayed timezone. Always enter raid starts in server time.")}</h2>
+    <form method="post" action="/settings/time"><fieldset><legend>Choose which times to show</legend>
+    ${choices.map(([value,label,hint])=>`<label><input type="radio" name="mode" value="${value}" ${mode===value?"checked":""}><span><b>${label}</b><span>${hint}</span></span></label>`).join("")}
+    </fieldset><button>Save preference</button></form></section>`;
+}
+
 function guildDirectory(account,icon,query) {
   const mine=account.guilds || [];
   const keys=new Set(mine.map(g=>g.key));
@@ -254,15 +274,15 @@ function guildDirectory(account,icon,query) {
   function card(g,member) {
     const url=guildPath(g);
     const raids=groups.get(g.key)?.events || [];
+    const upcoming=(account.events||[]).filter(e=>e.guildKey===g.key && !e.past && !e.cancelled).length;
     const badge=icon(g,url) || `<span class="guildInitial" aria-hidden="true">${escape(Array.from(g.name)[0])}</span>`;
     return `<section class="directoryCard">
       <div class="directoryCover">
         ${g.banner ? `<img class="guildBanner" src="${url}/images/banner" alt="">` : ""}
-        ${badge}<div><small>Alliance · US PvP</small><h3>${guildTag(g.name)}</h3></div>
+        ${badge}<div><small>Alliance · US PvP</small><h3>${guildTag(g.name)}</h3>${member?`<span class="rankText">${rankLabel({inferred:g.rank})}</span>`:""}</div>
       </div>
       <div class="directoryBody">
-        <div class="line"><span>${raids.length || "No"} ${raids.length===1?"raid":"raids"} open for signup</span>
-          ${Number.isInteger(g.raiders)?`<span>${g.raiders} ${g.raiders===1?"Raider":"Raiders"}</span>`:""}</div>
+        ${member?`<div class="guildCounts">${Number.isInteger(g.raiders)?`<span>${g.raiders} Raider${g.raiders===1?"":"s"}</span>`:""}<span>${upcoming} Upcoming Raid${upcoming===1?"":"s"}</span><span>${raids.length} Open Signup${raids.length===1?"":"s"}</span></div>`:""}
         ${member ? `<div class="guildActions"><a class="button" href="${url}">View Guild →</a>
           ${g.canManage ? `<a class="button adminLink" href="${url}/admin">Guild Admin</a>` : ""}</div>`
           : `<div class="agenda">${summaries(raids,"",{showCounts:false})}</div>`}
@@ -272,7 +292,7 @@ function guildDirectory(account,icon,query) {
   const others=[...groups.values()].filter(g=>!keys.has(g.key));
   return `<div class="guildDirectory">
     <h2>My Guilds</h2><div class="directoryCards">${mine.map(g=>card(g,true)).join("") || "<section>No registered guild memberships yet.</section>"}</div>
-    <h2>Guilds Open for Signup</h2><div class="directoryCards">${others.map(g=>card(g,false)).join("") || "<section>No other guilds have raids you can sign up for right now.</section>"}</div>
+    <h2>Guilds with Open Signups ${helpTip("openHelp","About open signups","Some guilds welcome players from outside their guild. Raids appear here when one of your characters can sign up. Officers decide who gets a spot.")}</h2><div class="directoryCards">${others.map(g=>card(g,false)).join("") || "<section class='signupEmptyState'><h3>No open signups right now</h3><p>Raids from other guilds accepting outside players will appear here.</p></section>"}</div>
     ${account.plannerOwner ? `<details class="registry" ${"registrationFailed" in query?"open":""}><summary>Guild Registry · ${account.directory?.length || 0}</summary>
       <p>Register a WoW Forever US PvP Alliance guild by its in-game name. Registered rosters refresh every 30 minutes.</p>
       <form class="tools" action="/guilds/register" method="post"><input required maxlength="80" name="name" aria-label="Guild name" placeholder="Guild name"><button>Register guild</button></form>
@@ -319,9 +339,9 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const event = account?.events?.find(e => path === "/raids/" + e.key);
   const events = account?.events || [];
   const pending = events.filter(e => e.signups.some(row => needsConfirmation(e,row)));
-  const reminders = pending.length ? `<aside class="reminders" aria-label="Raid confirmations">
+  const reminders = pending.length && ["/","/dashboard"].includes(path) ? `<aside class="reminders" aria-label="Raid confirmations">
     <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20Z M12 10v4 M12 17v.2"/></svg>
-    <div>${pending.map(e => `<div>Confirm your spot for <a href="/raids/${encodeURIComponent(e.key)}#confirm-spot">${escape(e.title)} →</a></div>`).join("")}</div>
+    <div>${pending.map(e => `<div>Confirm your spot for <a href="/raids/${encodeURIComponent(e.key)}#confirm-spot">${escape(e.title)} →</a> <span class="leftTime" data-due="${escape(e.confirmBy||e.startsAt)}"></span></div>`).join("")}</div>
   </aside>` : "";
   function raidHost(event) {
     const g=memberships.find(group=>group.key===event.guildKey);
@@ -329,6 +349,17 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       '<span class="guildInitial" aria-hidden="true">'+escape(Array.from(event.guildName || "?")[0])+'</span>';
     const name=badge+guildTag(event.guildName);
     return `<div class="line eventHost">${g ? `<a href="${guildPath(g)}">${name}</a>` : `<span>${name}</span>`}<small>${escape(event.visibility)}</small></div>`;
+  }
+  const characterLink=(id,name)=>{
+    const group=memberships.find(g=>g.characterIds?.includes(id));
+    return group?guildPath(group)+"/roster?character="+encodeURIComponent(name):"/characters?character="+encodeURIComponent(id);
+  };
+  function players(event){
+    return event.signups.filter(s=>s.mine).map(s=>{
+      const spec=s.assigned?.spec || s.spec,role=s.assigned?.role || s.role;
+      return `<div class="playing"><a href="${characterLink(s.id,s.name)}" style="color:${color(s.characterClass)}">${classIcon(s.characterClass,17)}${escape(s.name)}</a>
+        ${role?`<span>${specIcon(s.characterClass,spec,role)}${[spec,role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
+    }).join("");
   }
   const myGuilds = memberships.map(g => `<section class="guildSection">
     <small class="guildEyebrow">Alliance · US PvP</small>
@@ -341,7 +372,9 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
   const nav = [["/dashboard","My Dashboard"], ["/guilds","Guilds"], ["/characters","Characters"], ["/settings","Account"]];
   const current = path === "/" || scheduling || event ? "/dashboard" : guildView ? "/guilds" : path;
   const editing = event?.manager && ("edit" in query || "duplicate" in query);
-  const notice = "guildRequired" in query ? "We couldn’t verify a level 60 character in KDEN or CUZZOS. Check your Battle.net account or try again after the next roster refresh."
+  const notice = settings && "saved" in query ? "Time preference saved."
+    : settings && "failed" in query ? "Unable to save your time preference."
+    : "guildRequired" in query ? "We couldn’t verify a level 60 character in KDEN or CUZZOS. Check your Battle.net account or try again after the next roster refresh."
     : "profileUnavailable" in query ? "We couldn’t load your WoW Forever characters. Allow Battle.net profile access and try again."
     : "privateBeta" in query ? "The planner is currently open only to the site owner."
     : "registrationFailed" in query ? "Could not verify the guild. Check the name, faction and realm, then try again."
@@ -376,13 +409,14 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     : sync?.error ? "Blizzard could not load the roster. Try refreshing again."
     : sync?.empty ? "No level 60 characters found." : "";
   const chars = account?.characters || [];
-  const characters = `<section><h2>${characterPage ? "WoW Forever · US" : "My Characters"}</h2>
+  const selectedCharacter=characterPage && query.character && chars.find(c=>c.blizzardId===query.character);
+  const characters = selectedCharacter ? characterProfile({...selectedCharacter,name:[selectedCharacter.firstName,selectedCharacter.lastName].filter(Boolean).join(" ")}) : `<section><h2>${characterPage ? "WoW Forever · US" : "My Characters"}</h2>
     ${chars.map(c => {
       const name = [c.firstName,c.lastName].filter(Boolean).join(" ");
-      const verified = memberships.find(g => g.characterIds.includes(c.blizzardId));
+      const verified = memberships.find(g => g.characterIds?.includes(c.blizzardId));
       return `<article class="characterCard">${classIcon(c.characterClass, 56)}
-      <div>${verified ? `<small class="membership">${guildTag(verified.name)} · Guild member</small>` : ""}
-      <strong style="color:${color(c.characterClass)}">${escape(name)}</strong>
+      <div>${verified ? `<small class="membership"><a href="${guildPath(verified)}">${guildTag(verified.name)}</a> · Member</small>` : ""}
+      <strong style="color:${color(c.characterClass)}"><a href="${characterLink(c.blizzardId,name)}">${escape(name)}</a></strong>
       <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
       </div></article>`;
     }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
@@ -392,7 +426,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
-    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account Settings" : characterPage ? "Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
       ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}</div>` : ""}
     ${admin || planning ? `<a href="${home}">← Guild overview</a>` : ""}
@@ -401,12 +435,14 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     <div class="guildActions">${!listing ? `<a class="button" href="${list}">View roster →</a>${scheduleLink(guild,"button adminLink")}` : `<a href="${home}">← Guild overview</a>`}
     ${full && guild.canManage && !picker?.view ? `<a class="button adminLink" href="${home}/planner">Raid Planner →</a>` : ""}
     ${guild.canBrand ? `<a class="button adminLink" href="${home}/admin">${cog}Guild admin</a>` : ""}</div>` : ""}</div></div>`;
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const preference=["local","server"].includes(account?.timeDisplay)?account.timeDisplay:"auto";
+  const clockMode=preference==="auto" && ["/","/dashboard","/guilds"].includes(path)?"local":preference;
+  return `<!doctype html><html lang="en" data-clock="${clockMode}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${listing ? (query.character ? escape(query.character)+" · " : "") + guildName + " roster · " : ""}${title}</title><style>${css}${event && !editing ? rosterCss : ""}</style><script type="module" src="/raid-time.js"></script>
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap${event?.template?.size===40 && !editing?" largeRaid":""}">${controls.banner || ""}${reminders}${banner}${notice ? `<p role="alert">${notice}</p>` : ""}
-    ${!account || settings ? accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
+    ${!account ? accountPanel : settings ? timeSettings(preference)+accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event,raidGuildIdentity(event,memberships))
       : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
       : event ? spots(event,classIcon) + raidDetails(event,memberships)
@@ -415,7 +451,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
           ? attendanceBoard(event,true) : rosterPanel(event,classIcon,color) : "")
         + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "") + auditPanel(event)
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
-      : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost)}</div><aside>${characters}</aside></div>`}
+      : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost,players)}</div><aside>${characters}</aside></div>`}
     <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;
 }
 

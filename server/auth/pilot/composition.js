@@ -1,5 +1,6 @@
 "use strict";
-const {runs,key,members=[],guildSlug}=JSON.parse(document.querySelector("#data").textContent);
+const {runs,key,members=[],guildSlug,timeDisplay}=JSON.parse(document.querySelector("#data").textContent);
+const zones=timeDisplay==="local"?[undefined]:timeDisplay==="server"?["America/Chicago"]:["America/Chicago",undefined];
 const root=document.querySelector("#planner"), modal=document.querySelector("#modal");
 const template=runs[0].template, roles=["Tank","Healer","Melee","Ranged"];
 const esc=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -64,7 +65,7 @@ function skills(s,pool=false){
 const classColor=s=>({Warrior:"#c79c6e",Paladin:"#f58cba",Druid:"#ff7d0a",Priest:"#fff",Warlock:"#ad98e2",Hunter:"#abd473",Mage:"#69ccf0",Shaman:"#449aff",Rogue:"#fff569"})[s.characterClass]||"#fff";
 function card(s,pool=false){
  const original=live(s),r=runs[s.i];
- const status=pool?people[s.person].entries.filter(eligible).map(t=>`<span class="token" title="${title(runs[t.i])} · ${fmt(runs[t.i].startsAt,"America/Chicago")}">${esc(runs[t.i].icon)}</span>`).join(""):s.assignment==="bench"?"Benched":!published?"Assigned":s.manual?"Manual":original.confirmed?"✓ Confirmed":Date.now()>=Date.parse(r.confirmBy)?"Overdue":"Pending";
+ const status=pool?people[s.person].entries.filter(eligible).map(t=>`<span class="token" title="${title(runs[t.i])} · ${fmt(runs[t.i].startsAt,zones[0])}">${esc(runs[t.i].icon)}</span>`).join(""):s.assignment==="bench"?"Benched":!published?"Assigned":s.manual?"Manual":original.confirmed?"✓ Confirmed":Date.now()>=Date.parse(r.confirmBy)?"Overdue":"Pending";
  const color=classColor(s);
  return `<div class="seat" style="--ink:${color}" draggable="${!published}" data-player="${s.i}:${s.j}">
  <button class="person" data-action="choose:${s.i}:${s.j}" ${published?"disabled":""}><img src="/class-icons/${esc(s.characterClass.toLowerCase())}.jpg" alt=""><span class="who"><b>${esc(s.name)}</b><em>${esc(s.characterClass)}${s.status==="Late"?" · Late":""}${s.duty?" · "+esc(s.duty):""}</em></span></button>
@@ -145,8 +146,8 @@ function run(r){
   const slot=i*5+j+1,s=filled.find(t=>t.slot===slot);
   return `<div data-drop="${r.i}:${slot}">${s?card(s):button("＋ Open seat","pick:"+r.i+":"+slot,"seat empty",published)}</div>`
  }).join("")}</div>`).join("");
- return `<section class="panel run ${tab===r.i+1?"active":""}"><div class="panelHead"><div class="row"><h2><a href="/raids/${esc(r.key)}">${title(r)}</a></h2><span class="counter">${filled.length} / ${template.size}</span></div>
- <div class="times">${clocks}</div><div class="response">${summary}</div></div><div class="stats">${stats}</div><div class="parties">${parties}</div>
+ return `<section class="panel run ${tab===r.i+1?"active":""}"><div class="panelHead"><div class="response">${summary}</div><div class="row"><h2><a href="/raids/${esc(r.key)}">${title(r)}</a></h2><span class="counter">${filled.length} / ${template.size}</span></div>
+ <div class="times">${clocks}</div></div><div class="stats">${stats}</div><div class="parties">${parties}</div>
  <div data-drop="${r.i}:0"><div class="row groupTitle"><h3>Bench</h3><span>${bench.length}</span></div>${bench.map(s=>card(s)).join("")}${published?"":button("＋ Add to bench","pick:"+r.i+":0","seat empty")}</div></section>`
 }
 function render(){
@@ -228,7 +229,7 @@ function selected(s){
  return choice && spec(s,choice) ? choice : "primary";
 }
 function clocksFor(r,deadline=false){
- return ["America/Chicago",undefined].map(zone=>`<span><small>${zone?"Server time":"Your local time"}</small>${fmt(r.startsAt,zone)}${deadline?`<time>Confirm by ${fmt(r.confirmBy,zone,false)}</time>`:""}</span>`).join("");
+ return zones.map(zone=>`<span><small>${zone?"Server time":"Your local time"}</small>${fmt(r.startsAt,zone)}${deadline?`<time>Confirm by ${fmt(r.confirmBy,zone,false)}</time>`:""}</span>`).join("");
 }
 function choose(s){
  const entries=people[s.person].entries.filter(eligible);

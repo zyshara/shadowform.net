@@ -84,7 +84,7 @@ function dateTab(date) {
   const part=options=>new Date(date).toLocaleDateString("en-US",{timeZone:serverZone,...options});
   return `<div class="dateTab" aria-label="Server date"><small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}</div>`;
 }
-function dashboardHeading(e,mine) {
+function dashboardHeading(e,mine,players) {
   const url="/raids/"+esc(e.key);
   const action=(label,anchor,style)=>`<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
   const badge=(label,style)=>`<span class="raidStatus ${style}">${label}</span>`;
@@ -102,23 +102,23 @@ function dashboardHeading(e,mine) {
   const type=e.template ? esc(e.template.name)+" "+esc(e.template.size)+"m" : "";
   const meta=[type,mine?.status==="Late" ? "Arriving late" : ""].filter(Boolean).join(" · ");
   return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(e.title)}</strong></a>
-    ${meta ? `<div class="raidType">${meta}</div>` : ""}</div>${state}</div>`;
+    ${meta ? `<div class="raidType">${meta}</div>` : ""}${times(e.startsAt)}${players?.(e) || ""}</div>${state}</div>`;
 }
 
-export function summaries(events, empty, { host, showCounts = true } = {}) {
+export function summaries(events, empty, { host, players, showCounts = true } = {}) {
   return events.map(e => {
     const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
     return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
-      ${!showCounts ? dashboardHeading(e,mine) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      ${!showCounts ? dashboardHeading(e,mine,players) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
       <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>`}
-      ${times(e.startsAt)}${showCounts ? `<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p>` : !e.open && !e.past ? "<p>Signups closed</p>" : ""}</article>`;
+      ${showCounts ? times(e.startsAt) : ""}${showCounts ? `<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p>` : !e.open && !e.past ? "<p>Signups closed</p>" : ""}</article>`;
   }).join("") || `<p>${empty}</p>`;
 }
-export function dashboard(account, guildMarkup, host) {
+export function dashboard(account, guildMarkup, host, players) {
   const events = account.events || [];
   const upcoming = events.filter(e => !e.cancelled && !e.past && e.signups.some(s => s.mine));
   return `<section class="upcoming"><h2>My Upcoming Raids</h2>
-    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,showCounts:false})}</section>
+    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,players,showCounts:false})}</section>
     ${guildMarkup}`;
 }
 

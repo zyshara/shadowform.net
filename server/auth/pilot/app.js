@@ -153,6 +153,14 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     res.cookie(session, token, { ...cookie, maxAge });
     res.redirect(303, "/");
   });
+  app.post("/settings/time",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
+    const active=await sessions.get(read(req,session));
+    if(!active)return res.sendStatus(401);
+    const mode=req.body?.mode;
+    if(!["auto","local","server"].includes(mode))return res.sendStatus(400);
+    const result=await accounts("setTimeDisplay",{actor:active.actor,mode});
+    return res.redirect(303,result?.saved?"/settings?saved":"/settings?failed");
+  });
   app.post("/api/account/logout", async (req, res) => {
     await sessions.delete(read(req, session));
     await attempts.delete(read(req, attempt));
@@ -291,7 +299,9 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
         const page=member.kden || member.key===guild?.key ? guild :
           await accounts("guildPage",{actor:account.id,key:member.key}).catch(()=>null);
         if (!page?.available) return member;
-        return {...member,banner:page.banner,icon:page.icon,raiders:page.members.length};
+        const mine=page.members.filter(c=>c.mine || member.characterIds?.includes(c.id));
+        const rank=["Guild Master","Officer"].find(r=>mine.some(c=>c.inferred===r)) || "Member";
+        return {...member,rank,banner:page.banner,icon:page.icon,raiders:page.members.length};
       }));
       account={...account,guilds:cards};
     }
@@ -316,7 +326,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
       const members=guild?.canManage && guild.key===raid.guildKey
         ? guild.members.map(({id,name,characterClass,specs})=>({id,name,characterClass,specs})) : [];
       const guildSlug=raid.guildKey==="forever:us:35728"?"kden":encodeURIComponent(raid.guildKey);
-      const data=JSON.stringify({runs,key:raid.key,members,guildSlug}).replaceAll("<","\\u003c");
+      const data=JSON.stringify({runs,key:raid.key,members,guildSlug,timeDisplay:account.timeDisplay}).replaceAll("<","\\u003c");
       return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
     }
     const html=renderPlanner({

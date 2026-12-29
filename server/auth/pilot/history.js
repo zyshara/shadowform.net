@@ -1,6 +1,6 @@
 "use strict";
 document.body.classList.add("archive");
-const {runs:[raid],members,preview}=JSON.parse(document.querySelector("#data").textContent);
+const {runs:[raid],members,preview,timeDisplay}=JSON.parse(document.querySelector("#data").textContent);
 const root=document.querySelector("#planner"),modal=document.querySelector("#modal");
 const size=raid.template.size;
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -21,7 +21,7 @@ for(const s of original)if(raid.rows[s.index].slot==null && (raid.rows[s.index].
 let rows=structuredClone(original),stack=[],query="",selected=null,tab=1,picked=null,drag=null,saving=false;
 const dirty=()=>JSON.stringify(rows)!==JSON.stringify(original);
 const title=esc(raid.icon+" "+raid.title);
-const when=["America/Chicago",undefined].map(timeZone=>`<span><small>${timeZone?"Server time":"Your local time"}</small>${new Date(raid.startsAt).toLocaleString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</span>`).join("");
+const when=(timeDisplay==="local"?[undefined]:timeDisplay==="server"?["America/Chicago"]:["America/Chicago",undefined]).map(timeZone=>`<span><small>${timeZone?"Server time":"Your local time"}</small>${new Date(raid.startsAt).toLocaleString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</span>`).join("");
 function change(fn){
  stack.push(structuredClone(rows));fn();picked=null;selected=null;render();
 }

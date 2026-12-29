@@ -174,3 +174,6 @@ dialog:has(.proposalNote)>.actions{margin:0 18px 18px}
 .archive .seat .person{min-width:135px}
 .archive .run .seat select{margin-left:auto}
 @container(max-width:690px){.archive .run .parties{grid-template-columns:1fr}}
+
+.run .panelHead .response{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.run .times:has(>span:only-child){grid-template-columns:1fr}

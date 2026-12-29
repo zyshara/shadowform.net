@@ -13,7 +13,7 @@ const glyphs={
   Assassination:["#955e29","M28 3L23 16 13 23 8 18Z M4 17L16 29 18 27 6 15Z"],
   Subtlety:["#57457a","M20 2Q5 19 30 22A15 15 0 1 1 20 2"]
 };
-function specIcon(cls,spec,role){
+export function specIcon(cls,spec,role){
   const tree=spec==="Shadow Magic"?"Shadow":spec==="Feral Combat"?(role==="Tank"?"Bear":"Feral"):spec;
   const image=images.has(cls+tree)?cls+tree:tree;
   if(images.has(image))return `<img alt="" src="/role-icons/${image}.jpg">`;
