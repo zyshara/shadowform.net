@@ -437,7 +437,7 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
       <div>${verified ? `<small class="membership"><a href="${guildPath(verified)}">${guildTag(verified.name)}</a> · Member</small>` : ""}
       <strong style="color:${color(c.characterClass)}"><a href="${"/characters?character="+encodeURIComponent(c.blizzardId)}">${escape(name)}</a></strong>
       <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
-      ${characterPage?`<div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec)}</span><span>Off Spec ${treeLabel(c,c.offSpec)}</span></div>`:""}</div></article>`;
+      ${characterPage?`<div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec)}</span>${c.offSpec?`<span>Off Spec ${treeLabel(c,c.offSpec)}</span>`:""}</div>`:""}</div></article>`;
     }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
     ${status ? `<p role="status">${status}</p>` : ""}
     ${account?.providers?.includes("battlenet") && providers.get("battlenet")

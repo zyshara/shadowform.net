@@ -150,6 +150,10 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(characters).toMatch(/Main Spec.*Fire.*Off Spec.*Frost/);
   accounts.mockResolvedValueOnce({...account,plannerOwner:true,characters:[]});
   expect((await call("/characters?character=999",session)).status).toBe(404);
+  accounts.mockResolvedValueOnce({...account,characters:[{blizzardId:"123",firstName:"Test",characterClass:"Mage",mainSpec:"Fire"}]});
+  const single=(await call("/characters",session)).body;
+  expect(single).toContain("Main Spec");
+  expect(single).not.toContain("<span>Off Spec");
   expect(characters).not.toContain("Last imported");
   expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership"><a [^>]*>&lt;KDEN&gt;<\/a> · Member<\/small>\s*<strong[^>]*><a [^>]*>Test/);
   expect(characters).toContain("<h1>Your Characters</h1>");

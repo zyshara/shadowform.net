@@ -93,7 +93,7 @@ function render(){
  <div class="intro"><small>WoW Forever · US ${region}</small>
  <h1 style="color:${color}">${name}</h1>
  <div class="bio"><img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">${bio}</div>
- <div class="specs">${current.map(badge).join('')}</div>
+ <div class="specs">${current.filter((spec,i)=>!i || spec).map(badge).join('')}</div>
  ${canEdit()?'<button id="edit" class="'+(role==='Admin'?'adminLink':'')+'"><span aria-hidden="true">⚙</span> Edit Character</button>':''}
  </div></div>
  ${summaries()}<section id="records"></section>
@@ -114,7 +114,7 @@ function openEditor(){
  <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="${role==='Admin'?'adminLink':''}">Save changes</button></div></form>`;
  function update(){
   for(const [i,el] of [$('#primary'),$('#secondary')].entries()){
-    el.replaceChildren(new Option('Not set',''),...choices.filter(c=>!i||c!==draft[0]).map(c=>new Option(c,c)));
+    el.replaceChildren(new Option(i?'None':'Not set',''),...choices.filter(c=>!i||c!==draft[0]).map(c=>new Option(c,c)));
     el.value=draft[i];el.disabled=!!i&&!draft[0];
   }
   $('#reason').textContent=draft[0]?'Off Spec is optional. Existing raid signups stay unchanged.':'Choose a Main Spec to unlock Off Spec.';
