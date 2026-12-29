@@ -2,15 +2,15 @@
 'use strict';
 
 // Forever US talent trees. A variant changes the role, never the stored tree name.
-// The fourth column overrides the default icon key. Null uses the inline glyph.
+// The fourth column overrides the default icon key. The default is the tree name.
 const definitions = {
   Warrior: [['Arms','Melee'],['Fury','Melee'],['Protection','Tank']],
-  Paladin: [['Holy','Healer','','PaladinHoly'],['Protection','Tank','','PaladinProtection'],['Retribution','Melee','',null]],
-  Hunter: [['Beast Mastery','Ranged','',null],['Marksmanship','Ranged'],['Survival','Ranged']],
-  Rogue: [['Assassination','Melee','',null],['Combat','Melee'],['Subtlety','Melee','',null]],
+  Paladin: [['Holy','Healer','','PaladinHoly'],['Protection','Tank','','PaladinProtection'],['Retribution','Melee']],
+  Hunter: [['Beast Mastery','Ranged','','BeastMastery'],['Marksmanship','Ranged'],['Survival','Ranged']],
+  Rogue: [['Assassination','Melee'],['Combat','Melee'],['Subtlety','Melee']],
   Priest: [['Discipline','Healer'],['Holy','Healer','','PriestHoly'],['Shadow Magic','Ranged','','Shadow']],
-  Shaman: [['Elemental Combat','Ranged','',null],['Enhancement','Melee','',null],['Restoration','Healer']],
-  Mage: [['Arcane','Ranged'],['Fire','Ranged','',null],['Frost','Ranged']],
+  Shaman: [['Elemental Combat','Ranged','','Elemental'],['Enhancement','Melee'],['Restoration','Healer','','ShamanRestoration']],
+  Mage: [['Arcane','Ranged'],['Fire','Ranged'],['Frost','Ranged']],
   Warlock: [['Affliction','Ranged'],['Demonology','Ranged'],['Destruction','Ranged']],
   Druid: [['Balance','Ranged'],['Feral Combat','Tank','Bear','Bear'],
     ['Feral Combat','Melee','Cat','Feral'],['Restoration','Healer']],

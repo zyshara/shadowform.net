@@ -121,7 +121,7 @@ for (const characterClass of classes)
         const html = spot(s, { past });
         expect(html).toContain(v.label);
         expect(html).toContain("/role-icons/" + v.group + ".svg");
-        expect(html).toContain(v.icon ? "/role-icons/" + v.icon + ".jpg" : "<svg");
+        expect(html).toContain("/role-icons/" + v.icon + ".jpg");
       }
     });
   }

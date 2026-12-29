@@ -1,5 +1,9 @@
 # Change notes
 
+## Specialization artwork
+
+Replaced seven placeholder glyphs and added a separate Restoration Shaman image. Tests require a distinct local JPEG for every supported variant. New artwork comes from the Wowhead icon CDN.
+
 ## Character navigation
 
 Guild leadership names link to guild roster profiles. Character records open on Upcoming Raids, followed by Raid History and Loot History.

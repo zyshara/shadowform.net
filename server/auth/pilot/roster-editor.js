@@ -1,6 +1,5 @@
 import { raidTitle } from "./raid-title.js";
 import { classes, variantsFor, resolveSpec, compositionGroup, compatibleRole } from "./forever-specs.js";
-import { specIcon } from "./spec-icon.js";
 
 const {
   runs,
@@ -518,7 +517,7 @@ const colors = {
 const picture = (path) => `<img alt="" src="/${path}">`;
 const portrait = (c) => (classes.includes(c) ? picture("class-icons/" + c.toLowerCase() + ".jpg") : "?");
 const badge = (v) =>
-  v?.icon ? picture("role-icons/" + v.icon + ".jpg") : v ? specIcon("", v.spec, v.role) : "";
+  v?.icon ? picture("role-icons/" + v.icon + ".jpg") : "";
 const duty = (g) =>
   ["Melee", "Ranged", "Tank", "Healer"].includes(g) ? picture("role-icons/" + g + ".svg") : "";
 const position = (n) => (n ? "Party " + Math.ceil(n / 5) + " · Seat " + (((n - 1) % 5) + 1) : "Unseated");

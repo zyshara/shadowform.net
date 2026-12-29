@@ -6,6 +6,8 @@ import {specIcon} from "./raid-roster.js";
 const cls="Druid", tree="Feral Combat";
 it("keeps class tree lists unique while resolving every configured variant",()=>{
   expect(classes).toHaveLength(9);
+  const variants = classes.flatMap(variantsFor);
+  expect(new Set(variants.map(v=>v.icon)).size).toBe(variants.length);
   for(const characterClass of classes){
     const trees=specsFor({characterClass});
     expect(trees).toHaveLength(3);
@@ -13,8 +15,9 @@ it("keeps class tree lists unique while resolving every configured variant",()=>
       expect(trees).toContain(v.spec);
       expect(resolveSpec(characterClass,v.spec,v.role)).toBe(v);
       if(v.spec!==tree)expect(resolveSpec(characterClass,v.spec)).toBe(v);
-      if(v.icon)expect(existsSync(new URL("./role-icons/"+v.icon+".jpg",import.meta.url))).toBe(true);
-      expect(specIcon(characterClass,v.spec,v.role)).toMatch(/^<(img|svg)/);
+      expect(v.icon).toMatch(/^[A-Za-z]+$/);
+      expect(existsSync(new URL("./role-icons/"+v.icon+".jpg",import.meta.url))).toBe(true);
+      expect(specIcon(characterClass,v.spec,v.role)).toContain("/role-icons/"+v.icon+".jpg");
     }
   }
 });
