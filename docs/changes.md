@@ -1,5 +1,9 @@
 # Change notes
 
+## Explorer approval pass
+
+Buttons, badges, iconography, tooltips and B2 panel headers are approved in the owner explorer. The SVG gallery replaces the font comparison. These examples remain isolated from live planner controls.
+
 ## Phase 1 component explorer
 
 Eight interactive examples start in review. Owner access is required for the page and module, including during preview sessions where access is denied. No planner components have been migrated.
