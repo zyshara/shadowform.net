@@ -1,3 +1,4 @@
+import {raidTitle} from "./raid-title.js";
 import { resolveSpec,specLabel } from "./forever-specs.js";
 import { displayTime, serverZone } from "./raid-time.js";
 const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -102,18 +103,18 @@ function dashboardHeading(e,mine,players) {
   else state=badge("Signed Up","waiting");
   const type=e.template ? esc(e.template.name)+" "+esc(e.template.size)+"m" : "";
   const meta=[type,mine?.status==="Late" ? "Arriving late" : ""].filter(Boolean).join(" · ");
-  return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(e.title)}</strong></a>
+  return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(raidTitle(e))}</strong></a>
     ${meta ? `<div class="raidType">${meta}</div>` : ""}${times(e.startsAt)}${players?.(e) || ""}</div>${state}</div>`;
 }
 
 export function summaries(events, empty, { host, players, showCounts = true } = {}) {
   return events.map(e => {
     if(e.cancelled)return `<article class="event cancelNotice">${showCounts?"":dateTab(e.startsAt)}
-      ${host?host(e):""}<div class="raidHeading"><div><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      ${host?host(e):""}<div class="raidHeading"><div><a href="/raids/${esc(e.key)}"><strong>${esc(raidTitle(e))}</strong></a>
       ${times(e.startsAt)}<p>${esc(e.cancelReason || "No reason recorded.")}</p></div><small>Cancelled</small></div></article>`;
     const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
     return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
-      ${!showCounts ? dashboardHeading(e,mine,players) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      ${!showCounts ? dashboardHeading(e,mine,players) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(raidTitle(e))}</strong></a>
       <a href="/raids/${esc(e.key)}">${e.past ? "Attendance" : mine ? needsConfirmation(e,mine) ? "Confirm spot" : esc(mine.placement) : e.open && e.choices.length ? "Sign up" : "View"} →</a></div>`}
       ${showCounts ? times(e.startsAt) : ""}${showCounts ? `<p>${counts(e)}${!e.open && !e.past ? " · Signups closed" : ""}</p>` : !e.open && !e.past ? "<p>Signups closed</p>" : ""}</article>`;
   }).join("") || `<p>${empty}</p>`;
@@ -170,7 +171,7 @@ export function detail(e,classIcon,color) {
   function alternatives(s) {
     if (!s.otherRuns?.length) return "";
     return s.otherRuns.map(r=>`<div class="alternate"><small>${r.placed ? "Placed elsewhere" : "Also signed up · " + esc(r.status)}</small>
-      <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(r.title)} →</a>` : esc(r.title)}
+      <br>${r.key ? `<a href="/raids/${esc(r.key)}">${esc(raidTitle(r))} →</a>` : esc(raidTitle(r))}
       ${times(r.startsAt)}</div>`).join("");
   }
   const defaultRole=(c,tree,role)=>resolveSpec(c.characterClass,tree,role)?.role || "";
@@ -186,7 +187,7 @@ export function detail(e,classIcon,color) {
   }
   if (e.past && !e.signups.length) return '<section><h2>Attendance</h2><p>No signups recorded.</p></section>';
   return `<div class="raids signupLayout raidSignup"><section><div class="line"><h2>Your Signup</h2><small>${e.open ? "Open" : "Closed"}</small></div>${e.past ? "" : `
-    <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || e.title)} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot by the confirmation deadline.</b></p></details>
+    <details><summary>How signups work</summary><p>Please sign up for every ${esc(e.template?.name || raidTitle(e))} time slot you can attend this week. Officers will assign you to one group based on your availability and the roles each group needs. <b>Once assigned, you must confirm your spot by the confirmation deadline.</b></p></details>
     ${signed.map(mine=>`<article><strong>${esc(mine.name)} · ${esc(mine.placement)}</strong>
       ${mine.assigned ? `<p>${esc(mine.assigned.role)} · ${esc(specLabel(mine.characterClass,mine.assigned.spec,mine.assigned.role))}</p>` : ""}
       ${mine.assignment === "bench" ? "<p>You’re on standby. If an officer moves you into a seat, confirm it here.</p>" : ""}

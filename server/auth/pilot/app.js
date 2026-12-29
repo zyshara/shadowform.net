@@ -198,7 +198,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/delete","/raids/restore","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
@@ -322,7 +322,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     }
     const target=req.params.slug==="kden" ? "forever:us:35728" : req.params.slug;
     const raid=req.params.key && account?.events?.find(e=>e.key===req.params.key);
-    const focus=target || ((owner || (raid?.manager && "plan" in req.query)) && raid?.guildKey);
+    const focus=target || raid?.guildKey;
     if (sample && ((target && target!==view.key) || (req.params.key && !raid) ||
         (!sample.guild.canManage && (req.path.endsWith("/admin") || req.path==="/raids/new" || "edit" in req.query || "duplicate" in req.query)))) {
       return res.redirect(303,"/dashboard");

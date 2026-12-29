@@ -1,3 +1,4 @@
+import {raidTitle} from "./raid-title.js";
 import {playerForm,setupManual} from "./player-form.js";
 import {specPicker} from "./spec-picker.js";
 import { compositionGroup, resolveSpec, specLabel } from "./forever-specs.js";
@@ -10,7 +11,7 @@ const esc=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replac
 const button=(label,action,cls="",disabled=false)=>`<button class="${cls}" data-action="${action}" ${disabled?"disabled":""}>${label}</button>`;
 const icon=role=>`<img class="role" src="/role-icons/${role}.svg" alt="${role}">`;
 const fmt=(iso,timeZone,month=true)=>new Date(iso).toLocaleString("en-US",{weekday:"short",month:month?"short":undefined,day:month?"numeric":undefined,hour:"numeric",minute:"2-digit",timeZone,timeZoneName:month?"short":undefined});
-const title=r=>esc(r.icon+" "+r.title);
+const title=r=>esc(raidTitle(r));
 const active=s=>["Available","Late","Invited"].includes(s.status);
 const seated=s=>s.assignment==="primary"||s.assignment==="flex";
 const spec=(s,a)=>a==="flex"?s.flexSpec:s.spec;
@@ -180,7 +181,7 @@ function playerDialog(remove,run,player){
  if(remove){
    const select=form.querySelector("select");
    select.add(new Option("Choose player and run",""));
-   entries.forEach(({r,t},index)=>select.add(new Option(t.name+" · "+r.icon+" "+r.title+" · "+fmt(r.startsAt,"America/Chicago"),String(index),false,r===run && t.id===player?.id)));
+   entries.forEach(({r,t},index)=>select.add(new Option(t.name+" · "+raidTitle(r)+" · "+fmt(r.startsAt,"America/Chicago"),String(index),false,r===run && t.id===player?.id)));
    select.onchange=()=>{
      const item=entries[select.value];
      f.confirm.checked=false;
@@ -189,7 +190,7 @@ function playerDialog(remove,run,player){
    select.onchange();
  }else{
    setupManual(form);
-   for(const r of runs)f.key.add(new Option(r.icon+" "+r.title+" · "+fmt(r.startsAt,"America/Chicago"),r.key,false,r.key===key));
+   for(const r of runs)f.key.add(new Option(raidTitle(r)+" · "+fmt(r.startsAt,"America/Chicago"),r.key,false,r.key===key));
    f.key.onchange=()=>{f.revision.value=runs.find(r=>r.key===f.key.value).revision};
    f.key.onchange();
  }

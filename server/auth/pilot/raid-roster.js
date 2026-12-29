@@ -39,12 +39,12 @@ function flag(status){
   const tone=["Confirmed","Present"].includes(status)?"good":["Pending","Late","Waiting","Benched"].includes(status)?"wait":["Overdue","Absent","Declined"].includes(status)?"bad":"";
   return `<span class="flag ${tone}">${esc(status)}</span>`;
 }
-export function spots(e,photo){
+export function spots(e,photo,rosterName){
   return e.signups.filter(s=>s.mine).map(s=>{
     const status=state(e,s);
     const hint=({Tentative:"Your signup is tentative. Update your availability when you know.",Waiting:"Waiting for placement. You can confirm once an officer publishes your spot.",Benched:"You’re on standby. No confirmation needed unless you’re promoted.",Overdue:"The confirmation deadline has passed. Contact an officer."})[status];
     const action=needsConfirmation(e,s)?`<form id="confirm-spot" method="post" action="/raids/confirm">${hidden("key",e.key)}${hidden("ticket",s.ticket)}<button>Confirm my spot</button></form>`:flag(status);
-    return `<section class="spotBox">${photo(s.characterClass,44)}<div class="spotIdentity"><small>Your Spot</small><b>${esc(s.name)}</b>${hint?`<span>${hint}</span>`:""}</div><div class="spotInfo">${bits(s)}${s.group?" · Group "+esc(s.group):""}</div>${action}</section>`;
+    return `<section class="spotBox">${photo(s.characterClass,44)}<div class="spotIdentity"><small>Your Spot</small><b>${rosterName(s)}</b>${hint?`<span>${hint}</span>`:""}</div><div class="spotInfo">${bits(s)}${s.group?" · Group "+esc(s.group):""}</div>${action}</section>`;
   }).join("");
 }
 function meters(e,rows){
@@ -54,7 +54,7 @@ function meters(e,rows){
     return `<div><div class="meterLabel"><span><img alt="" src="/role-icons/${role==="DPS"?"Melee":role}.svg">${label}</span><b>${n}</b></div><div class="track"><b style="width:${Math.min(100,100*n/target)}%"></b></div></div>`;
   }).join("")+"</div>";
 }
-export function rosterPanel(e,photo,color){
+export function rosterPanel(e,photo,color,rosterName){
   const slots=Array(e.template.size).fill(null),others=[];
   for(const s of e.signups){
     if(s.slot>0 && s.slot<=slots.length && !slots[s.slot-1] && (e.past || s.assigned))slots[s.slot-1]=s;
@@ -77,7 +77,7 @@ export function rosterPanel(e,photo,color){
     const status=state(e,s);
     const confirm=e.manager && !e.past && !s.mine && status==="Pending" && e.revision && s.id?
       `<form method="post" action="/raids/confirm-player" data-player="${esc(s.name)}">${hidden("key",e.key)}${hidden("id",s.id)}${hidden("revision",e.revision)}<button aria-label="Confirm on behalf of ${esc(s.name)}" class="mini adminLink">Confirm</button></form>`:"";
-    return `<div class="raidSeat" data-status="${esc(status)}">${photo(s.characterClass,31)}<div class="seatIdentity"><b style="color:${color(s.characterClass)}">${esc(s.name)}</b><div class="seatDetail">${bits(s)}${s.guest?" · Guest":""}${!e.past&&s.status==="Late"?" · Late":""}</div>${!e.past&&!s.assigned&&s.flexSpec?`<div class="seatDetail">Off Spec ${bits({...s,role:s.flexRole,spec:s.flexSpec})}</div>`:""}</div><div class="slotControl">${flag(status)}${confirm}</div></div>`;
+    return `<div class="raidSeat" data-status="${esc(status)}">${photo(s.characterClass,31)}<div class="seatIdentity"><b style="color:${color(s.characterClass)}">${rosterName(s)}</b><div class="seatDetail">${bits(s)}${s.guest?" · Guest":""}${!e.past&&s.status==="Late"?" · Late":""}</div>${!e.past&&!s.assigned&&s.flexSpec?`<div class="seatDetail">Off Spec ${bits({...s,role:s.flexRole,spec:s.flexSpec})}</div>`:""}</div><div class="slotControl">${flag(status)}${confirm}</div></div>`;
   }
   const filters=["All",...new Set(e.signups.map(s=>state(e,s)))].map(label=>`<button type="button" aria-pressed="${label==="All"}" data-filter="${esc(label)}">${esc(label)}${label==="All"?"":" · "+e.signups.filter(s=>state(e,s)===label).length}</button>`).join("");
   const group=(title,list)=>`<div class="party"><div class="groupTitle"><strong>${title}</strong><span>${list.filter(Boolean).length} / ${list.length}</span></div>${list.map(seat).join("")}</div>`;

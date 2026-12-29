@@ -94,3 +94,5 @@ details[open] .logHead i{transform:rotate(180deg)}
 .raidRoster .raidSeat[hidden]{display:none}
 .raidRoster .slotControl:has(button) .flag{display:none}
 .raidRoster .slotControl button{margin:0}
+
+.rosterName{color:inherit;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}.rosterName:hover,.rosterName:focus-visible{text-decoration-color:currentColor}

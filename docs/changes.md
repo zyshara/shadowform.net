@@ -146,3 +146,6 @@ Managers can cancel upcoming raids with a required public-to-viewers reason of a
 
 ### Account directory and provider cards
 Only the real planner owner can open /owner/accounts. View As is denied. Search runs locally in the browser. Directory rows contain join date, display tags, current linked level 60 characters, registered guild matches and spec choices. Provider subjects remain private. The optional sf_identity displayTag is updated after verified OAuth login, link, import or refresh only for a matching identity. Deploy CMS before web. No token retention or new scopes.
+
+### Raid names and roster navigation
+Pass the run icon through calendar, alternate run and history projections. Use raidTitle for display only. Roster links resolve against the visible host guild roster or the signed-in character. Unmatched players remain plain text.

@@ -394,7 +394,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.manager = true;
   expect((await call("/dashboard",session)).body).not.toContain("Edit Raid");
   const managedRaid = (await call("/raids/example",session)).body;
-  expect(managedRaid).toMatch(/<h1>Sample fight<\/h1>\s*<div class="guildActions raidActions"><a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
+  expect(managedRaid).toMatch(/<h1>🌺 Sample fight<\/h1>\s*<div class="guildActions raidActions"><a [^>]*href="\/raids\/example\?edit"><svg.*?<\/svg>Edit Raid<\/a>/);
   const editor = (await call("/raids/example?edit",session)).body;
   expect(editor).toContain('action="/raids/edit"');
   expect(editor).toMatch(/class="raidHost">.*?images\/icon".*?<b>&lt;Alpha&gt;<\/b>/);
@@ -418,7 +418,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(signed).not.toContain("0/2 tanks");
   expect(signed.split("<h2>Alpha</h2>")[0]).toContain("Sample fight");
   expect(signed).toContain('class="dateTab"');
-  expect(signed).toContain('href="/raids/example#confirm-spot">Sample fight');
+  expect(signed).toContain('href="/raids/example#confirm-spot">🌺 Sample fight');
   expect(signed.split('class="banner"').at(-1).match(/Sample fight/g)).toHaveLength(1);
   expect(signed).toContain('href="/raids/example#confirm-spot">Confirm Spot →');
   for (const [override,label] of [[{confirmed:true},"✓ Confirmed"],[{assignment:"bench"},"Benched"],[{assignment:null},"Signed Up"],[{assignment:null,status:"Tentative"},"Tentative"]]) {
@@ -752,4 +752,29 @@ it("extracts the BattleTag from verified userinfo without storing the token",asy
   const request=vi.fn().mockResolvedValueOnce(Response.json({access_token:"temp",token_type:"Bearer"}))
     .mockResolvedValueOnce(Response.json({sub:"456",battletag:"Foobar#1234"}));
   expect(await battleNetProvider("id","secret",request).exchange("code")).toEqual({subject:"456",tag:"Foobar#1234"});
+});
+
+it.each([false,true])("links only accessible roster profiles and formats raid titles once (manager %s)",async manager=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const event={key:"example",title:"🌙 Group 1",icon:"🌙",guildName:"Alpha",guildKey:"a",manager,visibility:"Guild-only",
+    template:{name:"Barrow Deeps",size:10,tanks:2,healers:2},startsAt:"2027-07-05T05:00:00Z",duration:180,
+    deadline:"2027-07-05T04:00:00Z",choices:[],signups:[
+      {name:"First Hero",characterClass:"Druid",role:"Tank",spec:"Feral Combat",assignment:"primary",assigned:{role:"Tank",spec:"Feral Combat"},group:1,slot:1,...(manager?{id:"22"}:{})},
+      {name:"Visiting Guest",characterClass:"Mage",manual:true,guest:true,assigned:{role:"DPS",spec:"Frost"},group:1,slot:2}]};
+  const guild={key:"a",available:true,members:[{name:"First Hero",characterClass:"Druid",id:"22"}]};
+  accounts.mockImplementation(async action=>action==="current"?{...account,events:[event],guilds:[]}:guild);
+  for(const past of [true,false]){
+    event.past=past;
+    const page=(await call("/raids/example",session)).body;
+    expect(page).toContain('<h1>🌙 Group 1</h1>');
+    expect(page).not.toContain('🌙 🌙');
+    expect(page).toContain('href="/guilds/a/roster?character=First%20Hero">First Hero</a>');
+    expect(page).not.toContain("character=Visiting");
+    expect((await call("/guilds/a/roster?character=First%20Hero",session)).status).toBe(200);
+  }
+  guild.available=false;
+  event.title="Group 1";
+  const page=(await call("/raids/example",session)).body;
+  expect(page).toContain('<h1>🌙 Group 1</h1>');
+  expect(page).not.toContain("character=First");
 });

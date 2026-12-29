@@ -1,3 +1,4 @@
+import {raidTitle} from "./raid-title.js";
 import {specPicker} from "./spec-picker.js";
 import { classes, specsFor, compositionGroup, specLabel } from "./forever-specs.js";
 "use strict";
@@ -22,7 +23,7 @@ for(const s of original)if(raid.rows[s.index].slot==null && (raid.rows[s.index].
 }
 let rows=structuredClone(original),stack=[],query="",selected=null,tab=1,picked=null,drag=null,saving=false;
 const dirty=()=>JSON.stringify(rows)!==JSON.stringify(original);
-const title=esc(raid.icon+" "+raid.title);
+const title=esc(raidTitle(raid));
 const when=(timeDisplay==="local"?[undefined]:timeDisplay==="server"?["America/Chicago"]:["America/Chicago",undefined]).map(timeZone=>`<span><small>${timeZone?"Server time":"Your local time"}</small>${new Date(raid.startsAt).toLocaleString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</span>`).join("");
 function change(fn){
  stack.push(structuredClone(rows));fn();picked=null;selected=null;render();
