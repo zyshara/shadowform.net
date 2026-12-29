@@ -367,7 +367,7 @@ function addPlayer() {
 function status(s) {
   if (!s.slot) return "Bench";
   if (!live) return !beforeRow(s) || changed([s], [beforeRow(s)]) ? "Draft" : "Assigned";
-  return s.manual
+  return s.manual && !s.confirmed
     ? "Manual"
     : s.confirmed
       ? "Confirmed"

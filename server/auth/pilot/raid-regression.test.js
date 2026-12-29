@@ -129,3 +129,10 @@ it.each(["🌺", "🌙", "⚡", "🌊"])("formats one %s prefix regardless of ex
   for (const title of ["Test", icon + " Test", icon + " " + icon + " Test"])
     expect(raidTitle({ title, icon })).toBe(icon + " Test");
 });
+
+it("shows externally confirmed manual seats without implying historical attendance", () => {
+  const row = { manual: true, mine: false, ticket: null, confirmed: true };
+  expect(board(row)).toContain(">Confirmed<");
+  expect(board({ ...row, confirmed: false })).toContain(">Placed<");
+  expect(board(row, { past: true })).toContain(">Unmarked<");
+});

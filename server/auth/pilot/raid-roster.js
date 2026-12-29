@@ -18,7 +18,7 @@ function bits(s){
 function state(e,s){
   if(e.past)return s.attended || "Unmarked";
   if(s.assignment==="bench")return "Benched";
-  if(s.assigned&&s.manual)return "Placed";
+  if(s.assigned&&s.manual&&!s.confirmed)return "Placed";
   if(s.assigned)return s.confirmed?"Confirmed":e.confirmBy && Date.parse(e.confirmBy)<=Date.now()?"Overdue":"Pending";
   return ["Absent","Declined","Tentative"].includes(s.status)?s.status:"Waiting";
 }
