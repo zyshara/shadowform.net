@@ -38,7 +38,7 @@ beforeEach(async () => {
     expect(options.headers.Authorization).toBe("Bearer battle-token");
     return Response.json({ sub: "456" });
   });
-  server = await listen(createPilot({ provider, battlenet, accounts, now: () => clock }));
+  server = await listen(createPilot({ lookupGuest: async name => ({id:'456',name}), provider, battlenet, accounts, now: () => clock }));
   call = (path, cookie = "", headers = {}, form) => new Promise((resolve, reject) => {
     const method = form || /^\/api\/account\/(login|logout|link|characters)\b/.test(path) ? "POST" : "GET";
     const req = request({
@@ -486,6 +486,11 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.signups=savedSignup;
   event.pool="2026-12-22";
   const plan=await call("/raids/example?plan",session);
+  const lookup = () => call("/raids/lookup-player", session, {"content-type":"application/x-www-form-urlencoded"}, "key=example&name=Guest");
+  expect(JSON.parse((await lookup()).body)).toEqual({character:{id:"456",name:"Guest"}});
+  event.manager=false;
+  expect((await lookup()).status).toBe(403);
+  event.manager=true;
   expect(plan.body).toContain("/composition.js");
   expect(plan.body).toContain('href="/composition.css"');
   expect(plan.csp).toMatch(/style-src [^;]*'self'/);

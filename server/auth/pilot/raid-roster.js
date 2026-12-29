@@ -1,37 +1,24 @@
-import { resolveSpec,specLabel,compositionGroup } from "./forever-specs.js";
+import { specLabel,compositionGroup } from "./forever-specs.js";
 import { needsConfirmation } from "./calendar.js";
 
 const esc = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const hidden=(key,value)=>`<input type="hidden" name="${key}" value="${esc(value)}">`;
-const glyphs={
-  Fire:["#a62c18","M16 2Q30 14 26 24Q18 34 7 26Q1 20 12 9L12 17Z"],
-  "Elemental Combat":["#216aad","M17 2H27L18 13H25L7 31 13 19H5Z"],
-  Enhancement:["#355990","M5 7L18 2 24 12 11 18Z M15 17L20 15 27 29 22 31Z"],
-  Retribution:["#9a486a","M14 2H18V11H28V16H18V30H14V16H4V11H14Z"],
-  "Beast Mastery":["#527634","M6 9h5v6H6z M14 4h5v8h-5z M22 9h5v6h-5z M5 26Q16 4 27 26Z"],
-  Demonology:["#633982","M2 3L14 12H18L30 3 26 23 16 30 6 23Z"],
-  Assassination:["#955e29","M28 3L23 16 13 23 8 18Z M4 17L16 29 18 27 6 15Z"],
-  Subtlety:["#57457a","M20 2Q5 19 30 22A15 15 0 1 1 20 2"]
-};
-export function specIcon(cls,spec,role){
-  const image=resolveSpec(cls,spec,role)?.icon;
-  if(image)return `<img alt="" src="/role-icons/${image}.jpg">`;
-  if(!Object.hasOwn(glyphs,spec))return "";
-  const [bg,path]=glyphs[spec];
-  return `<svg width="16" height="16" aria-hidden="true" viewBox="0 0 32 32"><rect rx="5" fill="${bg}" width="32" height="32"/><path fill="#ffeab3" d="${path}"/></svg>`;
-}
+import {specIcon} from "./spec-icon.js";
+export {specIcon};
 function roleOf(s){return s.msRole || s.duty || s.assigned?.role || s.role || ""}
 function bits(s){
   const cls=s.characterClass,role=roleOf(s),spec=s.historySpec ?? s.assigned?.spec ?? s.spec;
   const icon=compositionGroup(cls,spec,role)==="Ranged"?"Ranged":/tank/i.test(role)?"Tank":role==="Healer"?"Healer":"Melee";
   const label=specLabel(cls,spec,role);
   const norm=v=>String(v).toLowerCase().replace(/[ -]/g,"");
-  return (role?`<span class="detailBit"><img src="/role-icons/${icon}.svg" alt="">${esc(role)}</span>`:"")+
-    (role && (!spec || spec==="Unspecified")?'<span class="detailBit">Unknown spec</span>':spec && norm(spec)!==norm(role)?`<span class="detailBit" title="${esc(label)}">${specIcon(cls,spec,role)}${esc(label)}</span>`:"");
+
+  const tree=role&&(!spec||spec==="Unspecified")?'<span class="detailBit">Unknown spec</span>':spec&&norm(spec)!==norm(role)?`<span class="detailBit" title="${esc(label)}">${specIcon(cls,spec,role)}${esc(label)}</span>`:"";
+  return tree+(role?(tree?" · ":"")+`<span class="detailBit"><img src="/role-icons/${icon}.svg" alt="">${esc(role)}</span>`:"");
 }
 function state(e,s){
   if(e.past)return s.attended || "Unmarked";
   if(s.assignment==="bench")return "Benched";
+  if(s.assigned&&s.manual)return "Placed";
   if(s.assigned)return s.confirmed?"Confirmed":e.confirmBy && Date.parse(e.confirmBy)<=Date.now()?"Overdue":"Pending";
   return ["Absent","Declined","Tentative"].includes(s.status)?s.status:"Waiting";
 }
@@ -77,7 +64,7 @@ export function rosterPanel(e,photo,color,rosterName){
     const status=state(e,s);
     const confirm=e.manager && !e.past && !s.mine && status==="Pending" && e.revision && s.id?
       `<form method="post" action="/raids/confirm-player" data-player="${esc(s.name)}">${hidden("key",e.key)}${hidden("id",s.id)}${hidden("revision",e.revision)}<button aria-label="Confirm on behalf of ${esc(s.name)}" class="mini adminLink">Confirm</button></form>`:"";
-    return `<div class="raidSeat" data-status="${esc(status)}">${photo(s.characterClass,31)}<div class="seatIdentity"><b style="color:${color(s.characterClass)}">${rosterName(s)}</b><div class="seatDetail">${bits(s)}${s.guest?" · Guest":""}${!e.past&&s.status==="Late"?" · Late":""}</div>${!e.past&&!s.assigned&&s.flexSpec?`<div class="seatDetail">Off Spec ${bits({...s,role:s.flexRole,spec:s.flexSpec})}</div>`:""}</div><div class="slotControl">${flag(status)}${confirm}</div></div>`;
+    return `<div class="raidSeat" data-status="${esc(status)}">${photo(s.characterClass,31)}<div class="seatIdentity"><b style="color:${color(s.characterClass)}">${rosterName(s)}</b><div class="seatDetail">${bits(s)}${s.guest?" · Guest":""}${!e.past&&s.status==="Late"?" · Late":""}</div>${!e.past&&!s.assigned&&s.flexSpec?`<div class="seatDetail">Alternate ${bits({...s,role:s.flexRole,spec:s.flexSpec})}</div>`:""}</div><div class="slotControl">${flag(status)}${confirm}</div></div>`;
   }
   const filters=["All",...new Set(e.signups.map(s=>state(e,s)))].map(label=>`<button type="button" aria-pressed="${label==="All"}" data-filter="${esc(label)}">${esc(label)}${label==="All"?"":" · "+e.signups.filter(s=>state(e,s)===label).length}</button>`).join("");
   const group=(title,list)=>`<div class="party"><div class="groupTitle"><strong>${title}</strong><span>${list.filter(Boolean).length} / ${list.length}</span></div>${list.map(seat).join("")}</div>`;

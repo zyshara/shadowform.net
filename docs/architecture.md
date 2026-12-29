@@ -112,3 +112,7 @@ Pass the run icon through calendar, alternate run and history projections. Use r
 ## Historical seat editor
 
 The historical editor in history.js keeps draft seat changes local until Review & Save. Spec icons fall back to class art when unavailable, and role overlays use the recorded assignment. Preserve unknown legacy trees on unrelated edits. Only explicit changes to the specialization or an incompatible role should clear a tree.
+
+## Shared roster editor
+
+The upcoming and historical planners share roster-editor.js. The web server checks raid management rights, resolves exact US Forever Battle.net profiles and replaces client verification fields before forwarding changes. Run scripts/test-roster-browser.cjs with playwright-core, Edge and PLANNER_CMS pointing to the CMS checkout.

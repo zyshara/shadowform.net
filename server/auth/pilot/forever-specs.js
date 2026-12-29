@@ -11,7 +11,7 @@ const definitions = {
   Priest: [['Discipline','Healer'],['Holy','Healer','','PriestHoly'],['Shadow Magic','Ranged','','Shadow']],
   Shaman: [['Elemental Combat','Ranged','',null],['Enhancement','Melee','',null],['Restoration','Healer']],
   Mage: [['Arcane','Ranged'],['Fire','Ranged','',null],['Frost','Ranged']],
-  Warlock: [['Affliction','Ranged'],['Demonology','Ranged','',null],['Destruction','Ranged']],
+  Warlock: [['Affliction','Ranged'],['Demonology','Ranged'],['Destruction','Ranged']],
   Druid: [['Balance','Ranged'],['Feral Combat','Tank','Bear','Bear'],
     ['Feral Combat','Melee','Cat','Feral'],['Restoration','Healer']],
 };

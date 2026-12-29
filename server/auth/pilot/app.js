@@ -14,7 +14,7 @@ function read(req, key) {
 }
 
 // Local development keeps Maps. The hosted planner requires an external state store.
-export function createPilot({ provider, battlenet, accounts, lookupGuild, getMedia, now = Date.now, origin = localOrigin, guildBeta = false, storage }) {
+export function createPilot({ provider, battlenet, accounts, lookupGuild, lookupGuest, getMedia, now = Date.now, origin = localOrigin, guildBeta = false, storage }) {
   const hosted = origin !== localOrigin;
   if (hosted && (!storage || origin !== "https://raid.shadowform.net")) throw Error("Invalid hosted planner");
   const cookie = { httpOnly:true, sameSite:"lax", path:"/", secure:hosted };
@@ -198,16 +198,68 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
-  app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/delete","/raids/restore","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
+  const guestLimits=new Map();
+  app.post(["/raids/lookup-player","/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/delete","/raids/restore","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
     express.urlencoded({ extended: false, limit: "96kb" }), async (req, res) => {
       const active = await sessions.get(read(req, session));
       if (!active) return res.sendStatus(401);
       const action = req.path.split("/").at(-1);
       const input = req.body || {};
       if (Object.values(input).some(v => typeof v !== "string")) return res.sendStatus(400);
+      delete input.verifiedGuest;
+      delete input.verifiedHistory;
+      delete input.verifiedAdditions;
+      let additions=[];
+      if(["compose","draft"].includes(action)&&input.additions){
+        try{additions=JSON.parse(input.additions)}catch{return res.sendStatus(400)}
+        if(!Array.isArray(additions)||additions.length>100)return res.sendStatus(400);
+      }
+      const pending=additions.filter(a=>a?.manual&&a.lookup);
+      let archive;
+      if(action==="history"){
+        try{archive=JSON.parse(input.rows)}catch{return res.sendStatus(400)}
+        if(!Array.isArray(archive))return res.sendStatus(400);
+      }
+      const guests=archive?.filter(r=>r?.source==="manual"&&r.lookup)||[];
+      if(action==="lookup-player"||action==="manual"&&input.lookup==="1"||guests.length||pending.length){
+        const account=await accounts("current",active.actor);
+        const raid=account?.events?.find(e=>e.key===input.key);
+        if(!raid?.manager||raid.cancelled)return res.sendStatus(403);
+        const lookup=async name=>{
+          let quota=guestLimits.get(active.actor);
+          if(!quota||quota.until<=Date.now()){
+            if(guestLimits.size>500)guestLimits.delete(guestLimits.keys().next().value);
+            guestLimits.set(active.actor,quota={remaining:60,until:Date.now()+60000});
+          }
+          if(--quota.remaining<0)throw Error("Too many lookups");
+          return lookupGuest?.(name);
+        };
+        try{
+          if(action==="lookup-player")return res.json({character:await lookup(input.name)||null});
+          if(action==="manual"){
+            const c=await lookup(input.name);
+            if(!c?.id||input.lookupId!==c.id)return res.status(409).json({saved:false,reason:"lookup"});
+            Object.assign(input,{name:c.name,characterClass:c.characterClass,verifiedGuest:c.id,guest:"on"});
+          }else{
+            const verified=[];
+            for(const r of pending){
+              const c=await lookup(r.name);
+              if(!c?.id||c.id!==r.lookup||c.characterClass!==r.characterClass)return res.status(409).json({saved:false,reason:"lookup"});
+              verified.push(c);
+            }
+            input.verifiedAdditions=JSON.stringify(verified);
+            for(const r of guests){
+              const c=await lookup(r.name);
+              if(!c?.id||c.id!==r.lookup||c.characterClass!==r.characterClass)return res.status(409).json({saved:false,reason:"lookup"});
+              verified.push(c);
+            }
+            input.verifiedHistory=JSON.stringify(verified);
+          }
+        }catch{return res.status(503).json({saved:false,reason:"lookup"})}
+      }
       if (action==="backfill"){
         const start=resolveStart(input.start), duration=intervalMinutes(input,"run");
         if(!start || +start>=Date.now() || duration===null || !input.icon)return res.redirect(303,"/raids/new?backfill&invalidTime&guild="+encodeURIComponent(input.guildKey||""));
@@ -232,7 +284,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
         input.startsAt = start.toISOString();
       }
       const result = await accounts("raidAction", { actor: active.actor, action, input });
-      if(action==="history")return res.status(result?.saved?200:409).json({saved:!!result?.saved,reason:result?.reason});
+      if(action==="history"||(["manual","remove"].includes(action)&&input.planner==="1"))return res.status(result?.saved?200:409).json({saved:!!result?.saved,reason:result?.reason});
       if(action==="backfill")return res.redirect(303,result?.saved?"/raids/"+result.key+"?plan":"/raids/new?backfill&failed");
       if(action==="draft" || (action==="compose" && input.planner==="1"))return res.status(result?.saved?200:409).json(result || {saved:false});
       if (!result?.saved) {
@@ -356,13 +408,13 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
         e.pool===raid.pool && e.templateKey===raid.templateKey)).map(e=>({
           key:e.key,title:e.title,icon:e.icon,revision:e.revision,startsAt:e.startsAt,confirmBy:e.confirmBy,
           duration:e.duration,draft:raid.past?undefined:e.draft,published:e.published,template:e.template,
-          rows:e.signups.map(({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link,msRole,historySpec,attended,group,guest})=>
-            ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link,msRole,historySpec,attended,group,guest}))
+          rows:e.signups.map(({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,verifiedProfile,override,link,msRole,historySpec,attended,group,guest})=>
+            ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,verifiedProfile,override,link,msRole,historySpec,attended,group,guest}))
         }));
       const members=guild?.canManage && guild.key===raid.guildKey
         ? guild.members.map(({id,name,characterClass,specs,mainSpec,mainRole,offSpec,offRole})=>({id,name,characterClass,specs,mainSpec,mainRole,offSpec,offRole})) : [];
       const guildSlug=raid.guildKey==="forever:us:35728"?"kden":encodeURIComponent(raid.guildKey);
-      const data=JSON.stringify({runs,key:raid.key,members,guildSlug,timeDisplay:account.timeDisplay}).replaceAll("<","\\u003c");
+      const data=JSON.stringify({runs,key:raid.key,members,historical:!!raid.past,guildName:raid.guildName,guildSlug,timeDisplay:account.timeDisplay}).replaceAll("<","\\u003c");
       return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script type="module" src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
     }
     let profile;
