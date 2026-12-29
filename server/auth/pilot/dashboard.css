@@ -30,11 +30,14 @@
 .dashboard .agendaTicket .playing{margin:0;justify-content:space-between;gap:5px;font-size:13px;border-top:1px solid #42354d;padding-top:9px}
 .agendaTicket .playing :is(a,span){min-width:0;overflow-wrap:anywhere}
 .ticketSpec{flex-wrap:wrap}
-.playing .ticketSpec img{flex:none}
-.playing .ticketSpec span:last-child img{border-radius:50%}
+.agendaTicket .playing img{flex:none;width:16px;height:16px;outline:1px solid #e3b369;outline-offset:-1px;border-radius:3px}
+.agendaTicket .playing .ticketSpec span:last-child img{border-radius:50%}
+.agendaTicket .ticketSpec>span{color:var(--heading)}
+.dashboard .agendaTicket .eventHost .guildIcon{width:24px;height:24px;outline:1px solid #e3b369;outline-offset:-1px;border-radius:5px}
 .agendaTicket :is(.ticketTitle,.playing,.eventHost) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .dashboard .upcoming,.dashboard .guildSection{background:#15111c}
-.agendaTicket .raidAction.button{display:inline-flex;min-height:30px;padding:5px 9px;border-color:#8462a0;font:600 12px/14px var(--font-body);text-decoration:none}
+.agendaTicket .raidAction.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:5px 9px;border-color:#8462a0;font:600 13px/14px var(--font-body);text-decoration:none}
+.agendaTicket .raidAction.button span{text-box:trim-both cap alphabetic}
 .agendaTicket .raidAction.button:hover{background:#705295}
 .agendaTicket [data-tip]:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .agendaTicket span[data-tip]{cursor:help}

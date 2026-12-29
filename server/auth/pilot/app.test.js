@@ -379,7 +379,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.template = { name: "Barrow Deeps", size: 10, tanks: 2, healers: 2 };
   const signupPanel = (await call("/dashboard",session)).body;
   expect(signupPanel).not.toMatch(/Open for signup|0\/10 placed|0\/2 tanks/);
-  expect(signupPanel).toContain('href="/raids/example#signup">Sign Up →');
+  expect(signupPanel).toContain('href="/raids/example#signup"><span>Sign Up</span><svg');
   expect(signupPanel).toContain("Barrow Deeps 10m");
   const detail = (await call("/raids/example",session)).body;
   expect(detail).toContain("WoW Forever · &lt;Alpha&gt;");
@@ -420,7 +420,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect(signed).toContain('class="dateTab"');
   expect(signed).toContain('href="/raids/example#confirm-spot">🌺 Sample fight');
   expect(signed.split('class="banner"').at(-1).match(/Sample fight/g)).toHaveLength(1);
-  expect(signed).toContain('href="/raids/example#confirm-spot">Confirm Spot →');
+  expect(signed).toContain('href="/raids/example#confirm-spot"><span>Confirm Spot</span><svg');
   for (const [override,label] of [[{confirmed:true},"✓ Confirmed"],[{assignment:"bench"},"Benched"],[{assignment:null},"Signed Up"],[{assignment:null,status:"Tentative"},"Tentative"]]) {
     const previous=event.signups;
     event.signups=[{...previous[0],...override}];

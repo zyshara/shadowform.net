@@ -97,7 +97,11 @@ export function dashboardSpec(cls,spec,role) {
 }
 function dashboardHeading(e,mine,players,ticket=false,host) {
   const url="/raids/"+esc(e.key);
-  const action=(label,anchor,style)=>`<a class="raidAction ${ticket?"button":style}" ${ticket?'data-tip="'+(anchor==="signup"?"Choose your character and spec for this raid.":anchor==="confirm-spot"?"Review and confirm your assigned spot.":"View raid details and roster.")+'"':""} href="${url}#${anchor}">${label} →</a>`;
+  const action=(label,anchor,style)=>{
+    if(!ticket)return `<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
+    const tip=anchor==="signup"?"Choose your character and spec for this raid.":anchor==="confirm-spot"?"Review and confirm your assigned spot.":"View raid details and roster.";
+    return `<a class="raidAction button" data-tip="${tip}" href="${url}#${anchor}"><span>${label}</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>`;
+  };
   const hints={"Signed Up":"Waiting for roster placement.",Benched:"On reserve. You’ll need to confirm if promoted.","✓ Confirmed":"Your raid spot is confirmed.",Tentative:"You marked your availability as tentative.",Overdue:"The confirmation deadline has passed.",Placed:"You have a seat on the roster.",Absent:"You marked yourself absent.",Declined:"You declined this spot.",Cancelled:"This raid has been cancelled."};
   const badge=(label,style)=>`<span class="raidStatus ${style}"${ticket?' tabindex="0" data-tip="'+esc(hints[label]||label)+'"':""}>${label}</span>`;
   let state;
