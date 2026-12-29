@@ -152,4 +152,4 @@ Pass the run icon through calendar, alternate run and history projections. Use r
 
 ## Historical seat editor
 
-Historical roster editing now uses a party map with seat swaps, class and spec tooltips, and color-coded attendance. Generic Tank remains readable on older records. Officers can select Main Tank or Off Tank.
+Historical roster editing now uses a party map with seat swaps, class and spec tooltips, and color-coded attendance. Generic Tank remains readable on older records. Officers can select Main Tank or Off Tank. Select a player to move them on the seat map, or drag directly between seats or into Unseated.

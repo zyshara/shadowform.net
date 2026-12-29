@@ -21,12 +21,12 @@ for(const s of original)if(raid.rows[s.index].slot==null && (raid.rows[s.index].
  const first=((group||1)-1)*5+1;
  s.slot=Array.from({length:group?5:size},(_,i)=>first+i).find(slot=>!original.some(t=>t.slot===slot))||0;
 }
-let rows=structuredClone(original),stack=[],query="",selected=null,tab=1,picked=null,drag=null,saving=false;
+let rows=structuredClone(original),stack=[],query="",selected=null,tab=1,drag=null,saving=false;
 const dirty=()=>JSON.stringify(rows)!==JSON.stringify(original);
 const title=esc(raidTitle(raid));
 const when=(timeDisplay==="local"?[undefined]:timeDisplay==="server"?["America/Chicago"]:["America/Chicago",undefined]).map(timeZone=>`<span><small>${timeZone?"Server time":"Your local time"}</small>${new Date(raid.startsAt).toLocaleString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</span>`).join("");
 function change(fn){
- stack.push(structuredClone(rows));fn();picked=null;selected=null;render();
+ stack.push(structuredClone(rows));fn();selected=null;render();
 }
 function identity(s){
  const cls=s.characterClass;
@@ -34,10 +34,9 @@ function identity(s){
 }
 function seat(s){
  const i=rows.indexOf(s);
- return `<div class="seat ${picked===i?"chosen":""}" draggable="true" data-row="${i}">
+ return `<div class="seat" draggable="true" data-row="${i}">
  <button class="person" data-do="edit:${i}">${identity(s)}</button>
- <select class="markColor" data-status="${esc(s.mark)}" aria-label="Attendance for ${esc(s.name)}" data-mark="${i}">${opts(marks,s.mark)}</select>
- ${btn(picked===i?"Cancel":"Move","move:"+i)}</div>`;
+ <select class="markColor" data-status="${esc(s.mark)}" aria-label="Attendance for ${esc(s.name)}" data-mark="${i}">${opts(marks,s.mark)}</select></div>`;
 }
 function list(){
  const visible=members.map((m,i)=>({...m,i})).filter(m=>!rows.some(r=>r.id===m.id || r.name.toLowerCase()===m.name.toLowerCase()) && (m.name+" "+m.characterClass).toLowerCase().includes(query.toLowerCase()));
@@ -56,13 +55,13 @@ function render(){
  root.innerHTML=`<div class="hero"><small>WoW Forever · Historical editing${preview?" · Local preview":""}</small><h1>${title}</h1>
  ${preview?"Sample roster":`<a href="/raids/${esc(raid.key)}">← Back to raid</a>`} · ${esc(raid.template.name)} · ${size}m · Suggested ${raid.template.tanks} tanks, ${raid.template.healers} healers</div>
  <div class="tools"><div class="actions">${btn("Undo","undo","",!stack.length)}${btn("Mark All Present","present","",!seated.length)}</div>${btn("Review & Save","review","gold",!dirty())}</div>
- <div class="note" role="status">${picked!==null?"Choose a seat to move or swap players.":selected?"Choose a member for seat "+selected+".":"Drag to rearrange or select a player to edit. Changes stay here until saved. No invitations or confirmations."}</div>
+ <div class="note" role="status">${selected?"Choose a member for seat "+selected+".":"Drag to rearrange or select a player to edit their seat. Changes stay here until saved. No invitations or confirmations."}</div>
  <div id="tabs">${btn("Guild Members","pool",!tab?"purple":"")}${btn("Roster","run",tab?"purple":"")}</div>
  <div id="grid"><section class="panel pool ${!tab?"active":""}"><div class="row"><h2>All Guild Members</h2>${btn("＋ PUG","manual","purple")}</div>
  <div class="poolSearch"><input id="search" aria-label="Find a member" placeholder="Search name or class…" value="${esc(query)}"></div><div class="poolList"></div></section>
  <section class="panel run ${tab?"active":""}"><div class="panelHead"><div class="row"><h2>${title}</h2><span class="counter">${seated.length} / ${size}</span></div><div class="times">${when}</div></div>
  <div class="stats">${stats}</div><div class="parties">${groups}</div>
- <div data-slot="0"><h3>Unseated · ${rows.length-seated.length}</h3>${rows.filter(r=>!r.slot).map(seat).join("")}${btn("Move out of party","slot:0","seat empty",picked===null)}</div></section></div>`;
+ <div data-slot="0"><h3>Unseated · ${rows.length-seated.length}</h3>${rows.filter(r=>!r.slot).map(seat).join("")}<div class="seat empty">Drop here to unseat</div></div></section></div>`;
  list();
 }
 function move(i,slot){
@@ -190,15 +189,11 @@ document.addEventListener("click",e=>{
  if(!target||saving)return;
  const [cmd,value]=target.dataset.do.split(":"),i=Number(value);
  if(cmd==="close")modal.close();
- if(cmd==="undo"){rows=stack.pop();picked=null;selected=null;render()}
+ if(cmd==="undo"){rows=stack.pop();selected=null;render()}
  if(cmd==="present"&&confirm("Mark every seated player Present, replacing any previous attendance marks?"))change(()=>rows.forEach(s=>{if(s.slot)s.mark="Present"}));
  if(cmd==="pool"||cmd==="run"){tab=Number(cmd==="run");render()}
- if(cmd==="slot"){if(picked!==null)move(picked,i);else{selected=i;tab=0;render();root.querySelector("#search").focus()}}
- if(cmd==="move"||cmd==="edit"){
-   if(picked!==null&&picked!==i)move(picked,rows[i].slot);
-   else if(cmd==="edit")edit(rows[i],i);
-   else{picked=picked===i?null:i;render()}
- }
+ if(cmd==="slot"){selected=i;tab=0;render();root.querySelector("#search").focus()}
+ if(cmd==="edit")edit(rows[i],i);
  if(cmd==="add")edit({source:"guild",...members[i]});
  if(cmd==="manual")edit({source:"manual"});
  if(cmd==="remove"){modal.close();change(()=>rows.splice(i,1))}

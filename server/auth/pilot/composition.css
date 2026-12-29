@@ -156,7 +156,6 @@ dialog:has(.proposalNote)>.actions{margin:0 18px 18px}
 .archive .seat .person{min-width:120px}
 .archive .seat .person img{width:30px;height:30px}
 .archive .seat select,.archive .seat button{padding:6px;font-size:13px}
-.archive .seat.chosen{border-color:#f2be78}
 .archive dialog label{display:grid;gap:5px;margin:12px 0}
 .archive select,.archive dialog input{background:#15101e;border:1px solid #534365;color:#ece4fa;border-radius:7px;padding:9px;min-width:0}
 .archive .poolSearch input{width:100%}
