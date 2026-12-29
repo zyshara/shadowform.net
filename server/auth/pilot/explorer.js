@@ -438,22 +438,44 @@ const catalogs = [
   [
     "Raid Time",
     "Raids",
-    "Compare the server clock with a simulated player timezone.",
-    "Keep clock labels visible. Show both dates when an evening raid crosses midnight. Account settings determine the live display.",
+    "Compare shared and separate calendars for local and server time.",
+    "Shared uses the local date and shows a different server date beside its time. Separate tiles follow each clock.",
     "Guild history · Raid details · Scheduling · Planner",
     {
-      Display: mode,
+      Display: [...mode, "Custom"],
       Timezone: zones,
-      Layout: ["Horizontal", "Stacked"],
-      Format: ["Full", "Compact"],
+      "Custom zone": ["Pacific/Honolulu", "Europe/London", "Asia/Tokyo"],
+      Size: ["Compact", "Mini", "Default", "Large"],
+      Calendar: ["Rectangle", "Square", "Off"],
+      Tiles: ["Shared", "One per clock", "Split on different dates"],
+      Treatment: ["Compact stacked", "Minimal"],
+      Layout: ["Stacked", "Horizontal"],
+      Format: ["Compact", "Full"],
       "Accent bars": true,
+      "Relative time": true,
       "Cross midnight": true,
     },
-    list(mode, "Display").concat([
-      ["Hawaii · Previous day", { Timezone: "Hawaii" }],
-      ["Tokyo · Next day", { Timezone: "Tokyo", "Cross midnight": false }],
-      ["Stacked", { Layout: "Stacked" }],
-    ]),
+    [
+      ["Compact stacked", { Treatment: "Compact stacked" }],
+      ["Minimal", { Treatment: "Minimal" }],
+      [
+        "One per clock",
+        { Tiles: "One per clock", Display: mode[0], Calendar: "Rectangle", Layout: "Horizontal" },
+      ],
+      [
+        "Split across midnight",
+        {
+          Tiles: "Split on different dates",
+          Display: mode[0],
+          Calendar: "Square",
+          Timezone: "Pacific",
+          "Cross midnight": true,
+        },
+      ],
+      ["Midnight crossover", { Display: mode[0], Timezone: "Pacific", "Cross midnight": true }],
+      ["Horizontal", { Layout: "Horizontal" }],
+      ["Without tile", { Calendar: "Off" }],
+    ],
   ],
   [
     "Iconography",
@@ -486,7 +508,8 @@ const catalogs = [
     frameExamples,
   ],
 ];
-const extra = `#sample .wowFrame{position:relative;display:inline-flex;flex:none;border-radius:var(--r);box-shadow:var(--shade);margin:3px}
+const extra = `#sample .identityLink{text-decoration:none;text-underline-offset:.18em;text-decoration-thickness:1px}#sample .identityLink:is(:hover,:focus-visible){text-decoration-line:underline}
+#sample .wowFrame{position:relative;display:inline-flex;flex:none;border-radius:var(--r);box-shadow:var(--shade);margin:3px}
 #sample .wowFrame:has(.overlay){margin:7px}
 #sample .plate,#sample .overlay{display:block;overflow:hidden;position:relative;line-height:0;border-radius:var(--r)}
 #sample .wowFrame img{display:block;border-radius:0}
@@ -514,7 +537,6 @@ const extra = `#sample .wowFrame{position:relative;display:inline-flex;flex:none
 .phTitle,.tool{gap:10px;flex-wrap:wrap;min-width:0}
 #sample .ph h2{font-size:24px;font-weight:400}
 .num{font:600 13px/1.3 var(--font-body);color:#cfbae5}
-.p0 .num{padding:2px 8px;border-radius:20px;background:#392a49;border:1px solid #604671}
 #sample .act{background:#291e36;color:#dec3ff;font-size:13px;border:1px solid #594369;padding:8px 11px;min-height:32px}
 .countAbove .ph{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 .aboveRow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
@@ -527,13 +549,6 @@ const extra = `#sample .wowFrame{position:relative;display:inline-flex;flex:none
 #sample .countAbove .ph h2{font-size:var(--title);line-height:1.18}
 #sample .countAbove .num{font-size:var(--meta)}
 #sample .aboveRow .ink{min-width:0;overflow-wrap:anywhere}
-.p1 .phTitle{display:grid;gap:4px}.p1 .num{font-weight:400;color:#b6a6c7}
-#sample :is(.p1,.p3) .act{background:none;border:0;padding:4px 0}
-.p2 .num{font:24px Georgia;color:var(--gold);border-right:1px solid #574263;padding-right:12px}
-#sample .p2 .act{background:#33271f;border-color:#815f3b;color:#f7cf94}
-.p3 .phTitle{border-left:3px solid var(--gold);padding-left:12px}.p3 .num:before{content:"("}.p3 .num:after{content:")"}
-.p4 .ph{border:none;padding:0}.p4 .tool{margin-left:auto}.p4 .num{font-weight:400}
-#sample .p4 .act{background:#503369;border-color:#78589b}
 .strip{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}.strip span{display:grid;place-items:center;min-width:26px;height:30px}
 .guides span{background:linear-gradient(transparent 48%,#efbd7955 48% 52%,transparent 52%);outline:1px dashed #664979}
 .strip small{width:100%;text-align:center}
@@ -562,10 +577,13 @@ function specDisplayName(v, full) {
   return v.label;
 }
 function render(i, c) {
+  if (i >= 11) return phaseRender(i, c);
+  if (i === 10) return roster(c);
   const n = dims(c.Size),
     picture = icon("/class-icons/" + (c.Class || "").toLowerCase() + ".jpg", n),
     guild = "&lt;" + esc(c.Guild) + "&gt;",
-    link = (t) => (c.Link ? '<a href="#preview" style="color:inherit">' + t + "</a>" : t);
+    link = (t) =>
+      c.Link ? '<a class="identityLink" href="#preview" style="color:inherit">' + t + "</a>" : t;
   if (i === 0) {
     const text =
       (["Cog", "Plus", "Pencil"].includes(c.Icon) ? glyph(c.Icon, px(c)) : "") +
@@ -743,40 +761,1059 @@ function render(i, c) {
       (c.Membership ? " · Member" : "") +
       "</div></div>"
     );
-  const d = new Date(c["Cross midnight"] ? "2027-01-03T06:30:00Z" : "2027-01-03T02:30:00Z");
   return (
-    '<div class="clocks" style="flex-direction:' +
-    (c.Layout === "Stacked" ? "column" : "row") +
-    '">' +
-    ["Server time", "Your local time"]
-      .map((t, j) =>
-        mode.indexOf(c.Display) === (j ? 1 : 2)
-          ? ""
-          : '<div style="' +
-            (!c["Accent bars"] ? "border:none;padding:0;" : "") +
-            (c.Layout === "Stacked" ? "flex:auto" : "") +
-            '"><small>' +
-            t +
-            "</small><time>" +
-            d.toLocaleString("en-US", {
-              timeZone: j ? zone[zones.indexOf(c.Timezone)] : "America/Chicago",
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-              year: c.Format === "Full" ? "numeric" : undefined,
-              hour: "numeric",
-              minute: "2-digit",
-              timeZoneName: "short",
-            }) +
-            "</time></div>",
+    '<div class="p2">' +
+    clockGroup(c, new Date(c["Cross midnight"] ? "2027-01-03T06:30:00Z" : "2027-01-03T02:30:00Z")) +
+    "</div>"
+  );
+}
+catalogs.push([
+  "Roster Panel",
+  "Raids",
+  "Phase 2 · Compare a published roster with recorded attendance.",
+  "Review how character identity, spec, role and status fit together at each width. Preview actions are illustrative.",
+  "Raid details · Historical raids",
+  {
+    View: ["Upcoming", "Attendance"],
+    Size: ["Mini", "Compact"],
+    Editor: true,
+    Guild: true,
+    PUG: true,
+    Icons: true,
+    Dense: false,
+    "Show full spec names": false,
+  },
+  [
+    ["Member view", { Editor: false }],
+    ["Officer view", { Editor: true }],
+    ["Attendance", { View: "Attendance" }],
+    ["Compact rows", { Dense: true, Guild: false }],
+  ],
+]);
+function roster(c) {
+  const part = (i, opts) =>
+    render(i, {
+      ...Object.fromEntries(Object.entries(catalogs[i][5]).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])),
+      ...opts,
+    });
+  const history = c.View === "Attendance";
+  const people = [
+    ["Known Pumper", "Warrior", "Protection", "Confirmed", "Present", "Off Tank"],
+    ["Shoots Braddah", "Druid", "Restoration", "Pending", "Late"],
+    ["Occultist Zyshara", "Priest", "Shadow Magic", "Confirmed", "Present"],
+    ["Jordy Taylor", "Mage", "Unknown", "Benched", "Absent"],
+  ];
+  const row = (items) =>
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+    items +
+    "</div>";
+  return (
+    '<div style="width:100%;min-width:0;padding:14px;background:#18141f;border:1px solid #42364f;border-radius:12px;--ico:17px;--sz:13px">' +
+    (c.Guild ? part(6, { Size: "Compact", Realm: false }) : "") +
+    part(3, {
+      Size: "Compact",
+      Title: history ? "Raid Attendance" : "Raid Roster",
+      Count: "4",
+      Unit: "players",
+      Action: "Edit roster",
+      "Action style": "Admin",
+      "Show action": c.Editor,
+      "Show divider": false,
+    }) +
+    people
+      .map(
+        ([Name, Class, Specialization, status, attendance, duty], i) =>
+          '<div style="padding:' +
+          (c.Dense ? 8 : 14) +
+          'px 0;border-top:1px solid #362c41">' +
+          row(
+            '<div style="display:grid;gap:6px">' +
+              part(4, { Name, Class, Layout: "Inline", "Show guild": false, PUG: c.PUG && i === 3 }) +
+              part(5, {
+                Class,
+                Specialization,
+                Size: "Compact",
+                Duty: duty || "Tank",
+                "Show full spec names": c["Show full spec names"],
+              }) +
+              "</div>" +
+              part(1, { Status: history ? attendance : status, Icon: c.Icons }),
+          ) +
+          "</div>",
       )
       .join("") +
     "</div>"
   );
 }
+const raids2 = ["Hyjal Summit", "Barrow Deeps", "Onyxia"],
+  states2 = [
+    "Sign Up",
+    "Signed Up",
+    "Confirm Spot",
+    "Confirmed",
+    "Benched",
+    "Tentative",
+    "Late",
+    "Absent",
+    "Signups closed",
+    "Cancelled",
+  ],
+  attendance2 = ["Present", "Late", "Absent", "Excused", "Unmarked"];
+const phaseEntry = (name, desc, usage, where, defs, examples) =>
+  catalogs.push([
+    name,
+    ["Panel", "Calendar Tile", "Time", "Relative Time"].includes(name) ? "Foundations" : "Raids",
+    desc,
+    usage,
+    where,
+    defs,
+    examples,
+  ]);
+const who2 = ["Shadow Priest", "Feral Bear", "Feral Cat", "Unknown spec"],
+  raidFields = { Raid: raids2, Title: "", Guild: true, Emoji: true },
+  identityFields = { ...raidFields, "Metadata position": ["Above", "Below"] };
+const panelLooks = {
+  Background: {
+    "Subtle Gradient": "linear-gradient(110deg,#1e1827,#15111c)",
+    Solid: "#120f19",
+    "Radial Glow": "radial-gradient(ellipse at 85% 0%,#2c2039 0%,#1e1728 52%,#15111c 100%)",
+    Transparent: "transparent",
+  },
+  Shadow: {
+    Soft: "0 3px 9px -3px #050309aa",
+    None: "none",
+    Elevated: "0 6px 14px -4px #030107eb,0 0 10px #9464c425",
+    Inset: "inset 0 3px 10px #040208aa",
+  },
+  Border: { Subtle: "#433451", None: "none", Lavender: "#8f73ae", Gold: "#766044" },
+};
+const panelPresets = {
+  Standard: { Background: "Subtle Gradient", Shadow: "Soft", Border: "Subtle" },
+  Inset: { Background: "Solid", Shadow: "Inset", Border: "Subtle" },
+  Elevated: { Background: "Subtle Gradient", Shadow: "Elevated", Border: "Lavender" },
+  Featured: { Background: "Radial Glow", Shadow: "Soft", Border: "Gold" },
+  Quiet: { Background: "Transparent", Shadow: "None", Border: "None" },
+};
+function panelFinish(c) {
+  return (
+    "background:" +
+    panelLooks.Background[c.Background] +
+    ";box-shadow:" +
+    panelLooks.Shadow[c.Shadow] +
+    ";border:" +
+    (c.Border === "None" ? "none" : "1px solid " + panelLooks.Border[c.Border])
+  );
+}
+function syncPanel(key) {
+  if (key === "Preset") Object.assign(settings, panelPresets[settings.Preset]);
+  else if (key in panelLooks)
+    settings.Preset =
+      Object.keys(panelPresets).find((name) =>
+        Object.keys(panelLooks).every((k) => panelPresets[name][k] === settings[k]),
+      ) || "Custom";
+  else return;
+  for (const k of ["Preset", ...Object.keys(panelLooks)])
+    $("fields").querySelector('[name="' + k + '"]').value = settings[k];
+}
+phaseEntry(
+  "Panel",
+  "Choose a preset, then adjust the background, shadow and border independently.",
+  "Use Standard for most panels, Inset for nested content and Elevated for floating controls. Reserve Featured for a highlight. Quiet groups content without a visible frame.",
+  "Dashboard · Guilds · Characters · Raid details",
+  {
+    Preset: [...Object.keys(panelPresets), "Custom"],
+    ...Object.fromEntries(Object.entries(panelLooks).map(([key, map]) => [key, Object.keys(map)])),
+    Padding: ["Default", "Compact", "Roomy"],
+    Header: true,
+    Count: true,
+    Action: true,
+    Divider: true,
+    Empty: false,
+    Title: "Guild Leadership",
+  },
+  [...Object.entries(panelPresets), ["Headerless", { Header: false }], ["Empty", { Empty: true }]],
+);
+
+phaseEntry(
+  "Raid Identity",
+  "Pair a run title with its instance, size and guild.",
+  "Keep the raid emoji attached to the title. Hide guild context inside a guild page.",
+  "Dashboard · Raid masthead · History",
+  identityFields,
+  [
+    ...list(raids2, "Raid"),
+    ["Metadata below", { "Metadata position": "Below" }],
+    ["Within a guild", { Guild: false }],
+    ["Long title", { Title: "Malama da ʻāina · Tuesday night progression group" }],
+  ],
+);
+phaseEntry(
+  "Raid Status & Attendance",
+  "Separate signup actions from attendance records.",
+  "Show an action when the player has a next step. Use a badge for a recorded outcome.",
+  "Agenda · Your Spot · Raid history",
+  {
+    Stage: ["Upcoming", "Historical"],
+    Signup: states2,
+    Attendance: attendance2,
+    Icons: true,
+    Size: ["Compact", "Mini"],
+  },
+  [
+    ...states2.map((Signup) => [Signup, { Stage: "Upcoming", Signup }]),
+    ...attendance2.map((Attendance) => [Attendance, { Stage: "Historical", Attendance }]),
+  ],
+);
+phaseEntry(
+  "Signup & Roster Cards",
+  "Compare offered specs with an assigned role or recorded attendance.",
+  "Keep signup choices visible until placement. Show only the assigned spec on historical records.",
+  "Planner · Signups · Attendance",
+  {
+    View: ["Signup", "Placed", "Historical"],
+    Player: who2,
+    "Second spec": true,
+    PUG: false,
+    Name: "",
+    Attendance: attendance2,
+    "Show full spec names": false,
+  },
+  [
+    ["One choice", { View: "Signup", "Second spec": false }],
+    ["Two choices", { View: "Signup", "Second spec": true }],
+    ["Tank duty", { Player: "Feral Bear", View: "Placed" }],
+    ["Melee", { Player: "Feral Cat", View: "Placed" }],
+    ["Manual guest", { View: "Historical", Player: "Unknown spec", PUG: true }],
+  ],
+);
+phaseEntry(
+  "Composition Breakdown",
+  "Compare filled seats with suggested roles.",
+  "Recommendations guide planning. A third healer is allowed. Bench players stay outside the active total.",
+  "Planner · Raid roster",
+  {
+    Raid: raids2,
+    Fill: ["Partial", "Empty", "Full", "Extra healer"],
+    Recommendations: true,
+    "Split DPS": false,
+  },
+  [...list(raids2, "Raid"), ...list(["Empty", "Full", "Extra healer"], "Fill")],
+);
+const ticketFields = {
+  Shape: ["Rectangle", "Square"],
+  Display: [mode[2], mode[1], "Custom", mode[0]],
+  "Custom zone": [
+    "Pacific/Honolulu",
+    "America/New_York",
+    "Europe/London",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "UTC",
+  ],
+};
+const timeColors = {
+  Gold: ["#d6ac72", "#efc282"],
+  Lavender: ["#997bb7", "#d8beff"],
+  Teal: ["#58afa8", "#93e2d7"],
+};
+function clockGroup(c, instant) {
+  const server = c.Display === "Server only",
+    both = c.Display === "Server and local",
+    custom = c.Display === "Custom";
+  const zoneName = custom ? c["Custom zone"] : zone[zones.indexOf(c.Timezone)];
+  const primary = server ? "America/Chicago" : zoneName;
+  const day = (d, tz) =>
+    new Date(d.toLocaleDateString("sv-SE", { timeZone: tz, dateStyle: "short" }) + "T12:00:00");
+  const different =
+    both && localDateKey(day(instant, primary)) !== localDateKey(day(instant, "America/Chicago"));
+  const below = c["Relative time"];
+
+  const split =
+    both &&
+    c.Calendar !== "Off" &&
+    (c.Tiles === "One per clock" || (different && c.Tiles === "Split on different dates"));
+  const tileFor = (tz) =>
+    c.Calendar === "Off"
+      ? ""
+      : calendarTile(day(instant, tz), c.TileSize || c.Size, {
+          Shape: c.Calendar,
+          Month: c.Calendar === "Rectangle" && c.Month !== false,
+          Weekday: c.Weekday !== false,
+          "Relative day": !below && c["Relative day"],
+          Today: day(new Date(), tz),
+        });
+  const tile = tileFor(primary);
+  const clock = (isServer) =>
+    singleClock(
+      {
+        ...c,
+        Countdown: below && isServer === server ? countdown(instant, primary) : "",
+        Calendar: "Off",
+        Layout: tile ? "Stacked" : c.Layout,
+        Kind: isServer ? "Server" : custom ? "Custom" : "Local",
+        Timezone: isServer ? "Server" : zoneName ? "Custom" : "Local",
+        "Custom zone": zoneName,
+        Label: isServer ? "Server time" : custom ? "" : "Your local time",
+        "Show label": true,
+        "Timezone abbreviation": true,
+        "Accent bar": c["Accent bars"] === false ? "Off" : "Auto",
+        "Date format":
+          different && !split && isServer
+            ? "Short"
+            : tile
+              ? "Hidden"
+              : c.Format === "Full"
+                ? "Full"
+                : "Short",
+      },
+      instant,
+    );
+  if (split)
+    return (
+      '<div class="clockTiles ' +
+      (c.Layout === "Horizontal" ? "sideBySide" : "") +
+      '">' +
+      timeGroup(tile, clock(false), c) +
+      timeGroup(tileFor("America/Chicago"), clock(true), c) +
+      "</div>"
+    );
+  return timeGroup(tile, clock(server) + (both ? clock(true) : ""), c);
+}
+function timeGroup(tile, clocks, c) {
+  return (
+    '<div class="timeGroup ' +
+    (c.Treatment === "Minimal" ? "minimal" : "") +
+    '">' +
+    tile +
+    '<div class="timeSet ' +
+    (c.Layout === "Horizontal" ? "across" : "") +
+    '">' +
+    clocks +
+    "</div></div>"
+  );
+}
+function raidTicket(c, date, heading, action, people) {
+  const times = clockGroup(
+    {
+      ...c,
+      "Accent bars": false,
+      Calendar: c.Shape,
+      TileSize: c.Size,
+      Size: c["Time size"],
+      Layout: "Stacked",
+      Timezone: "Browser",
+    },
+    date,
+  );
+  const body = '<div class="rtTop">' + heading + action + "</div>" + people;
+  return (
+    '<div class="agendaTicket relativeTicket control' +
+    (c.Size === "Compact" ? "Mini" : "Compact") +
+    '" style="--body2:' +
+    { Large: 14, Default: 13, Compact: 12 }[c.Size] +
+    "px;--ticketTitle:" +
+    { Large: 22, Default: 19, Compact: 17 }[c.Size] +
+    'px">' +
+    panelSurface(
+      '<div class="rtTicket"><div class="rtStub">' +
+        times +
+        '</div><div class="rtBody">' +
+        body +
+        "</div></div>",
+      panelFinish(panelPresets[c.Panel]),
+    ) +
+    "</div>"
+  );
+}
+
+const tileOptions = { Shape: ["Square", "Rectangle"], "Relative day": false, Month: true, Weekday: true };
+const tileExamples = [
+  ["Square", { Shape: "Square", "Relative day": false }],
+  ["Rectangle", { Shape: "Rectangle", "Relative day": false }],
+  ["Today", { Shape: "Square", "Relative day": true }],
+  [
+    "Three days away",
+    {
+      Shape: "Rectangle",
+      "Relative day": true,
+      Date: localDateKey(new Date(new Date().setDate(new Date().getDate() + 3))),
+    },
+  ],
+];
+phaseEntry(
+  "Raid Agenda",
+  "Review the same run across signup states.",
+  "Size scales the calendar, title and spacing together. The tile and Time use the same local start. The calendar follows the selected timezone. Preview runs start today.",
+  "Dashboard · Guild overview",
+  {
+    ...identityFields,
+    "Metadata position": ["Below", "Above"],
+    "Time size": ["Mini", "Compact", "Default", "Large"],
+    Size: ["Large", "Default", "Compact"],
+    Panel: Object.keys(panelPresets),
+    Month: true,
+    Weekday: true,
+    ...ticketFields,
+    "Relative time": true,
+    Treatment: ["Compact stacked", "Minimal"],
+    Signup: ["Confirm Spot", ...states2.filter((s) => s !== "Confirm Spot")],
+    Alt: false,
+    Stack: false,
+  },
+  [
+    ...list(["Large", "Default", "Compact"], "Size"),
+    ["Minimal", { Treatment: "Minimal" }],
+    ["Square", { Shape: "Square" }],
+    ["No countdown", { "Relative time": false }],
+    ...list(ticketFields.Display, "Display"),
+    ["Open", { Signup: "Sign Up" }],
+    ["Two characters", { Signup: "Signed Up", Alt: true, Stack: false }],
+    ["Needs confirmation", { Signup: "Confirm Spot" }],
+    ["Benched", { Signup: "Benched" }],
+    ["Cancelled", { Signup: "Cancelled" }],
+    ["Three runs", { Stack: true, "Relative time": true }],
+  ],
+);
+const alerts2 = ["Confirm spot", "Roster changed", "Spot declined", "Raid cancelled"];
+phaseEntry(
+  "Notifications",
+  "Compare player reminders with officer alerts.",
+  "Keep each message specific to one run and offer one next step.",
+  "Dashboard · Raid details",
+  { Notice: alerts2, Raid: raids2, Action: true },
+  list(alerts2, "Notice"),
+);
+phaseEntry(
+  "Raid History Rows",
+  "Compare compact records with full run titles and attendance.",
+  "Show the instance separately from the title. Include personal attendance only on character pages.",
+  "Guild history · Character history",
+  { ...raidFields, Guild: false, Attendance: false, Rows: ["Three", "One", "Empty"] },
+  [
+    ["Guild", { Guild: false, Attendance: false }],
+    ["Character", { Guild: true, Attendance: true }],
+    ["Single record", { Rows: "One" }],
+    ["No raids", { Rows: "Empty" }],
+  ],
+);
+function panelSurface(content, style = "") {
+  return '<div class="box2" style="' + style + '">' + content + "</div>";
+}
+phaseEntry(
+  "Calendar Tile",
+  "A weekday and day of the month for compact lists.",
+  "Use the same calendar day as the adjacent start time. The agenda uses your local day.",
+  "Raid Agenda · Dashboard",
+  { Date: localDateKey(new Date()), ...tileOptions, Size: ["Default", "Compact", "Large"] },
+  [
+    ...list(["Compact", "Default", "Large"], "Size"),
+    ...tileExamples,
+    ["Single digit", { Date: "2027-01-03" }],
+    ["Month end", { Date: "2027-01-31" }],
+  ],
+);
+const clockSizes = ["Default", "Mini", "Compact", "Large"];
+phaseEntry(
+  "Time",
+  "One moment in a single timezone, with an optional calendar.",
+  "Start with Auto layout and date format. Mini fits inline, Compact shows just the time, and larger sizes include the date unless the tile already shows it. Leave Label blank for the timezone name.",
+  "Dashboard · Audit log · Notifications · Raid Time",
+  {
+    Size: ["Compact", "Mini", "Default", "Large"],
+    Treatment: ["Compact stacked", "Minimal"],
+    Layout: ["Auto", "Stacked", "Inline"],
+    Calendar: ["Square", "Rectangle", "Off"],
+    "Relative day": false,
+    "Show label": true,
+    Label: "",
+    Timezone: ["Local", "Server", "Custom"],
+    "Custom zone": [
+      "America/Los_Angeles",
+      "Pacific/Honolulu",
+      "America/New_York",
+      "Europe/London",
+      "Asia/Tokyo",
+      "Australia/Sydney",
+      "UTC",
+    ],
+    "Date format": ["Auto", "Hidden", "Short", "Full"],
+    "Timezone abbreviation": true,
+    "Accent bar": ["Auto", "Lavender", "Gold", "Teal", "Off"],
+  },
+  [
+    ["Minimal", { Treatment: "Minimal" }],
+    ...list(clockSizes, "Size"),
+    ["Square calendar", { Calendar: "Square", "Relative day": true }],
+    ["Detailed calendar", { Calendar: "Rectangle", "Relative day": true }],
+    ["Server", { Timezone: "Server" }],
+    ["Next day in Tokyo", { Timezone: "Custom", "Custom zone": "Asia/Tokyo", "Date format": "Full" }],
+    ["Inline deadline", { Layout: "Inline", Label: "Confirm by", "Date format": "Short" }],
+    ["Time only", { "Show label": false, "Date format": "Hidden", "Accent bar": "Off", Calendar: "Off" }],
+  ],
+);
+
+const sampleTime = new Date();
+sampleTime.setUTCHours(23, 30, 0, 0);
+function singleClock(c, instant = sampleTime) {
+  const zoneName =
+    c.Timezone === "Local" ? undefined : c.Timezone === "Server" ? "America/Chicago" : c["Custom zone"];
+  const fmt = (d, options) => d.toLocaleString("en-US", { timeZone: zoneName, ...options });
+  function dayInZone(d) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zoneName,
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+    }).formatToParts(d);
+    const values = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return new Date(+values.year, +values.month - 1, +values.day, 12);
+  }
+  if (c.Calendar !== "Off") {
+    const tile = calendarTile(dayInZone(instant), c.Size, {
+      Shape: c.Calendar,
+      Month: c.Calendar === "Rectangle",
+      Weekday: true,
+      "Relative day": c["Relative day"],
+      Today: dayInZone(new Date()),
+    });
+    return timeGroup(
+      tile,
+      singleClock(
+        {
+          ...c,
+          Calendar: "Off",
+          Layout: "Stacked",
+          "Date format": c["Date format"] === "Auto" ? "Hidden" : c["Date format"],
+        },
+        instant,
+      ),
+      c,
+    );
+  }
+  const mini = c.Size === "Mini",
+    inline = c.Layout === "Inline" || (c.Layout === "Auto" && mini);
+  const [font, caption, gap] = {
+    Mini: [12, 10, 5],
+    Compact: [13, 10, 7],
+    Default: [14, 11, 10],
+    Large: [17, 12, 13],
+  }[c.Size];
+  const auto = mini || c.Size === "Compact" ? "Hidden" : c.Size === "Large" ? "Full" : "Short";
+  const format = c["Date format"] === "Auto" ? auto : c["Date format"];
+  const label =
+    c.Label.trim() ||
+    (c.Timezone === "Local"
+      ? "Your local time"
+      : c.Timezone === "Server"
+        ? "Server time"
+        : zoneName.split("/").pop().replaceAll("_", " ") + " time");
+  const accent = c["Accent bar"];
+  const [edge, ink] =
+    timeColors[accent] ||
+    timeColors[{ Server: "Lavender", Local: "Gold", Custom: "Teal" }[c.Kind || c.Timezone]];
+
+  const date =
+    format === "Hidden"
+      ? ""
+      : fmt(
+          instant,
+          format === "Full" ? { dateStyle: "full" } : { weekday: "short", month: "short", day: "numeric" },
+        );
+  const time = fmt(instant, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: c["Timezone abbreviation"] ? "short" : undefined,
+  });
+  return (
+    '<div class="singleClock ' +
+    (c.Size === "Large" ? "largeClock" : "") +
+    '" style="--clock-gap:' +
+    gap +
+    "px;font-size:" +
+    font +
+    "px;--clock-color:" +
+    edge +
+    '"' +
+    ">" +
+    '<div class="clockCopy ' +
+    (inline ? "horizontal " : "") +
+    (accent === "Off" ? "" : "accent") +
+    '">' +
+    (c["Show label"]
+      ? '<span class="cap2" style="font-size:' + caption + "px;color:" + ink + '">' + esc(label) + "</span>"
+      : "") +
+    '<time datetime="' +
+    instant.toISOString() +
+    '">' +
+    (date ? "<span>" + date + "</span>" : "") +
+    "<strong>" +
+    time +
+    "</strong></time>" +
+    (c.Countdown || "") +
+    "</div></div>"
+  );
+}
+function localDateKey(d) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+function relativeDays(delta) {
+  return new Intl.RelativeTimeFormat("en-US", { numeric: "auto" })
+    .format(delta, "day")
+    .replace(/^./, (x) => x.toUpperCase());
+}
+function calendarTile(date, size = "Default", opts = {}) {
+  if (!Number.isFinite(date.getTime())) return "Choose a date";
+  const day = date.toLocaleDateString("en-US", { weekday: "short" });
+  const [w, h, label, num] = {
+    Mini: [38, 40, 9, 16],
+    Default: [52, 54, 11, 21],
+    Compact: [44, 46, 10, 18],
+    Large: [62, 64, 12, 26],
+  }[size];
+  const key = localDateKey(date),
+    square = opts.Shape !== "Rectangle";
+  const delta = (Date.parse(key) - Date.parse(localDateKey(opts.Today || new Date()))) / 86400000;
+  const relative = opts["Relative day"] ? relativeDays(delta) : "";
+  const caption = relative ? '<span class="today2">' + relative + "</span>" : "";
+  const month = date.toLocaleDateString("en-US", { month: "short" });
+  const top = square ? day : opts.Month ? month : opts.Weekday ? day : "";
+  return (
+    '<div class="tileWrap2"><time class="date2" datetime="' +
+    key +
+    '" aria-label="' +
+    date.toLocaleDateString("en-US", { dateStyle: "full" }) +
+    '" style="width:' +
+    w +
+    "px;" +
+    (square ? "padding:0;height:" : "min-height:") +
+    (square ? w : Math.round(h * 1.36)) +
+    "px;font-size:" +
+    (label + 1) +
+    'px">' +
+    (top ? '<span class="cap2" style="font-size:' + label + 'px">' + top + "</span>" : "") +
+    '<span class="name2" style="font-size:' +
+    num +
+    'px">' +
+    date.getDate() +
+    "</span>" +
+    (!square && opts.Month && opts.Weekday ? "<span>" + day + "</span>" : "") +
+    (square ? "" : caption) +
+    "</time>" +
+    (square ? caption : "") +
+    "</div>"
+  );
+}
+
+const relativeExamples = [
+  "Later today",
+  "One hour",
+  "Final hour",
+  "Final minute",
+  "Tomorrow",
+  "Three days",
+  "In progress",
+  "Ended",
+];
+phaseEntry(
+  "Relative Time",
+  "Preview a raid countdown at specific points before and after the start.",
+  "Calendar days follow the selected clock. Same-day starts use hours, then minutes during the last hour. These examples use a fixed clock and a three-hour raid.",
+  "Raid Time · Raid Agenda",
+  { Scenario: relativeExamples },
+  list(relativeExamples, "Scenario"),
+);
+function relativeTime(start, now = new Date(), zoneName, end = new Date(+start + 10800000)) {
+  const ms = start - now;
+  if (ms <= 0) return now < end ? "In progress" : "Ended";
+  const dayNumber = (date) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zoneName,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(date);
+    const d = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+    return Date.UTC(d.year, d.month - 1, d.day) / 86400000;
+  };
+  const days = dayNumber(start) - dayNumber(now);
+  if (days > 0) return days === 1 ? "Starts tomorrow" : "Starts in " + days + " days";
+  if (ms < 60000) return "Starts in under a minute";
+  const hours = ms >= 3600000;
+  const count = hours ? Math.round(ms / 3600000) : Math.floor(ms / 60000);
+  return "Starts in " + count + (hours ? " hour" : " minute") + (count === 1 ? "" : "s");
+}
+function relativePreview(scenario) {
+  const now = new Date("2027-01-02T08:00:00Z");
+  return (
+    '<span class="relativeDayText">' +
+    relativeTime(
+      new Date(+now + [510, 60, 35, 0.5, 1440, 4320, -30, -180][relativeExamples.indexOf(scenario)] * 60000),
+      now,
+      "UTC",
+    ) +
+    "</span>"
+  );
+}
+function countdown(start, zoneName) {
+  return (
+    '<span class="relativeDayText" data-start="' +
+    start.toISOString() +
+    '" data-zone="' +
+    esc(zoneName || "") +
+    '">' +
+    relativeTime(start, new Date(), zoneName) +
+    "</span>"
+  );
+}
+function updateCountdowns(doc) {
+  const now = new Date();
+  doc.querySelectorAll("[data-start]").forEach((el) => {
+    const label = relativeTime(new Date(el.dataset.start), now, el.dataset.zone || undefined);
+    if (label !== el.textContent) el.textContent = label;
+  });
+}
+
+const phaseCss = `
+.clockTiles{display:flex;flex-direction:column;gap:16px;max-width:100%;justify-self:center}.clockTiles.sideBySide{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 24px}
+
+#sample .timeGroup{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;justify-self:center}
+#sample .timeGroup>.tileWrap2{flex:0 0 auto;width:max-content;justify-items:center}
+#sample .timeGroup.minimal .date2{background:transparent;border-color:transparent}
+#sample .timeGroup.minimal .today2{border-color:transparent}
+#sample .timeSet{display:flex;flex-direction:column;gap:10px;min-width:0}
+#sample .timeSet.across{flex-direction:row;flex-wrap:wrap;gap:12px}
+#sample .timeSet .singleClock{justify-self:start}
+#sample .timeSet .clockCopy{gap:2px}
+#sample .timeSet .clockCopy.accent{padding-left:8px}
+.agendaTicket .box2{container-type:inline-size}
+.rtTop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.rtTop>.pile2{flex:1 1 175px}
+.rtBody{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:center}
+.rtTicket{display:grid;grid-template-columns:minmax(214px,31%) minmax(0,1fr);gap:18px}
+.rtStub{display:flex;align-items:center;min-width:0;border-right:1px dashed #675475;padding-right:14px}
+.agendaTicket .rtBody .name2{font-size:var(--ticketTitle)}
+#sample .agendaTicket.controlMini .rtBody .control{font-size:12px}
+.agendaTicket.controlCompact .rtBody .control{--ht:30px;--pad:5px 9px;--sz:12px;--buttonIcon:14px;--buttonLine:14px}
+@container(max-width:510px){
+.rtTicket{grid-template-columns:minmax(0,1fr);gap:12px}
+.rtStub{border-right:none;border-bottom:1px dashed #675475;padding:0 0 12px}
+}
+
+.singleClock,.clockCopy,.singleClock time:not(.date2){display:flex;align-items:center;gap:var(--clock-gap);min-width:0}
+.singleClock{justify-self:center;max-width:100%;font-variant-numeric:tabular-nums}
+.singleClock .tileWrap2{flex:none}
+.clockCopy{flex-direction:column;align-items:flex-start;gap:3px}
+.clockCopy.accent{border-left:2px solid var(--clock-color);padding-left:var(--clock-gap)}
+.clockCopy.horizontal{flex-direction:row;align-items:center;gap:4px var(--clock-gap);flex-wrap:wrap}
+.singleClock .clockCopy time{flex-wrap:wrap;gap:1px .5em;color:#c3b8d0}
+.singleClock .clockCopy strong{color:#f6efff;font-weight:500;white-space:nowrap}
+.singleClock .clockCopy:not(.horizontal) time:has(span){align-items:flex-start}
+.singleClock.largeClock .clockCopy:not(.horizontal) time{flex-direction:column;align-items:flex-start}
+
+#sample .p2{width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:14px;color:#f4ebff;line-height:1.4;--ico:17px;--sz:13px}
+.p2 .box2{border:1px solid #433451;background:linear-gradient(120deg,#1e1827,#15111c);border-radius:13px;padding:clamp(12px,3vw,22px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#sample .p2 .panel{border:0;padding:0;background:none;margin:0}
+.p2 .line2,.p2 .start2{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;min-width:0}
+.p2 .start2{justify-content:flex-start}
+.p2 .pile2{display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.p2 .soft2{color:#c1b5d0;font-size:13px}
+.p2 .name2{font:600 21px/1.18 Georgia,serif;letter-spacing:-.025em}
+.p2 .cap2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#eac183}
+.p2 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(109px,1fr));gap:14px}
+.p2 .bar2{background:#382f43;height:5px;border-radius:8px;overflow:hidden}
+.p2 .bar2 i{display:block;height:100%;background:#bc99e8}
+
+.p2 .date2{padding:6px 0;color:#d9c6ec;gap:1px}
+.p2 .date2 .name2{color:#f7efff}
+.p2 .tileWrap2{display:grid;justify-items:center;align-content:start}.p2 .tileWrap2>.today2{font-size:11px;color:#d9c6ec;text-align:center;max-width:65px;margin-top:4px}.p2 .date2 .today2{border-top:1px solid #514060;padding:5px 0 0;margin-top:4px;width:100%;font-size:.85em}
+.p2 .attendee2{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+.p2 .attendee2{border-top:1px solid #42354d;padding-top:10px;font-size:var(--body2)}
+#sample .attendee2 strong{font-size:var(--body2)!important}
+@container(max-width:350px){
+
+#sample .attendee2,#sample .attendee2 strong{font-size:12px!important}
+#sample .attendee2 :is(.pair,.duo,.who.identity){gap:4px}
+#sample .attendee2{gap:5px}
+
+}
+
+.p2 .date2{border:1px solid #564266;background:#2a2036;border-radius:9px;display:grid;place-items:center;align-content:center;flex:none;text-align:center}
+.p2 .hist2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.4fr) 16px;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid #3c3047;color:inherit;text-decoration:none}
+.p2 a.hist2:hover,.p2 a.hist2:focus-visible{background:#302339}
+@media(max-width:670px){.p2 .hist2{grid-template-columns:1fr 16px;gap:6px}.p2 .hist2>*{grid-column:1}.p2 .hist2>:last-child{grid-column:2;grid-row:1/4}.p2 .hist2.cap2{display:none}}
+
+.relativeTicket .rtTicket{grid-template-columns:minmax(200px,25%) minmax(0,1fr);gap:16px}
+.relativeTicket .rtStub{border-right:1px solid #473751;padding-right:12px}
+.relativeTicket .clockCopy strong{font-size:16px;line-height:1.25}
+.relativeTicket .clockCopy .cap2{font-size:10px!important;letter-spacing:.08em}
+.relativeTicket .clockCopy time{flex-direction:column;align-items:start;gap:2px}
+.relativeTicket .clockCopy time>span, .relativeDayText{font-size:12px;color:#cbbadb}
+.relativeTicket .date2{padding-block:3px;gap:0}
+.relativeTicket .date2 .today2{padding-top:3px;margin-top:2px;font-size:10px}
+.relativeTicket .clockCopy strong{font-size:17px}
+.relativeTicket .clockCopy{gap:3px}
+
+@container(max-width:510px){
+.relativeTicket .rtTicket{grid-template-columns:minmax(0,1fr);gap:12px}
+.relativeTicket .rtStub{border-right:none;border-bottom:1px solid #473751;padding:0 0 12px}
+}
+`;
+function phaseRender(i, c) {
+  if (i === 21) return relativePreview(c.Scenario);
+
+  const part = (id, opts) =>
+    render(id, {
+      ...Object.fromEntries(
+        Object.entries(catalogs[id][5]).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+      ),
+      ...opts,
+    });
+  const wrap = (cl, s, style = "") => '<div class="' + cl + '2" style="' + style + '">' + s + "</div>",
+    line = (s) => wrap("line", s),
+    start = (s) => wrap("start", s),
+    pile = (s) => wrap("pile", s),
+    soft = (s) => wrap("soft", s),
+    cap = (s) => wrap("cap", s),
+    box = panelSurface;
+  const controlSize = i === 16 ? (c.Size === "Compact" ? "Mini" : "Compact") : c.Size || "Mini";
+  const badge = (Status) => part(1, { Status, Icon: c.Icons !== false, Size: controlSize }),
+    btn = (Label) => part(0, { Label, Size: controlSize, Icon: c.Icons === false ? "None" : "Arrow" }),
+    status = (s) => (["Sign Up", "Confirm Spot"].includes(s) ? btn(s) : badge(s));
+  const guild = () => part(6, { Realm: false, Size: "Compact" }),
+    head = (Title, Count, Unit) =>
+      part(3, { Title, Count: String(Count), Unit, Size: "Compact", "Show action": false });
+  const r = Math.max(0, raids2.indexOf(c.Raid)),
+    limit = [20, 10, 40][r],
+    title = (n) =>
+      (c.Emoji === false ? "" : ["🌺 ", "🌙 ", "🔥 "][n]) +
+      esc(
+        ((i !== 23 || n === r) && !c.Stack && c.Rows !== "Three" && c.Title) ||
+          ["Malama da ʻāina", "Group 2", "Friday night"][n],
+      ),
+    instance = (n) => raids2[n] + " · " + [20, 10, 40][n] + "m",
+    identity = (n) => {
+      const heading = wrap("name", title(n)),
+        metadata = start((c.Guild ? guild() : "") + soft(instance(n)));
+      return pile(c["Metadata position"] === "Above" ? metadata + heading : heading + metadata);
+    };
+  const player = (j, sign = false) => {
+    const [Class, Name, Specialization] = [
+      ["Priest", "Occultist Zyshara", "Shadow Magic"],
+      ["Druid", "Shoots Braddah", "Feral Combat (Bear)"],
+      ["Druid", "Full Mooning", "Feral Combat (Cat)"],
+      ["Mage", "Jordy Taylor", "Unknown"],
+    ][j];
+    const spec = (s) =>
+      part(5, {
+        Class,
+        Specialization: s,
+        Size: "Compact",
+        Duty: sign ? "Tank" : "Off Tank",
+        "Show full spec names": !!c["Show full spec names"],
+      });
+    if (i === 16)
+      return wrap(
+        "attendee",
+        part(4, { Class, Name, Layout: "Inline", "Show guild": false, PUG: false }) + spec(Specialization),
+      );
+    return pile(
+      part(4, { Class, Name: c.Name || Name, Layout: "Inline", "Show guild": false, PUG: !!c.PUG }) +
+        start(
+          spec(Specialization) +
+            (sign && c["Second spec"] && j !== 3 ? spec(j ? "Restoration" : "Holy") : ""),
+        ),
+    );
+  };
+  const clock = (n, hist = false) => {
+    const date = new Date(Date.UTC(2027, 0, (hist ? 10 : 17) + n, 3, 30));
+    const fmt = (timeZone) =>
+      date.toLocaleString("en-US", {
+        timeZone,
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+      });
+    return start(
+      (hist ? ["America/Chicago", undefined] : [undefined])
+        .map((z) =>
+          wrap(
+            "soft",
+            cap(z ? "Server time" : "Your local time") + esc(fmt(z)),
+            "border-left:2px solid " + (z ? "#9272ad" : "#dfb871") + ";padding-left:9px",
+          ),
+        )
+        .join(""),
+    );
+  };
+  let out = "";
+  if (i === 11)
+    out = panelSurface(
+      (c.Header
+        ? part(3, {
+            Title: c.Title,
+            Count: c.Empty ? "0" : "2",
+            Unit: "leaders",
+            Action: "Edit roles",
+            "Action style": "Admin",
+            "Action icon": "Cog",
+            "Show action": c.Action,
+            "Show count": c.Count,
+            "Show divider": c.Divider,
+          })
+        : "") +
+        (c.Empty
+          ? soft("No leaders assigned yet.")
+          : ["Uncle Hertz", "Forever Dranzer"]
+              .map((Name, k) =>
+                line(
+                  part(4, {
+                    Name,
+                    Class: k ? "Hunter" : "Paladin",
+                    Layout: "Inline",
+                    "Show guild": false,
+                    PUG: false,
+                  }) + soft(k ? "Raid Leader" : "Officer"),
+                ),
+              )
+              .join("")),
+      "padding:" + { Default: 18, Compact: 12, Roomy: 24 }[c.Padding] + "px;" + panelFinish(c),
+    );
+  if (i === 12) out = identity(r);
+
+  if (i === 20) out = singleClock(c);
+
+  if (i === 19)
+    out = wrap("start", calendarTile(new Date(c.Date + "T12:00:00"), c.Size, c), "justify-content:center");
+  if (i === 13) out = c.Stage === "Upcoming" ? status(c.Signup) : badge(c.Attendance);
+  if (i === 14)
+    out = box(
+      line(
+        player(who2.indexOf(c.Player), c.View === "Signup") +
+          badge(c.View === "Historical" ? c.Attendance : c.View === "Placed" ? "Placed" : "Signed Up"),
+      ),
+    );
+  if (i === 15) {
+    const empty = c.Fill === "Empty",
+      filled = empty ? 0 : c.Fill === "Partial" ? limit * 0.7 : limit,
+      t = empty ? 0 : 2,
+      h = empty ? 0 : (r === 1 ? 2 : 4) + (c.Fill === "Extra healer" ? 1 : 0),
+      d = filled - t - h;
+    const roles = [
+      ["Tanks", t],
+      ["Healers", h],
+      ...(c["Split DPS"]
+        ? [
+            ["Melee", Math.floor(d / 2)],
+            ["Ranged", Math.ceil(d / 2)],
+          ]
+        : [["DPS", d]]),
+    ];
+    out = box(
+      head("Composition", filled + " / " + limit, "placed") +
+        wrap(
+          "grid",
+          roles
+            .map(([k, v]) =>
+              pile(
+                line(soft(k) + "<strong>" + v + "</strong>") +
+                  '<div class="bar2"><i style="width:' +
+                  (v / limit) * 100 +
+                  '%"></i></div>',
+              ),
+            )
+            .join(""),
+        ) +
+        soft(
+          limit -
+            filled +
+            " open spots" +
+            (c.Recommendations ? " · Recommended 2 tanks, " + (r === 1 ? 2 : 4) + " healers" : ""),
+        ),
+    );
+  }
+  if (i === 16)
+    out = (c.Stack ? [0, 1, 2] : [r])
+      .map((n) => {
+        const date = new Date();
+        date.setHours(20, 30, 0, 0);
+        date.setDate(date.getDate() + (date <= new Date() ? 1 : 0) + (c.Stack ? n : 0));
+        const s = c.Stack ? ["Confirm Spot", "Signed Up", "Sign Up"][n] : c.Signup;
+        const people = ["Sign Up", "Cancelled", "Signups closed"].includes(s)
+          ? ""
+          : player(0) + (s === "Signed Up" && c.Alt ? player(1) : "");
+        return raidTicket(
+          s === "Cancelled" ? { ...c, "Relative time": false } : c,
+          date,
+          identity(n),
+          status(s),
+          people,
+        );
+      })
+      .join("");
+  if (i === 17) {
+    const k = alerts2.indexOf(c.Notice);
+    out = panelSurface(
+      line(
+        start(
+          glyph(["Clock", "Spark", "Close", "Close"][k], 18) +
+            cap(k === 0 ? "Confirmation needed" : esc(c.Notice)),
+        ) + (c.Action ? btn(["Confirm Spot", "View roster", "Review roster", "View raid"][k]) : ""),
+      ) +
+        identity(r) +
+        soft(
+          [
+            "Your spot is ready. Confirm before the deadline to keep it.",
+            "Your assignment changed to Group 2.",
+            "A player declined. Review the bench for a replacement.",
+            "The organizer cancelled this run due to low attendance.",
+          ][k],
+        ),
+      "border-left:3px solid " + ["#ebba67", "#bf9deb", "#ed9494", "#ed9494"][k],
+    );
+  }
+  if (i === 18)
+    out = box(
+      head("Raid History", c.Rows === "Empty" ? 0 : c.Rows === "One" ? 1 : 3, "runs") +
+        (c.Rows === "Empty"
+          ? soft("No past raids yet.")
+          : '<div class="hist2 cap2"><span>Title</span><span>Raid</span><span>Start time</span><span></span></div>' +
+            (c.Rows === "One" ? [r] : [2, 1, 0])
+              .map(
+                (n) =>
+                  '<a class="hist2" href="#preview">' +
+                  pile(
+                    "<strong>" +
+                      title(n) +
+                      "</strong>" +
+                      (c.Guild ? guild() : "") +
+                      (c.Attendance ? start(badge(n === 1 ? "Late" : "Present")) : ""),
+                  ) +
+                  soft(instance(n)) +
+                  clock(n, true) +
+                  glyph("Arrow") +
+                  "</a>",
+              )
+              .join("")),
+    );
+  return wrap("p", i === 13 ? start(out) : out);
+}
+
 let index = 0,
   settings = {},
   width = 0;
+setInterval(() => {
+  if (index === 7 || index === 16)
+    document.querySelectorAll("iframe").forEach((f) => {
+      if (f.contentDocument) updateCountdowns(f.contentDocument);
+    });
+}, 1000);
 const slug = (t) => t.toLowerCase().replace(/[^a-z]+/g, "-"),
   groups = ["Foundations", "Character", "Raids"];
 document.addEventListener("keydown", (e) => {
@@ -900,7 +1937,7 @@ function mount(f, c) {
     f.contentDocument?.addEventListener("click", (e) => {
       if (e.target.closest("a")) e.preventDefault();
     });
-    if ([4, 5, 6, 9].includes(id)) {
+    if (id === 7 || id >= 10 || [4, 5, 6, 9].includes(id)) {
       const doc = f.contentDocument;
       const adjust = () => {
         const height = doc.querySelector("#sample")?.offsetHeight || 0;
@@ -928,11 +1965,19 @@ function mount(f, c) {
       attachTooltip(el, el.dataset.note, { toggle: true });
   };
   const body = render(index, c),
-    q = Math.max(0, scale.indexOf(index === 3 ? actionSize[c.Size] : c.Size));
+    q =
+      index === 16
+        ? c.Size === "Compact"
+          ? 2
+          : 1
+        : index >= 11 && index !== 13
+          ? 2
+          : Math.max(0, scale.indexOf(index === 3 ? actionSize[c.Size] : c.Size));
   f.srcdoc =
     '<!doctype html><meta charset="utf-8"><style>' +
     css +
     extra +
+    (index === 7 || index >= 11 ? phaseCss : "") +
     '</style><body><div id="sample" style="--buttonLine:' +
     [18, 16, 14, 22][q] +
     "px;--buttonIcon:" +
@@ -957,25 +2002,29 @@ function mount(f, c) {
     body +
     "</div>";
   f.style.height =
-    (index === 5
-      ? 165
-      : index === 9
-        ? 210
-        : index === 4
-          ? f.id
-            ? 190
-            : { Inline: 72, Compact: 84, Standard: 102, Detailed: 118, Hero: 138 }[c.Layout]
-          : index === 8
-            ? 180
-            : index === 3
-              ? 195
-              : index === 2
-                ? 250
-                : index === 7
-                  ? 225
-                  : f.id
-                    ? 190
-                    : 116) + "px";
+    (index >= 11
+      ? 140
+      : index === 10
+        ? 510
+        : index === 5
+          ? 165
+          : index === 9
+            ? 210
+            : index === 4
+              ? f.id
+                ? 190
+                : { Inline: 72, Compact: 84, Standard: 102, Detailed: 118, Hero: 138 }[c.Layout]
+              : index === 8
+                ? 180
+                : index === 3
+                  ? 195
+                  : index === 2
+                    ? 250
+                    : index === 7
+                      ? 225
+                      : f.id
+                        ? 190
+                        : 116) + "px";
 }
 // Change each status only after design review or rollout.
 const statuses = {
@@ -988,10 +2037,14 @@ const statuses = {
   "character-identity": "Approved",
   "spec-role": "Approved",
   "guild-identity": "Approved",
-  "raid-time": "In Review",
+  "raid-time": "Approved",
+  panel: "Approved",
+  "raid-agenda": "Approved",
+  "calendar-tile": "Approved",
+  time: "Approved",
 };
 function statusBadge(name) {
-  const state = statuses[slug(name)] || "Draft";
+  const state = statuses[slug(name)] || "In Review";
   return '<span class="phase" data-state="' + state + '">' + state + "</span>";
 }
 function nav() {
@@ -999,20 +2052,23 @@ function nav() {
     markup = "";
   for (const group of groups) {
     let links = "";
-    catalogs.forEach(([name, g], i) => {
-      if (g !== group || !(name + " " + g).toLowerCase().includes($("search").value.toLowerCase().trim()))
-        return;
-      links +=
-        '<button data-id="' +
-        i +
-        '" class="' +
-        (i === index ? "active" : "") +
-        '">' +
-        name +
-        statusBadge(name) +
-        "</button>";
-      options += '<option value="' + i + '" ' + (i === index ? "selected" : "") + ">" + name + "</option>";
-    });
+    catalogs
+      .map((entry, i) => ({ entry, i }))
+      .sort((a, b) => (a.i === 16 ? 7.5 : a.i) - (b.i === 16 ? 7.5 : b.i))
+      .forEach(({ entry: [name, g], i }) => {
+        if (g !== group || !(name + " " + g).toLowerCase().includes($("search").value.toLowerCase().trim()))
+          return;
+        links +=
+          '<button data-id="' +
+          i +
+          '" class="' +
+          (i === index ? "active" : "") +
+          '">' +
+          name +
+          statusBadge(name) +
+          "</button>";
+        options += '<option value="' + i + '" ' + (i === index ? "selected" : "") + ">" + name + "</option>";
+      });
     if (links)
       markup +=
         '<details open style="border:none;margin:0;padding:0"><summary style="font:11px system-ui;color:#e9bd79;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 6px">' +
@@ -1035,6 +2091,39 @@ function nav() {
 }
 function controls() {
   const defs = { ...catalogs[index][5] };
+  const hide = (...keys) => keys.forEach((key) => delete defs[key]);
+  if (index === 11 && !settings.Header) hide("Title", "Count", "Divider", "Action");
+  if (index === 13) hide(settings.Stage === "Upcoming" ? "Attendance" : "Signup");
+  if (index === 14) {
+    if (settings.View !== "Historical") hide("Attendance");
+    if (settings.View !== "Signup" || settings.Player === "Unknown spec") hide("Second spec");
+  }
+  if ([16, 19].includes(index) && settings.Shape === "Square") hide("Month", "Weekday");
+  if (index === 16 || index === 7) {
+    if (settings.Display !== "Custom") hide("Custom zone");
+    if (["Server only", "Custom"].includes(settings.Display)) hide("Timezone");
+  }
+  if (index === 7) {
+    if (settings.Display !== mode[0] || settings.Calendar === "Off") hide("Tiles");
+    if (settings.Calendar === "Off") hide("Treatment");
+    else hide("Format");
+  }
+  if (index === 20) {
+    if (settings.Calendar === "Off") hide("Treatment");
+    else hide("Layout");
+  }
+
+  if (index === 20) {
+    if (settings.Calendar === "Off") hide("Relative day");
+    if (settings.Timezone !== "Custom") hide("Custom zone");
+    if (!settings["Show label"]) hide("Label");
+  }
+  if (index === 16) {
+    if (settings.Stack) hide("Signup", "Raid", "Title");
+    if (!settings.Stack && settings.Signup !== "Signed Up") hide("Alt");
+  }
+  if (index === 18 && settings.Rows !== "One") hide("Raid", "Title");
+  if (index === 18 && settings.Rows === "Empty") hide("Attendance", "Guild", "Emoji");
   if (index === 9) {
     defs.Asset = Object.keys(assets[settings.Type]);
     if (!defs.Asset.includes(settings.Asset)) settings.Asset = defs.Asset[0];
@@ -1075,10 +2164,24 @@ function controls() {
               k +
               '">' +
               v
-                .map((t) => "<option " + (settings[k] === t ? "selected" : "") + ">" + esc(t) + "</option>")
+                .map(
+                  (t) =>
+                    "<option " +
+                    (k === "Preset" && t === "Custom" ? "disabled " : "") +
+                    (settings[k] === t ? "selected" : "") +
+                    ">" +
+                    esc(t) +
+                    "</option>",
+                )
                 .join("") +
               "</select>"
-            : '<input maxlength="100" name="' + k + '" value="' + esc(settings[k]) + '">') +
+            : '<input type="' +
+              (k === "Date" ? "date" : "text") +
+              '" maxlength="100" name="' +
+              k +
+              '" value="' +
+              esc(settings[k]) +
+              '">') +
           "</label>",
     )
     .join("");
@@ -1088,7 +2191,23 @@ function controls() {
       (el) =>
         (el.oninput = () => {
           settings[el.name] = el.type === "checkbox" ? el.checked : el.value;
+          if (index === 11) syncPanel(el.name);
           if (
+            ((index === 7 || index >= 11) &&
+              [
+                "Header",
+                "Stage",
+                "View",
+                "Player",
+                "Stack",
+                "Signup",
+                "Rows",
+                "Shape",
+                "Display",
+                "Calendar",
+                "Timezone",
+                "Show label",
+              ].includes(el.name)) ||
             (index === 9 && ["Type", "Overlay"].includes(el.name)) ||
             (index === 5 && ["Class", "Specialization"].includes(el.name))
           ) {
@@ -1098,7 +2217,7 @@ function controls() {
               .focus();
           }
           mount($("frame"), settings);
-          if ([4, 5, 6, 9].includes(index)) refreshGallery();
+          if (index === 7 || index >= 10 || [4, 5, 6, 9].includes(index)) refreshGallery();
           if (index === 3)
             document
               .querySelectorAll("#gallery iframe")
@@ -1115,7 +2234,7 @@ function refreshGallery() {
 }
 function choose(i) {
   index = i;
-  $("gallery").style.gridTemplateColumns = i === 3 || i === 8 ? "1fr" : "";
+  $("gallery").style.gridTemplateColumns = i === 3 || i === 8 || i >= 10 ? "1fr" : "";
   const [name, group, info, usage, used, defs, examples] = catalogs[i];
   $("heading").textContent = name;
   $("category").textContent = group;

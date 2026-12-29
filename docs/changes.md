@@ -1,5 +1,9 @@
 # Change notes
 
+## Raid and time previews
+
+The owner-only Component Explorer now includes 22 components. Panel, Calendar Tile, Time, Raid Time and Raid Agenda are approved. Shared calendar tiles remain the default. Other new examples are in review. All data is illustrative. No dashboard migration or CMS change.
+
 ## Identity components
 
 Approved WoW Icon & Frame, Character Identity, Spec & Role and Guild Identity in the owner explorer. Short spec labels and lavender PUG badges are the defaults. Raid Time remains in review. No planner page migrations.
