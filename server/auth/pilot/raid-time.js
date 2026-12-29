@@ -50,12 +50,14 @@ if (typeof document !== "undefined") {
     const fields = form.elements;
     function update() {
       const start = resolveStart(fields.start.value);
+      if(fields.invites){
       fields.invites.required = fields.visibility.value === "Invite-only";
       fields.invites.closest("label").hidden = !fields.invites.required;
+      }
       document.getElementById("recommended").textContent=fields.template.selectedOptions[0]?.dataset.composition || "";
       const values=Object.fromEntries(Array.from(form.querySelectorAll(".units input"),el=>[el.name,el.value]));
       const clocks=[["start",start]];
-      for(const prefix of ["run","confirm","close"]){
+      for(const prefix of fields.confirmMinutes?["run","confirm","close"]:["run"]){
         const offset=intervalMinutes(values,prefix);
         const date=start && offset!==null && new Date(+start+(prefix==="run"?1:-1)*offset*60000);
         const invalid=offset===null ? (prefix==="run"?"Choose a duration from one minute to one day.":"Choose an offset up to seven days.") :
@@ -64,7 +66,7 @@ if (typeof document !== "undefined") {
         clocks.push([prefix,date]);
       }
       fields.namedItem("title").setCustomValidity(fields.namedItem("title").value.trim() ? "" : "Enter a raid title.");
-      fields.start.setCustomValidity(fields.start.value && !start ? "Invalid or ambiguous server time. Choose another time." : "");
+      fields.start.setCustomValidity(form.getAttribute("action")==="/raids/backfill" && start && +start>=Date.now() ? "Choose a time in the past." : fields.start.value && !start ? "Invalid or ambiguous server time. Choose another time." : "");
       for (const [key, d] of clocks) {
         for (const side of ["server","local"]) {
           document.getElementById(key + side).textContent = d && Number.isFinite(+d)

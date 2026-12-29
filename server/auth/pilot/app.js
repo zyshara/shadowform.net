@@ -161,16 +161,22 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["composition.js","composition.css","horizon.svg"]){
+  for(const file of ["composition.js","history.js","composition.css","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
-  app.post(["/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
-    express.urlencoded({ extended: false, limit: "32kb" }), async (req, res) => {
+  app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
+    express.urlencoded({ extended: false, limit: "96kb" }), async (req, res) => {
       const active = await sessions.get(read(req, session));
       if (!active) return res.sendStatus(401);
       const action = req.path.split("/").at(-1);
       const input = req.body || {};
       if (Object.values(input).some(v => typeof v !== "string")) return res.sendStatus(400);
+      if (action==="backfill"){
+        const start=resolveStart(input.start), duration=intervalMinutes(input,"run");
+        if(!start || +start>=Date.now() || duration===null || !input.icon)return res.redirect(303,"/raids/new?backfill&invalidTime&guild="+encodeURIComponent(input.guildKey||""));
+        input.startsAt=start.toISOString();
+        input.duration=String(duration);
+      }
       if (action === "create" || action === "edit") {
         const start = resolveStart(input.start);
         const grouped = "runDays" in input;
@@ -189,6 +195,8 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
         input.startsAt = start.toISOString();
       }
       const result = await accounts("raidAction", { actor: active.actor, action, input });
+      if(action==="history")return res.status(result?.saved?200:409).json({saved:!!result?.saved,reason:result?.reason});
+      if(action==="backfill")return res.redirect(303,result?.saved?"/raids/"+result.key+"?plan":"/raids/new?backfill&failed");
       if(action==="draft" || (action==="compose" && input.planner==="1"))return res.status(result?.saved?200:409).json(result || {saved:false});
       if (!result?.saved) {
         const target = action === "create" ? "/raids/new" : "/raids/" + encodeURIComponent(input.key || "");
@@ -297,19 +305,19 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, now = 
     if (req.params.key && !account.events?.some(e => e.key === req.params.key)) return sendError(req,res,404);
     if (req.params.key && ("edit" in req.query || "duplicate" in req.query || req.query.attendance==="edit") && !account.events.find(e => e.key === req.params.key)?.manager) return sendError(req,res,403);
     if(raid && "plan" in req.query){
-      if (!raid.manager || sample || raid.past || raid.cancelled || !raid.template || !raid.pool) return sendError(req,res,403);
-      const runs=account.events.filter(e=>e.manager && !e.cancelled && !e.past && e.guildKey===raid.guildKey &&
-        e.pool===raid.pool && e.templateKey===raid.templateKey).map(e=>({
+      if (!raid.manager || sample || raid.cancelled || !raid.template || (!raid.past && !raid.pool)) return sendError(req,res,403);
+      const runs=(raid.past?[raid]:account.events.filter(e=>e.manager && !e.cancelled && !e.past && e.guildKey===raid.guildKey &&
+        e.pool===raid.pool && e.templateKey===raid.templateKey)).map(e=>({
           key:e.key,title:e.title,icon:e.icon,revision:e.revision,startsAt:e.startsAt,confirmBy:e.confirmBy,
-          duration:e.duration,draft:e.draft,published:e.published,template:e.template,
-          rows:e.signups.map(({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link})=>
-            ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link}))
+          duration:e.duration,draft:raid.past?undefined:e.draft,published:e.published,template:e.template,
+          rows:e.signups.map(({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link,msRole,historySpec,attended,group,guest})=>
+            ({id,name,characterClass,status,role,spec,flexRole,flexSpec,assignment,slot,duty,confirmed,manual,link,msRole,historySpec,attended,group,guest}))
         }));
       const members=guild?.canManage && guild.key===raid.guildKey
         ? guild.members.map(({id,name,characterClass,specs})=>({id,name,characterClass,specs})) : [];
       const guildSlug=raid.guildKey==="forever:us:35728"?"kden":encodeURIComponent(raid.guildKey);
       const data=JSON.stringify({runs,key:raid.key,members,guildSlug}).replaceAll("<","\\u003c");
-      return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/composition.js"></script></body></html>');
+      return res.type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raid Planner · Shadowform</title><link rel="stylesheet" href="/composition.css"><body><main class="wrap" id="planner"></main><dialog id="modal"></dialog><script type="application/json" id="data">'+data+'</script><script src="/'+(raid.past?"history":"composition")+'.js"></script></body></html>');
     }
     const html=renderPlanner({
       path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,

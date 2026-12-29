@@ -32,12 +32,13 @@ function interval(prefix,label,total,tip){
 }
 const runIcons=Array.from("🌺🌙🔥🌊🍀🦊🐉🌸⚡🌟🍄🌴🐙💎🌈🐺🦉🦋🌵🐢🍒🌻🍍🦄");
 export function schedule(account,guild,query,e = null,host = "") {
+  const backfill=!e && "backfill" in query;
   const copy = e && "duplicate" in query;
   const locked = !copy && e && (e.past || e.signups.length);
   const minutes = e ? Math.round((Date.parse(e.startsAt)-Date.parse(e.deadline))/60000) : 60;
   const start = e && !copy ? new Intl.DateTimeFormat("sv-SE",{ timeZone:serverZone,dateStyle:"short",timeStyle:"short" }).format(new Date(e.startsAt)).replace(" ","T") : "";
   const groups = managed(account,guild);
-  return `<form id="schedule" method="post" action="/raids/${e && !copy ? "edit" : "create"}" class="grid raids">
+  return `<form id="schedule" method="post" action="/raids/${backfill?"backfill":e && !copy ? "edit" : "create"}" class="grid raids">
     <section><h2>${copy ? "Duplicate raid" : e ? "Edit raid" : "Raid details"}</h2>
     ${e ? `<input type="hidden" name="key" value="${esc(e.key)}"><input type="hidden" name="revision" value="${esc(e.revision)}"><input type="hidden" name="guildKey" value="${esc(e.guildKey)}">
     ${host || guildTag(e.guildName)}` : `
@@ -54,16 +55,16 @@ export function schedule(account,guild,query,e = null,host = "") {
     <p class="suggestion"><b>Recommended</b> <span id="recommended" aria-live="polite"></span></p>
     <label>Raid description<textarea name="description" maxlength="2000">${esc(e?.description)}</textarea></label>
     ${help("officerNotes","Officer notes","Only guild officers, planner editors and admins can see these notes.")}<textarea id="officerNotes" name="officerNotes" maxlength="2000">${copy ? "" : esc(e?.officerNotes)}</textarea>
-    <label>Visibility<select name="visibility" ${locked ? "disabled" : ""}>${options(["Guild-only","Public","Invite-only","PUG-friendly"],e?.visibility)}</select></label>
+    ${backfill?"<p>Guild-only · No signup or confirmation requests.</p>":`<label>Visibility<select name="visibility" ${locked ? "disabled" : ""}>${options(["Guild-only","Public","Invite-only","PUG-friendly"],e?.visibility)}</select></label>
     <label>Invited characters<textarea name="invites" ${locked ? "disabled" : ""} maxlength="2000" placeholder="Full character names, one per line">${esc(e?.invites?.join("\n"))}</textarea></label>
-    ${locked ? "<p>Raid instance and visibility are locked after signups or raid start.</p>" : `<p>Public accepts eligible US PvP Alliance players. PUG-friendly highlights guests for officers. All runs require officer placement. Invite-only checks imported names against your list.</p>`}
+    ${locked ? "<p>Raid instance and visibility are locked after signups or raid start.</p>" : `<p>Public accepts eligible US PvP Alliance players. PUG-friendly highlights guests for officers. All runs require officer placement. Invite-only checks imported names against your list.</p>`}`}
     ${!copy && e && !e.past && e.signups.length ? "<p>Changing the start time keeps placements and asks seated players to confirm again.</p>" : ""}</section>
-    <section><h2>Time and signups</h2>
+    <section><h2>${backfill?"Raid time":"Time and signups"}</h2>
     <label>Raid start (Server time)<input type="datetime-local" name="start" value="${start}" required></label>${times(null,"start")}
     ${interval("run","Raid duration",e?.duration ?? 180,"How long the raid lasts, from one minute to one day. Players can join a second raid as soon as this one ends.")}
-    ${interval("confirm","Confirm spot before start",copy || !e ? 1440 : e.confirmMinutes ?? (e.hours ?? 0)*60,"How early assigned players must confirm. Set all fields to zero to allow confirmations until the raid starts. Maximum seven days.")}
-    ${interval("close","Close signups before start",minutes,"How early to stop accepting signups. Set all fields to zero to accept signups until the raid starts. Maximum seven days.")}
-    <div class="line"><button>${e && !copy ? "Save changes" : "Schedule raid"}</button><a href="${e ? "/raids/"+esc(e.key) : "/dashboard"}">Cancel</a></div></section></form>`;
+    ${backfill?"":`${interval("confirm","Confirm spot before start",copy || !e ? 1440 : e.confirmMinutes ?? (e.hours ?? 0)*60,"How early assigned players must confirm. Set all fields to zero to allow confirmations until the raid starts. Maximum seven days.")}
+    ${interval("close","Close signups before start",minutes,"How early to stop accepting signups. Set all fields to zero to accept signups until the raid starts. Maximum seven days.")}`}
+    <div class="line"><button>${backfill?"Create & edit roster":e && !copy ? "Save changes" : "Schedule raid"}</button><a href="${e ? "/raids/"+esc(e.key) : "/dashboard"}">Cancel</a></div></section></form>`;
 }
 function counts(e) {
   if (e.past) return e.signups.filter(s => ["Present","Late"].includes(s.attended)).length + " attended · " + e.signups.length + " on roster";

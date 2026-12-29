@@ -82,3 +82,5 @@ The guild planner route groups active runs by guild, template and reset week. It
 ## Raid details
 
 Upcoming and past raids share the roster renderer. Only published placements enable confirmations. The server forwards manager confirmations with revision checks to the CMS. Audit history is manager-only and rendered in browser local time.
+
+Historical ?plan requests load only the requested run and use history.js with the shared composition stylesheet. Backfill creates a guild-only historical record before opening the editor. Review sends the roster and original revision in a single request. Future drafts use the separate composition client.

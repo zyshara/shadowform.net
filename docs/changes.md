@@ -1,5 +1,9 @@
 # Change notes
 
+## Historical raid planning
+
+Managers can backfill a run and edit attendance and seats together. Unsaved roster changes remain in the browser until review.
+
 ## Shared raid roster
 
 Show personal placement above raid details, group and spec cards, role meters, status filters, manager confirmations, and a collapsed audit log. Use guild branding on the edit form.

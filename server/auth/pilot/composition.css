@@ -149,3 +149,28 @@ dialog:has(.assignPlayer){width:min(598px,94vw);padding:0;border-color:#624b77;m
 .proposalFields select{width:100%;padding:10px 6px;background:#100c17;color:#f6edff;border:1px solid var(--line);border-radius:6px;font:inherit}
 dialog .proposalNote{margin:16px 22px 0;color:var(--dim)}
 dialog:has(.proposalNote)>.actions{margin:0 18px 18px}
+
+/* One historical run, with its own member directory. */
+.archive #grid{grid-template-columns:minmax(290px,.8fr) minmax(0,2fr)}
+.archive .run .parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.archive .seat .person{min-width:120px}
+.archive .seat .person img{width:30px;height:30px}
+.archive .seat select,.archive .seat button{padding:6px;font-size:13px}
+.archive .seat.chosen{border-color:#f2be78}
+.archive dialog label{display:grid;gap:5px;margin:12px 0}
+.archive select,.archive dialog input{background:#15101e;border:1px solid #534365;color:#ece4fa;border-radius:7px;padding:9px;min-width:0}
+.archive .poolSearch input{width:100%}
+.archive dialog [role=alert]{color:#fac18b}
+.archive .parties .seat{min-height:64px}
+.archive .parties .seat .person{padding:0}
+.archive .poolList{max-height:70vh}
+@media(min-width:1101px){.archive .pool{position:sticky;top:10px}}
+@media(max-width:1100px){.archive #grid{grid-template-columns:1fr}.archive .poolList{max-height:300px}}
+@media(max-width:720px){.archive .run .parties{grid-template-columns:1fr}.archive .poolList{max-height:none}}
+
+@media(min-width:1101px){.archive #grid:has(>:last-child:nth-child(2)){max-width:none;grid-template-columns:minmax(285px,.7fr) minmax(0,2fr)}}
+.archive .pool{grid-row:auto}
+.archive .hero h1{text-wrap:balance}
+.archive .seat .person{min-width:135px}
+.archive .run .seat select{margin-left:auto}
+@container(max-width:690px){.archive .run .parties{grid-template-columns:1fr}}

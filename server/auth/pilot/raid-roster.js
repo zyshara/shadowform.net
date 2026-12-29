@@ -23,12 +23,12 @@ function specIcon(cls,spec,role){
 }
 function roleOf(s){return s.msRole || s.duty || s.assigned?.role || s.role || ""}
 function bits(s){
-  const cls=s.characterClass,role=roleOf(s),spec=s.assigned?.spec || s.spec;
+  const cls=s.characterClass,role=roleOf(s),spec=s.historySpec ?? s.assigned?.spec ?? s.spec;
   const ranged=["Mage","Hunter","Priest","Warlock"].includes(cls)||["Balance","Elemental Combat"].includes(spec);
   const icon=/tank/i.test(role)?"Tank":role==="Healer"?"Healer":ranged?"Ranged":"Melee";
   const norm=v=>String(v).toLowerCase().replace(/[ -]/g,"");
   return (role?`<span class="detailBit"><img src="/role-icons/${icon}.svg" alt="">${esc(role)}</span>`:"")+
-    (spec && norm(spec)!==norm(role)?`<span class="detailBit" title="${esc(spec)}">${specIcon(cls,spec,role)}${esc(spec)}</span>`:"");
+    (role && (!spec || spec==="Unspecified")?'<span class="detailBit">Unknown spec</span>':spec && norm(spec)!==norm(role)?`<span class="detailBit" title="${esc(spec)}">${specIcon(cls,spec,role)}${esc(spec)}</span>`:"");
 }
 function state(e,s){
   if(e.past)return s.attended || "Unmarked";
@@ -62,17 +62,17 @@ export function rosterPanel(e,photo,color){
     else others.push(s);
   }
   const extra=others.filter(s=>{
-    if(!s.assigned && !(e.past && s.group))return true;
+    if(e.past ? !s.group && !(s.assigned && s.slot==null) : !s.assigned)return true;
     const index=slots.findIndex((v,i)=>!v && (!s.group || Math.floor(i/5)+1===s.group));
     if(index<0)return true;
     slots[index]=s;
     return false;
   });
   const seated=slots.filter(Boolean);
-  const total=e.past?e.signups:seated;
+  const total=e.past?[...seated,...extra.filter(s=>s.attended && s.attended!=="Unmarked")]:seated;
   const n=total.filter(s=>e.past?["Present","Late"].includes(s.attended):s.confirmed).length;
   const count=e.past?`${total.filter(s=>s.attended==="Late").length} late`:`${seated.length-n} pending · ${slots.length-seated.length} open seats`;
-  const edit=e.manager && e.past && e.signups.length?`<a class="button adminLink" href="/raids/${esc(e.key)}?attendance=edit#board">Edit</a>`:"";
+  const edit=e.manager && e.past?`<a class="button adminLink" href="/raids/${esc(e.key)}?plan">Edit Roster</a>`:"";
   function seat(s){
     if(!s)return '<div class="raidSeat openSlot">Open slot</div>';
     const status=state(e,s);

@@ -63,7 +63,7 @@ function roster(guild, query, list) {
 }
 
 function scheduleLink(guild, style = "") {
-  return guild.canManage ? `<a class="${style}" href="/raids/new?guild=${encodeURIComponent(guild.key)}">Schedule a Raid →</a>` : "";
+  return guild.canManage ? `<a class="${style}" href="/raids/new?guild=${encodeURIComponent(guild.key)}">Schedule a Raid →</a> <a class="${style}" href="/raids/new?backfill&guild=${encodeURIComponent(guild.key)}">Backfill Raid →</a>` : "";
 }
 
 function leadership(guild, home) {
@@ -352,6 +352,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
     : editing && "failed" in query ? "Check the title and time. Upcoming raids must stay in the future and historical raids in the past."
     : editing && "invalidTime" in query ? "Check the server time and signup deadline."
     : admin && ["banner","icon","leadership","access"].includes(query.updated) ? "Guild " + query.updated + " updated."
+    : "invalidTime" in query && "backfill" in query ? "Choose a past, unambiguous start time."
     : "invalidTime" in query ? "Choose a future, unambiguous start time."
     : "deadline" in query ? "Choose a signup deadline in the future."
     : "capacity" in query ? "This raid is full. Release a seat or use the bench."
@@ -391,7 +392,7 @@ export function renderPlanner({picker,path, query, account, guild, sync, provide
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
-    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? "Schedule a raid" : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account" : characterPage ? "Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
       ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}</div>` : ""}
     ${admin || planning ? `<a href="${home}">← Guild overview</a>` : ""}

@@ -449,7 +449,10 @@ it("shows open signups with the right guild and keeps private raid details gated
   expect((await call("/raids/example?attendance=edit",session)).status).toBe(403);
   event.manager=true;
   const read=(await call("/raids/example",session)).body;
-  expect(read).toContain("?attendance=edit#board");
+  expect(read).toContain('?plan">Edit Roster');
+  const history=(await call("/raids/example?plan",session)).body;
+  expect(history).toContain('src="/history.js"');
+  expect(history).not.toContain('src="/composition.js"');
   expect(read).not.toContain('action="/raids/roster"');
   const editBoard=(await call("/raids/example?attendance=edit",session)).body;
   expect(editBoard).toContain('action="/raids/roster"');
@@ -563,4 +566,55 @@ it("restricts View As to the owner, keeps it read-only across pages and restores
   expect((await call("/guilds/kden/admin",cookie)).url).toBe("/dashboard");
   expect((await call("/view-as",cookie,headers,"role=exit&path=//invalid")).url).toBe("/dashboard");
   expect((await call("/dashboard",session)).body).not.toContain("Read-only preview");
+});
+
+it("moves a published run from the dashboard into attendance without exposing its draft or losing off specs",async()=>{
+  const start=await begin(), session=(await call(start.path,start.cookie)).cookie;
+  const event={key:"roll",title:"Weekly run",guildName:"Alpha",guildKey:"a",visibility:"Guild-only",
+    template:{name:"Barrow Deeps",size:10,tanks:2,healers:2},startsAt:"2027-07-05T05:00:00Z",duration:180,
+    deadline:"2027-07-05T04:00:00Z",choices:[],signups:[
+      {name:"Flex Player",mine:true,characterClass:"Priest",role:"Healer",spec:"Holy",assigned:{role:"DPS",spec:"Shadow Magic"},assignment:"flex",group:2,slot:7,confirmed:true},
+      {name:"Guest Tank",guest:true,manual:true,characterClass:"Warrior",role:"Tank",spec:"Unspecified",assigned:{role:"Tank",spec:"Unspecified"},group:1,slot:1},
+      {name:"Reserve",assignment:"bench",slot:0,characterClass:"Mage",spec:"Frost",role:"DPS"}]};
+  accounts.mockImplementation(async action=>action==="kden"?{available:false}:{...account,events:[event],guilds:[]});
+  const render=async path=>(await call(path,session)).body;
+  expect(await render("/dashboard")).toContain("Weekly run");
+  const live=await render("/raids/roll");
+  expect(live).toContain("Confirmed");
+  expect(live).toContain("Benched");
+  event.past=true;
+  expect(await render("/dashboard")).not.toContain("Weekly run");
+  const past=await render("/raids/roll");
+  for(const page of [live,past]){
+    expect(page).toContain("Shadow Magic");
+    expect(page).toContain("Group 2");
+    expect(page).toContain("Guest Tank");
+    expect(page).toContain("Unknown spec");
+    expect(page).toContain(" · Guest");
+  }
+  expect(past).toContain("0 / 2 attended");
+  expect(past).toContain("Unmarked");
+  expect(past).toContain("Raid end");
+  expect(past).not.toMatch(/Confirm my spot|Your Signup|Edit Roster|Run management|Signup deadline/);
+  expect((await call("/raids/roll?plan",session)).status).toBe(403);
+  event.manager=true;
+  event.revision="r1";
+  event.draft=[{name:"Unpublished invite",slot:3}];
+  event.signups[0].attended="Present";
+  expect(await render("/raids/roll")).toContain("1 / 2 attended");
+  const plan=await render("/raids/roll?plan");
+  expect(plan).toContain("/history.js");
+  expect(plan).not.toContain("Unpublished invite");
+});
+
+it.each(["", "Unspecified","Forgotten <tree>"])("renders a manual historical PUG safely with spec %j",async spec=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const event={key:"pug",title:"Guest run",guildName:"Alpha",guildKey:"a",past:true,choices:[],
+    startsAt:"2027-01-03T00:00:00Z",template:{name:"Barrow Deeps",size:10,tanks:2,healers:2},
+    signups:[{name:"Guest",guest:true,characterClass:"Mage",role:"DPS",spec,slot:1,group:1,attended:"Late"}]};
+  accounts.mockImplementation(async action=>action==="kden"?{available:false}:{...account,events:[event],guilds:[]});
+  const page=(await call("/raids/pug",session)).body;
+  expect(page).toContain("1 / 1 attended");
+  expect(page).toContain(spec.startsWith("Forgotten")?"Forgotten &lt;tree&gt;":"Unknown spec");
+  expect(page).not.toMatch(/<tree>|Unspecified.jpg|undefined.jpg/);
 });
