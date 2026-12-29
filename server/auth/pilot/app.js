@@ -198,7 +198,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["guild-ui.js","roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["tooltip.js","guild-ui.js","roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   const guestLimits=new Map();

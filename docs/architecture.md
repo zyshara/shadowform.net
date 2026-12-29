@@ -128,3 +128,6 @@ The owner routes share the account directory access boundary. The style guide re
 ## Component explorer
 
 The owner-only explorer uses the shared style sheet and icon registry with separate sample renderers. Keep the status map in explorer.js aligned with reviewed designs. Preview frames allow same-origin inspection but no scripts or form submissions. Changes to controls are ephemeral.
+
+### Dashboard signup sections (planned)
+Keep My Upcoming Raids limited to the viewer’s upcoming signups. Eventually replace per-guild sections with Guild Raid Signups Available for eligible openings in the viewer’s guilds and Other Raids Available for eligible outside runs. Exclude already signed-up runs from both lists.

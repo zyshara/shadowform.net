@@ -18,7 +18,17 @@ it.each(["/","/dashboard"])("uses the dashboard masthead and agenda at %s",path=
   expect(html).toContain('class="mastPreview"');
   expect(html).toContain('class="event agendaTicket" data-duration="75"');
   expect(html).toContain('href="/raids/sample#signup"');
+  expect(html).toContain('class="raidAction button" data-tip="Choose your character and spec for this raid."');
   expect(html).toContain("🌙 Night run");
+});
+it("keeps other players' raids out of My Upcoming Raids and lists mine only once",()=>{
+  const mine={...raid,key:"mine",signups:[{mine:true,name:"Me",status:"Available"}]};
+  const html=render([mine,{...raid,signups:[{mine:false,name:"Someone else"}]},{...mine,key:"old",past:true}]);
+  const [upcoming,guild]=html.split('<section class="guildSection">');
+  expect(upcoming).toContain('href="/raids/mine"');
+  expect(upcoming).not.toMatch(/href="\/raids\/(sample|old)/);
+  expect(guild).toContain('href="/raids/sample#signup"');
+  expect(guild).not.toContain('href="/raids/mine');
 });
 it("keeps other pages and the guild list renderer independent",()=>{
   expect(render([],"/characters")).not.toContain('class="mastPreview"');
@@ -28,6 +38,7 @@ it("keeps closed dashboard tickets viewable without a signup prompt or closure l
   const html=render([{...raid,open:false,signups:[{mine:true,name:"Example",status:"Available"}]}]);
   expect(html).toContain('href="/raids/sample"');
   expect(html).toContain("Signed Up");
+  expect(html).toContain('data-tip="Waiting for roster placement."');
   expect(html).not.toMatch(/signups closed|sample#signup/i);
 });
 it("keeps cancellations visible without countdown or signup",()=>{

@@ -93,12 +93,13 @@ export function dashboardSpec(cls,spec,role) {
   const icon=["Tank","Healer","Melee","Ranged"].includes(group)?group:"Melee";
   const name=specLabel(cls,spec,role);
   const brief=/^Feral Combat/.test(name)?"Feral":name==="Shadow Magic"?"Shadow":name;
-  return `<span class="ticketSpec"><span>${specIcon(cls,spec,role)}${esc(brief||"Unknown spec")}</span> · <span><img alt="" src="/role-icons/${icon}.svg">${esc(role)}</span></span>`;
+  return `<span class="ticketSpec" tabindex="0" data-tip="${esc(name||"Unknown spec")} · ${esc(role==="DPS"?icon+" DPS":role)}"><span>${specIcon(cls,spec,role)}${esc(brief||"Unknown spec")}</span> · <span><img alt="" src="/role-icons/${icon}.svg">${esc(role)}</span></span>`;
 }
 function dashboardHeading(e,mine,players,ticket=false,host) {
   const url="/raids/"+esc(e.key);
-  const action=(label,anchor,style)=>`<a class="raidAction ${style}" href="${url}#${anchor}">${label} →</a>`;
-  const badge=(label,style)=>`<span class="raidStatus ${style}">${label}</span>`;
+  const action=(label,anchor,style)=>`<a class="raidAction ${ticket?"button":style}" ${ticket?'data-tip="'+(anchor==="signup"?"Choose your character and spec for this raid.":anchor==="confirm-spot"?"Review and confirm your assigned spot.":"View raid details and roster.")+'"':""} href="${url}#${anchor}">${label} →</a>`;
+  const hints={"Signed Up":"Waiting for roster placement.",Benched:"On reserve. You’ll need to confirm if promoted.","✓ Confirmed":"Your raid spot is confirmed.",Tentative:"You marked your availability as tentative.",Overdue:"The confirmation deadline has passed.",Placed:"You have a seat on the roster.",Absent:"You marked yourself absent.",Declined:"You declined this spot.",Cancelled:"This raid has been cancelled."};
+  const badge=(label,style)=>`<span class="raidStatus ${style}"${ticket?' tabindex="0" data-tip="'+esc(hints[label]||label)+'"':""}>${label}</span>`;
   let state;
   if (!mine) state=e.open && e.choices?.length ? action("Sign Up","signup","joinRaid") : action("View","","joinRaid");
   else if (mine.assignment==="bench") state=badge("Benched","standby");

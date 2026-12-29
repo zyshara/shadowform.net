@@ -193,3 +193,10 @@ if(typeof document!=="undefined"){
     filterAccounts();
   }
 }
+
+if(typeof document !== "undefined" && document.querySelector(".agendaTicket [data-tip]")) {
+  import("./tooltip.js").then(({attachTooltip})=>{
+    for(const target of document.querySelectorAll(".agendaTicket [data-tip]"))
+      attachTooltip(target,target.dataset.tip,{toggle:target.tagName!=="A"});
+  });
+}

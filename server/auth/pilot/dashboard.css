@@ -7,7 +7,7 @@
 .mastContent h1{font-size:clamp(26px,7vw,48px);margin:0;line-height:1.12;text-shadow:0 2px 10px #140d23aa}
 .dashboard>div,.dashboard>aside{min-width:0}
 .dashboard .upcoming,.dashboard .guildSection{container-type:inline-size}
-.dashboard .event.agendaTicket{display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);gap:16px;align-items:stretch;margin:12px 0 0;padding:15px;border:1px solid #433451;border-radius:13px;background:linear-gradient(110deg,#1e1827,#15111c);box-shadow:0 3px 9px -3px #050309aa}
+.dashboard .event.agendaTicket{display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);gap:16px;align-items:stretch;margin:12px 0 0;padding:15px;border:1px solid #534162;border-radius:13px;background:linear-gradient(110deg,#2c2238,#211a2b);box-shadow:0 3px 9px -3px #050309aa}
 .dashboard .agendaTicket>*{grid-column:auto}
 .rtStub{display:flex;align-items:center;gap:10px;border-right:1px solid #473751;padding-right:10px}
 .dashboard .agendaTicket .dateTab{flex:0 0 52px;grid-row:auto;align-self:center;align-content:center;margin:0;width:52px;min-height:74px;padding:4px 0;gap:2px}
@@ -33,7 +33,18 @@
 .playing .ticketSpec img{flex:none}
 .playing .ticketSpec span:last-child img{border-radius:50%}
 .agendaTicket :is(.ticketTitle,.playing,.eventHost) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
-.agendaTicket .raidAction{padding:5px 9px;font-size:13px}
+.dashboard .upcoming,.dashboard .guildSection{background:#15111c}
+.agendaTicket .raidAction.button{display:inline-flex;min-height:30px;padding:5px 9px;border-color:#8462a0;font:600 12px/14px var(--font-body);text-decoration:none}
+.agendaTicket .raidAction.button:hover{background:#705295}
+.agendaTicket [data-tip]:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.agendaTicket span[data-tip]{cursor:help}
+.agendaTicket .raidStatus{border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:7px}
+.hint{position:fixed;z-index:100;width:max-content;max-width:min(245px,calc(100vw - 20px));padding:10px 12px;background:#2a2037;color:#f4eafa;border:1px solid #614d77;border-radius:9px;box-shadow:0 6px 22px #090410aa;font:400 13px/1.45 var(--font-body)}
+.hint[hidden]{display:none}
+.hint{overflow-wrap:anywhere}
+.tipPointer{position:absolute;width:14px;height:7px;bottom:-7px;transform:translateX(-50%);background:#614d77;clip-path:polygon(0 0,100% 0,50% 100%)}
+.tipPointer:after{content:"";position:absolute;inset:0;background:#2a2037;clip-path:polygon(9% 0,91% 0,50% 82%)}
+.below .tipPointer{bottom:auto;top:-7px;transform:translateX(-50%) rotate(180deg)}
 .agendaTicket .raidStatus{padding:3px 8px;font-size:12px}
 @container(max-width:540px){
  .dashboard .event.agendaTicket{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
