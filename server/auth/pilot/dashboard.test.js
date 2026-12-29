@@ -24,6 +24,12 @@ it("keeps other pages and the guild list renderer independent",()=>{
   expect(render([],"/characters")).not.toContain('class="mastPreview"');
   expect(summaries([raid],"",{showCounts:false})).not.toContain("agendaTicket");
 });
+it("keeps closed dashboard tickets viewable without a signup prompt or closure label",()=>{
+  const html=render([{...raid,open:false,signups:[{mine:true,name:"Example",status:"Available"}]}]);
+  expect(html).toContain('href="/raids/sample"');
+  expect(html).toContain("Signed Up");
+  expect(html).not.toMatch(/signups closed|sample#signup/i);
+});
 it("keeps cancellations visible without countdown or signup",()=>{
   const html=render([{...raid,cancelled:true,cancelReason:"<weather>"}]);
   expect(html).toContain("&lt;weather&gt;");

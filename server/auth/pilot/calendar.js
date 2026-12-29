@@ -120,7 +120,7 @@ function dashboardHeading(e,mine,players,ticket=false,host) {
       <div class="rtBody"><div class="rtTop"><div class="ticketTitle"><a href="${url}">${esc(raidTitle(e))}</a>
       <div class="ticketMeta">${host?host(e):""}${meta?'<span>'+meta+'</span>':""}${!host&&e.visibility?'<small>'+esc(e.visibility)+'</small>':""}</div></div>
       ${cancelled?badge("Cancelled","absent"):state}</div>
-      ${cancelled?'<p>'+esc(e.cancelReason||"No reason recorded.")+'</p>':(players?.(e,true)||"")+(!e.open&&!e.past?'<small>Signups closed</small>':"")}</div></article>`;
+      ${cancelled?'<p>'+esc(e.cancelReason||"No reason recorded.")+'</p>':(players?.(e,true)||"")}</div></article>`;
   }
   return `<div class="raidHeading"><div><a href="${url}"><strong>${esc(raidTitle(e))}</strong></a>
     ${meta ? `<div class="raidType">${meta}</div>` : ""}${times(e.startsAt)}${players?.(e) || ""}</div>${state}</div>`;
