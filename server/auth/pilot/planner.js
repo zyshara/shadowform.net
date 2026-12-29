@@ -454,7 +454,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     const badge=g?.icon ? icon(g,guildPath(g)) :
       '<span class="guildInitial" aria-hidden="true">'+escape(Array.from(event.guildName || "?")[0])+'</span>';
     const name=badge+guildTag(event.guildName);
-    return `<div class="line eventHost">${g ? `<a href="${guildPath(g)}">${name}</a>` : `<span>${name}</span>`}<small>${escape(event.visibility)}</small></div>`;
+    return `<div class="line eventHost">${g ? `<a href="${guildPath(g)}">${name}</a>` : `<span>${name}</span>`}</div>`;
   }
   const characterLink=(id,name)=>{
     const group=memberships.find(g=>g.characterIds?.includes(id));

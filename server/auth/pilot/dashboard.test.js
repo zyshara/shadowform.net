@@ -30,6 +30,12 @@ it("keeps other players' raids out of My Upcoming Raids and lists mine only once
   expect(guild).toContain('href="/raids/sample#signup"');
   expect(guild).not.toContain('href="/raids/mine');
 });
+it.each(["Guild-only","PUG-friendly","Public","Invite-only"])("filters only Guild-only on both dashboard ticket types (%s)",visibility=>{
+  const event={...raid,visibility};
+  const html=render([event,{...event,key:"mine",signups:[{mine:true,name:"Me",status:"Available"}]}]);
+  expect(html.split(visibility).length-1).toBe(visibility==="Guild-only"?0:2);
+  expect(summaries([event],"",{showCounts:false})).toContain(visibility);
+});
 it("keeps other pages and the guild list renderer independent",()=>{
   expect(render([],"/characters")).not.toContain('class="mastPreview"');
   expect(summaries([raid],"",{showCounts:false})).not.toContain("agendaTicket");

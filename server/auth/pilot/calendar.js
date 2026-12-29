@@ -119,7 +119,7 @@ function dashboardHeading(e,mine,players,ticket=false,host) {
     return `<article class="event agendaTicket${cancelled?" cancelNotice":""}" data-duration="${duration}">
       <div class="rtStub">${dateTab(e.startsAt)}<div class="timeSet">${times(e.startsAt)}${cancelled?"":'<span class="ticketRelative"></span>'}</div></div>
       <div class="rtBody"><div class="rtTop"><div class="ticketTitle"><a href="${url}">${esc(raidTitle(e))}</a>
-      <div class="ticketMeta">${host?host(e):""}${meta?'<span>'+meta+'</span>':""}${!host&&e.visibility?'<small>'+esc(e.visibility)+'</small>':""}</div></div>
+      <div class="ticketMeta">${host?host(e):""}${e.visibility && e.visibility!=="Guild-only"?'<small>'+esc(e.visibility)+'</small>':""}${meta?'<span>'+meta+'</span>':""}</div></div>
       ${cancelled?badge("Cancelled","absent"):state}</div>
       ${cancelled?'<p>'+esc(e.cancelReason||"No reason recorded.")+'</p>':(players?.(e,true)||"")}</div></article>`;
   }
