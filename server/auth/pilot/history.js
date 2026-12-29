@@ -1,5 +1,5 @@
 import {raidTitle} from "./raid-title.js";
-import {specPicker} from "./spec-picker.js";
+import {variantsFor,resolveSpec,compatibleRole} from "./forever-specs.js";
 import { classes, specsFor, compositionGroup, specLabel } from "./forever-specs.js";
 "use strict";
 document.body.classList.add("archive");
@@ -9,7 +9,7 @@ const size=raid.template.size;
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const btn=(label,action,cls="",disabled=false)=>`<button type="button" class="${cls}" data-do="${action}" ${disabled?"disabled":""}>${label}</button>`;
 const trees=Object.fromEntries(classes.map(characterClass=>[characterClass,specsFor({characterClass})]));
-const roles=["Tank","Main Tank","Off Tank","Healer","DPS"], marks=["Unmarked","Present","Late","Absent","Excused"];
+const roles=["Main Tank","Off Tank","Healer","DPS"], marks=["Unmarked","Present","Late","Absent","Excused"];
 const opts=(items,current)=>[...new Set([...items,current].filter(Boolean))].map(x=>`<option ${x===current?"selected":""}>${esc(x)}</option>`).join("");
 const original=raid.rows.map((s,index)=>({
  source:"existing",index,guest:s.guest,name:s.name,id:s.id,characterClass:s.characterClass,
@@ -30,13 +30,13 @@ function change(fn){
 }
 function identity(s){
  const cls=s.characterClass;
- return (Object.hasOwn(trees,cls)?`<img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">`:"")+`<span class="who"><b>${esc(s.name)}</b><em>${esc([cls,s.role,s.spec && s.spec!=="Unspecified"?specLabel(cls,s.spec,s.role):"Unknown spec",s.guest&&"PUG"].filter(Boolean).join(" · "))}</em></span>`;
+ return (Object.hasOwn(trees,cls)?`<img src="/class-icons/${cls.toLowerCase()}.jpg" alt="">`:"")+`<span class="who"><b>${esc(s.name)}</b><em>${esc([cls,s.role,variant(cls,s.spec,s.role)?.label||"Unknown spec",s.guest&&"PUG"].filter(Boolean).join(" · "))}</em></span>`;
 }
 function seat(s){
  const i=rows.indexOf(s);
  return `<div class="seat ${picked===i?"chosen":""}" draggable="true" data-row="${i}">
  <button class="person" data-do="edit:${i}">${identity(s)}</button>
- <select aria-label="Attendance for ${esc(s.name)}" data-mark="${i}">${opts(marks,s.mark)}</select>
+ <select class="markColor" data-status="${esc(s.mark)}" aria-label="Attendance for ${esc(s.name)}" data-mark="${i}">${opts(marks,s.mark)}</select>
  ${btn(picked===i?"Cancel":"Move","move:"+i)}</div>`;
 }
 function list(){
@@ -69,25 +69,95 @@ function move(i,slot){
  const other=slot&&rows.find(s=>s.slot===slot);
  change(()=>{if(other)other.slot=rows[i].slot;rows[i].slot=slot});
 }
+const colors={Warrior:"#e4b788",Mage:"#69ccf0",Priest:"#fff",Paladin:"#f58cba",Hunter:"#abd473",Warlock:"#b49adc",Rogue:"#fff569",Shaman:"#62aaff",Druid:"#ff963d"};
+const picture=path=>`<img alt="" src="/${path}">`;
+const portrait=c=>classes.includes(c)?picture("class-icons/"+c.toLowerCase()+".jpg"):"?";
+const badge=v=>v?.icon?picture("role-icons/"+v.icon+".jpg"):"";
+const duty=g=>["Melee","Ranged","Tank","Healer"].includes(g)?picture("role-icons/"+g+".svg"):"";
+const position=n=>n?"Party "+Math.ceil(n/5)+" · Seat "+((n-1)%5+1):"Unseated";
+const variant=(c,t,r)=>resolveSpec(c,t,r)||resolveSpec(c,t);
 function edit(s,index){
- const manual=s.source==="manual",cls=s.characterClass||"Priest";
- const slot=index!==undefined?s.slot:selected??Array.from({length:size},(_,i)=>i+1).find(n=>!rows.some(t=>t.slot===n))??0;
- modal.innerHTML=`<form><small>Historical roster</small><h2>${esc(s.name||"Add a PUG")}</h2>
- ${manual?`<label>Character name<input name="player" required maxlength="64" value="${esc(s.name)}"></label><label>Class<select name="cls">${opts(Object.keys(trees),cls)}</select></label>`:""}
- <label>Role<select name="role">${opts(roles,s.role||"DPS")}</select></label>
- <label>Spec<select name="spec"><option value="">Unknown</option>${opts(trees[cls]||[],s.spec)}</select></label>
- <label>Seat<select name="slot"><option value="0">Unseated</option>${Array.from({length:size},(_,i)=>`<option value="${i+1}" ${slot===i+1?"selected":""}>Party ${Math.ceil((i+1)/5)} · Seat ${i%5+1}${rows.some(t=>t.slot===i+1&&t!==s)?" (swap)":""}</option>`).join("")}</select></label>
- <label>Attendance<select name="mark">${opts(marks,s.mark||"Unmarked")}</select></label>
- <p role="alert"></p><div class="actions">${index!==undefined?btn("Remove","remove:"+index):""}${btn("Cancel","close")}<button class="gold">Apply</button></div></form>`;
- const form=modal.querySelector("form");
- const prepare=(c,tree,role)=>specPicker(form.elements.spec,form.elements.role,c,tree,role || "DPS",{empty:"Unknown",legacy:true});
- prepare(cls,s.spec,s.role);
- if(manual)form.elements.cls.onchange=()=>prepare(form.elements.cls.value,"","DPS");
+ const manual=s.source==="manual";
+ let cls=s.characterClass||(manual?"Priest":""),role=s.role||"DPS",spec=s.spec||"";
+ let slot=index!==undefined?s.slot:selected??Array.from({length:size},(_,i)=>i+1).find(n=>!rows.some(t=>t.slot===n))??0;
+ modal.innerHTML=`<form class="seatEditor">
+ <div class="archivePlayerHead"></div>
+ ${manual?`<div class="guestFields"><label>Character name<input name="player" required maxlength="64" value="${esc(s.name)}"></label><label>Class<select name="cls">${opts(classes,cls)}</select></label></div>`:""}
+ <div class="seatLayout"><div>
+ <fieldset><legend>Role</legend><div class="duties"></div></fieldset>
+ <fieldset><legend>Specialization</legend><div class="talents"></div></fieldset>
+ <label class="markLine">Attendance<select name="mark" class="markColor">${opts(marks,s.mark||"Unmarked")}</select></label>
+ </div><div><div class="mapHead">Seat<button type="button" data-slot="0">Unseat</button></div>
+ <div class="seatMap"></div><div class="destination" aria-live="polite"></div></div></div>
+ <p role="alert"></p><div class="actions">${index!==undefined?btn("Remove","remove:"+index):""}${btn("Cancel","close")}<button class="gold">Apply</button></div>
+ <div class="seatTip" hidden></div></form>`;
+ const form=modal.querySelector("form"),find=q=>form.querySelector(q),tip=find(".seatTip");
+ const mark=form.elements.mark;
+ mark.onchange=()=>mark.dataset.status=mark.value;
+ mark.onchange();
+ function draw(){
+   const focus=document.activeElement?.dataset.pick;
+   find(".archivePlayerHead").innerHTML=portrait(cls)+`<div><small>Historical roster · ${esc(cls||"PUG")}</small><h2 style="color:${colors[cls]||"inherit"}">${esc(s.name||"Add a PUG")}</h2></div>`;
+   const choices=variantsFor(cls),active=variant(cls,spec,role);
+   const option=(id,label,on)=>`<button type="button" data-pick="${id}" aria-pressed="${on}">${label}</button>`;
+   const jobs=[...new Set(choices.map(v=>v.role))];
+   const available=roles.filter(r=>!jobs.length||jobs.includes(r.endsWith("Tank")?"Tank":r)||role===r);
+   find(".duties").innerHTML=available.map(r=>option(r,duty(compositionGroup(cls,spec,r))+r,r===role)).join("")+
+     (role==="Tank"?"<small>Tank · duty unspecified</small>":"");
+   find(".talents").innerHTML=choices.map((v,i)=>option(i,(badge(v)||portrait(cls))+esc(v.label),v===active)).join("")+option(-1,"? Unknown",!active);
+   find(".seatMap").innerHTML=Array.from({length:size/5},(_,g)=>`<div class="partyLine"><span>Party ${g+1}</span>`+
+    Array.from({length:5},(_,i)=>{
+      const n=g*5+i+1,person=rows.find(t=>t.slot===n);
+      if(!person)return `<button type="button" data-slot="${n}" class="vacancy" aria-label="${position(n)} · Open seat">＋</button>`;
+      const current=person===s,c=current?cls:person.characterClass,r=current?role:person.role,t=current?spec:person.spec;
+      const v=variant(c,t,r),job=duty(compositionGroup(c,t,r)),icon=badge(v)||portrait(c);
+      const info=[person.name,c,v?.label||"Unknown spec",r,position(n),current?"Current seat":s.slot?"Swap":"Unseat occupant"];
+      return `<button type="button" data-slot="${n}" class="${current?"originalSeat":""}" aria-label="${esc(info.join(" · "))}">
+        <i>${icon}${job}</i><template><b style="color:${colors[c]||"inherit"}">${portrait(c)}${esc(person.name)} · ${esc(c)}</b>
+        <span>${icon}${esc(info[2])} · ${job}${esc(r)}</span><span>${position(n)} · ${info[5]}</span></template></button>`;
+    }).join("")+"</div>").join("");
+   if(focus)find('[data-pick="'+focus+'"]')?.focus({preventScroll:true});
+   destination();
+ }
+ function destination(){
+   for(const b of form.querySelectorAll("[data-slot]"))b.setAttribute("aria-pressed",String(+b.dataset.slot===slot));
+   const other=slot&&rows.find(t=>t.slot===slot&&t!==s);
+   find(".destination").textContent=other?(s.slot?"Swap with ":"Unseat ")+other.name+" · "+position(slot):!slot?"Unseated":(slot===s.slot?"Current seat · ":"Move to ")+position(slot);
+ }
+ form.onclick=e=>{
+   const b=e.target.closest("button");if(!b)return;
+   tip.hidden=true;
+   if(b.dataset.slot!==undefined){slot=+b.dataset.slot;destination();return}
+   const pick=b.dataset.pick;if(!pick)return;
+   if(roles.includes(pick)){
+     role=pick;
+     if(!compatibleRole(cls,spec,role))spec="";
+   }else{
+     const v=variantsFor(cls)[+pick];
+     spec=v?.spec||"";
+     if(v&&!(v.role==="Tank"&&role.endsWith("Tank")))role=v.role;
+   }
+   draw();
+ };
+ function showTip(e){
+   const b=e.target.closest(".seatMap button");if(!b)return;
+   const content=b.querySelector("template");
+   tip.replaceChildren(content?content.content.cloneNode(true):b.getAttribute("aria-label"));
+   tip.hidden=false;
+   const box=b.getBoundingClientRect(),bounds=modal.getBoundingClientRect();
+   tip.style.left=Math.max(5,Math.min(modal.clientWidth-tip.offsetWidth-5,box.left-bounds.left+(box.width-tip.offsetWidth)/2))+"px";
+   tip.style.top=modal.scrollTop+(box.top-bounds.top>tip.offsetHeight+8?box.top-bounds.top-tip.offsetHeight-7:box.bottom-bounds.top+6)+"px";
+ }
+ form.onpointerover=showTip;
+ form.onfocusin=showTip;
+ form.onpointerout=form.onfocusout=()=>tip.hidden=true;
+ if(manual)form.elements.cls.onchange=()=>{cls=form.elements.cls.value;spec="";role="DPS";draw()};
+ draw();
  form.onsubmit=e=>{
    e.preventDefault();
    const values=Object.fromEntries(new FormData(form)),name=manual?values.player.trim():s.name;
    if(!name || rows.some(t=>t!==s&&t.name.toLowerCase()===name.toLowerCase())){form.querySelector("p").textContent="Enter a unique character name.";return}
-   const next={...s,name,characterClass:values.cls||s.characterClass,role:values.role,spec:values.spec,slot:+values.slot,mark:values.mark};
+   const next={...s,name,characterClass:values.cls||s.characterClass,role,spec,slot,mark:values.mark};
    modal.close();tab=1;
    change(()=>{
      const other=next.slot&&rows.find(t=>t.slot===next.slot);

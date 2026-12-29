@@ -108,3 +108,7 @@ Only the real planner owner can open /owner/accounts. View As is denied. Search 
 
 ### Raid names and roster navigation
 Pass the run icon through calendar, alternate run and history projections. Use raidTitle for display only. Roster links resolve against the visible host guild roster or the signed-in character. Unmatched players remain plain text.
+
+## Historical seat editor
+
+The historical editor in history.js keeps draft seat changes local until Review & Save. Spec icons fall back to class art when unavailable, and role overlays use the recorded assignment. Preserve unknown legacy trees on unrelated edits. Only explicit changes to the specialization or an incompatible role should clear a tree.

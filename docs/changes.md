@@ -149,3 +149,7 @@ Only the real planner owner can open /owner/accounts. View As is denied. Search 
 
 ### Raid names and roster navigation
 Pass the run icon through calendar, alternate run and history projections. Use raidTitle for display only. Roster links resolve against the visible host guild roster or the signed-in character. Unmatched players remain plain text.
+
+## Historical seat editor
+
+Historical roster editing now uses a party map with seat swaps, class and spec tooltips, and color-coded attendance. Generic Tank remains readable on older records. Officers can select Main Tank or Off Tank.

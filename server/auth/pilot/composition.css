@@ -185,3 +185,58 @@ dialog form[action^="/raids/"] label:has(input[type=checkbox]){display:flex;alig
 dialog form[action^="/raids/"] :is(input:not([type=checkbox]),select){width:100%;min-width:0}
 dialog form[action^="/raids/"] [hidden]{display:none}
 dialog .danger{color:#ffb9bb;margin-top:10px}
+
+/* Historical raid seat editor */
+.archive dialog:has(.seatEditor){width:min(850px,96vw);max-height:94svh;padding:20px;background:linear-gradient(130deg,#251b30,#18141f 55%)}
+.seatEditor .archivePlayerHead,.seatEditor .mapHead,.seatEditor .guestFields,.archive .seatEditor .markLine,.seatEditor button,.seatTip :is(b,span){display:flex;align-items:center;gap:8px}
+.archivePlayerHead{border-bottom:1px solid var(--line);padding-bottom:14px;overflow-wrap:anywhere}
+.archivePlayerHead h2{margin:3px 0 0}
+.seatEditor img{width:23px;height:23px;border-radius:5px}
+.archivePlayerHead>img{width:48px;height:48px;border:1px solid #ce9f69;border-radius:9px}
+.seatLayout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px}
+.seatLayout>div:first-child{padding-right:20px;border-right:1px solid var(--line)}
+.guestFields label{flex:1;min-width:0}
+.seatEditor fieldset{min-width:0;margin:15px 0 0;padding:0;border:0}
+.seatEditor legend,.mapHead,.markLine{font-weight:600;font-size:14px}
+.seatEditor legend{padding:0;margin-bottom:7px}
+.duties,.talents{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.talents{grid-template-columns:repeat(2,minmax(0,1fr))}
+.duties button{flex-direction:column}
+.duties small{grid-column:1/-1}
+.seatEditor button{justify-content:center;min-height:40px;padding:6px 3px;background:#16111e;border-color:#483956;font-weight:600}
+.seatEditor button[aria-pressed=true]{background:#472f60;border-color:#b389e0}
+.seatEditor .mapHead,.archive .seatEditor .markLine{justify-content:space-between}
+.seatEditor .mapHead button,.seatEditor button[data-do^="remove"]{border:none;background:none;color:#ceb4ec}
+.seatEditor button[data-do^="remove"]{margin-right:auto;color:#f49d9d}
+.partyLine{display:grid;grid-template-columns:50px repeat(5,minmax(0,1fr));align-items:center;gap:5px;margin-bottom:5px}
+.partyLine span{font-size:12px;color:var(--dim)}
+.partyLine:has(.originalSeat) span,.destination{color:var(--gold)}
+.partyLine i{display:flex;position:relative;margin-right:4px}
+.partyLine img:first-child{width:26px;height:26px}
+.partyLine img+img{position:absolute;bottom:-4px;right:-6px;width:16px;height:16px;border-radius:50%;background:#15111b}
+.partyLine .vacancy{border-style:dashed;color:#c4a8dc;font-size:16px}
+.partyLine button.originalSeat{border-color:var(--gold)}
+.seatEditor button:hover{border-color:#c3a0ea;background:#372449}
+.seatEditor button:focus-visible{outline:2px solid #e9d5ff}
+.destination{margin-top:9px;font-size:13px;overflow-wrap:anywhere}
+.seatEditor .actions{padding-top:14px;border-top:1px solid var(--line)}
+.seatEditor .actions button{padding:8px 14px}
+.seatEditor .actions .gold{background:linear-gradient(#594128,#392819);border-color:#a97e45;color:#ffda96}
+.seatTip{position:absolute;pointer-events:none;max-width:calc(100% - 12px);overflow-wrap:anywhere;background:#1c1526;border:1px solid #75598d;border-radius:9px;padding:10px 13px;box-shadow:0 6px 24px #0009;font-size:13px;z-index:3}
+.seatTip span{margin-top:6px}
+.seatTip span:last-child{border-top:1px solid var(--line);padding-top:6px;color:var(--gold)}
+.archive select.markColor{color:var(--status,#ada2bb);border-color:color-mix(in srgb,currentColor 38%,#241c30);background:color-mix(in srgb,currentColor 9%,#18141f)}
+.markColor option{background:#18141f;color:#ece4fa}
+.markColor[data-status=Present]{--status:#9ddfbb}
+.markColor[data-status=Late]{--status:#e9bd79}
+.markColor[data-status=Absent]{--status:#f49d9d}
+.markColor[data-status=Excused]{--status:#ccb0ed}
+@media(max-width:759px){
+ .archive dialog:has(.seatEditor){padding:12px}
+ .seatLayout{grid-template-columns:minmax(0,1fr);gap:0}
+ .seatLayout>div:first-child{padding:0;border:none}
+ .seatEditor button{font-size:12px;gap:4px}
+ .partyLine{gap:3px;grid-template-columns:43px repeat(5,minmax(0,1fr))}
+ .partyLine img:first-child{width:22px;height:22px}
+ .seatEditor .actions button{padding:7px}
+}
