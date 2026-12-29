@@ -111,25 +111,12 @@ if (typeof document !== "undefined") {
     form.addEventListener("input", update);
     update();
   }
-  const manual=document.querySelector('form[action="/raids/manual"]');
-  if(manual){
-    const {characterClass,spec,role}=manual.elements;
-    const other=manual.querySelector("#otherTree");
-    const custom=other.querySelector("input");
-    function showCustom(){
-      const enabled=spec.value==="__other";
-      other.hidden=!enabled;
-      custom.disabled=!enabled;
-      spec.name=enabled?"specChoice":"spec";
-      custom.name=enabled?"spec":"customTree";
-      if(!enabled)custom.value="";
-    }
-    characterClass.onchange=()=>{
-      specPicker(spec,role,characterClass.value,"","",{empty:"Unknown"});
-      spec.add(new Option("Other…","__other"));
-      showCustom();
-    };
-    spec.addEventListener("change",showCustom);
+  const menu=document.querySelector("#raidMenu");
+  if(menu){
+    document.querySelector("#raidMore").onclick=()=>menu.showModal();
+    menu.querySelector("button").onclick=()=>menu.close();
+    const reason=menu.querySelector("textarea");
+    if(reason)reason.oninput=()=>reason.setCustomValidity(reason.value.trim()?"":"Enter a cancellation reason.");
   }
   const signup = document.querySelector("#signup");
   if (signup) {
@@ -171,4 +158,26 @@ if (typeof document !== "undefined") {
     const name=event.target.dataset.player;
     if(name && !window.confirm("Confirm on behalf of "+name+"? Only confirm if they agreed to attend. This action will appear in the audit log."))event.preventDefault();
   });
+}
+
+if(typeof document!=="undefined"){
+  const search=document.querySelector("#accountSearch");
+  if(search){
+    const groups=[...document.querySelectorAll(".accountTable tbody")];
+    const count=document.querySelector("#accountCount");
+    const summary=count.textContent;
+    const index=groups.map(group=>[...group.querySelectorAll("th,td")].map(c=>c.textContent).join(" ").normalize("NFKC").toLowerCase());
+    function filterAccounts(){
+      const terms=search.value.trim().normalize("NFKC").toLowerCase().split(/\s+/);
+      let found=0;
+      groups.forEach((g,i)=>{
+        g.hidden=!terms.every(t=>index[i].includes(t));
+        if(!g.hidden)found++;
+      });
+      count.textContent=search.value.trim()?found+" of "+groups.length+" accounts":summary;
+      document.querySelector("#noAccounts").hidden=found>0;
+    }
+    search.addEventListener("input",filterAccounts);
+    filterAccounts();
+  }
 }

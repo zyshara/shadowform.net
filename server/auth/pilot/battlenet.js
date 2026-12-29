@@ -28,9 +28,10 @@ export function battleNetProvider(clientId, secret, request = fetch, baseOrigin 
         ...options(), headers: { Authorization: "Bearer " + token.access_token },
       });
       if (!profile.ok) throw new Error("Battle.net profile unavailable");
-      const { sub } = await profile.json();
+      const { sub,battletag } = await profile.json();
+      const tag=typeof battletag==="string"?battletag:undefined;
       if (typeof sub !== "string" || !/^\d{1,32}$/.test(sub)) throw new Error("Invalid Battle.net subject");
-      if (!verify) return sub;
+      if (!verify) return {subject:sub,tag};
       if (!await verify(sub)) return { mismatch: true };
       const result = await request("https://us.api.blizzard.com/profile/user/wow?namespace=profile-forever-us&locale=en_US", {
         ...options(), headers: { Authorization: "Bearer " + token.access_token },
@@ -56,7 +57,7 @@ export function battleNetProvider(clientId, secret, request = fetch, baseOrigin 
           });
         }
       }
-      return { characters, subject: sub };
+      return { characters, subject: sub,tag };
     },
   };
 }

@@ -33,9 +33,11 @@ export function discordProvider(clientId, secret, request = fetch, baseOrigin = 
         redirect: "error", signal: AbortSignal.timeout(10000),
       });
       if (!profile.ok) throw new Error("Discord profile unavailable");
-      const { id } = await profile.json();
+      const { id, username, discriminator } = await profile.json();
       if (typeof id !== "string" || !/^\d{1,32}$/.test(id)) throw new Error("Invalid Discord ID");
-      return id;
+      const tag=typeof username==="string" && username
+        ? (/^\d{4}$/.test(discriminator) && discriminator!=="0000" ? username+"#"+discriminator : "@"+username) : undefined;
+      return {subject:id,tag};
     },
   };
 }

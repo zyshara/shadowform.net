@@ -108,6 +108,9 @@ function dashboardHeading(e,mine,players) {
 
 export function summaries(events, empty, { host, players, showCounts = true } = {}) {
   return events.map(e => {
+    if(e.cancelled)return `<article class="event cancelNotice">${showCounts?"":dateTab(e.startsAt)}
+      ${host?host(e):""}<div class="raidHeading"><div><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
+      ${times(e.startsAt)}<p>${esc(e.cancelReason || "No reason recorded.")}</p></div><small>Cancelled</small></div></article>`;
     const mine = e.signups.find(s=>s.mine && s.assigned) || e.signups.find(s=>s.mine && s.assignment) || e.signups.find(s=>s.mine);
     return `<article class="event">${showCounts ? "" : dateTab(e.startsAt)}${host ? host(e) : `<small>${esc(e.visibility)}</small>`}
       ${!showCounts ? dashboardHeading(e,mine,players) : `<div class="line"><a href="/raids/${esc(e.key)}"><strong>${esc(e.title)}</strong></a>
@@ -117,7 +120,7 @@ export function summaries(events, empty, { host, players, showCounts = true } = 
 }
 export function dashboard(account, guildMarkup, host, players) {
   const events = account.events || [];
-  const upcoming = events.filter(e => !e.cancelled && !e.past && e.signups.some(s => s.mine));
+  const upcoming = events.filter(e => !e.past && e.signups.some(s => s.mine));
   return `<section class="upcoming"><h2>My Upcoming Raids</h2>
     ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,players,showCounts:false})}</section>
     ${guildMarkup}`;

@@ -1,3 +1,4 @@
+import {playerForm,setupManual} from "./player-form.js";
 import {specPicker} from "./spec-picker.js";
 import { compositionGroup, resolveSpec, specLabel } from "./forever-specs.js";
 "use strict";
@@ -128,6 +129,7 @@ function pool(){
  const rows=directory?members.filter(m=>(m.name+" "+m.characterClass).toLowerCase().includes(query.toLowerCase())):players;
  return `<section class="panel pool ${tab===0?"active":""}">
  <div class="poolTabs">${button("Raider Signups","source:signups",directory?"":"purple")}${button("All Guild Members","source:members",directory?"purple":"")}</div>
+ ${directory||published?"":`<div class="actions playerTools">${button("＋ Add player or PUG","manual")}${button("Remove signup","removeSignup")}</div>`}
  <div class="poolSearch"><input id="search" aria-label="Find a raider" placeholder="Search name, class${directory?"":" or spec"}…" value="${esc(query)}"><span class="counter">${rows.length}</span></div>
  ${directory?"":`<div class="filters">${["All",...roles].map(v=>button((v==="All"?"":icon(v))+v,"filter:"+v,filter===v?"purple":"")).join("")}</div>`}
  <div class="poolList">${rows.map(s=>directory?memberCard(s):card(s,true)).join("")||(directory?"<p>No matching guild members.</p>":"<p>No unassigned signups match.</p>")}</div></section>`
@@ -163,6 +165,34 @@ function render(){
  ${runs.flatMap(r=>r.rows.filter(s=>s.status==="Declined").map(s=>`<p class="warn">⚠ ${esc(s.name)} declined ${title(r)}.</p>`)).join("")}
  <div id="tabs">${["Raiders",...runs.map(r=>esc(r.icon)+" "+r.work.map(display).filter(seated).length+"/"+template.size)].map((v,i)=>button(v,"tab:"+i,tab===i?"purple":"")).join("")}</div>
  <div id="grid">${pool()}${runs.map(run).join("")}</div>`;
+}
+function playerDialog(remove,run,player){
+ const entries=runs.flatMap(r=>r.rows.filter(t=>!t.proposed && t.id).map(t=>({r,t})));
+ if(remove && !entries.length)return dialog("<p>No signups to remove.</p>");
+ dialog(remove?`<h2>Remove signup</h2><form method="post" action="/raids/remove">
+ <input type="hidden" name="revision"><input type="hidden" name="key"><input type="hidden" name="id">
+ <label>Player and run<select required id="removeEntry"></select></label>
+ <p>This removes the signup and releases the seat immediately. To keep the signup, use Release instead.</p>
+ <label><input type="checkbox" name="confirm" value="remove" required> Remove signup and placement</label>
+ <button class="danger">Remove signup</button></form>`:"<h2>Add a player or PUG</h2><p>Manual entries cannot confirm online.</p>"+playerForm);
+ const form=modal.querySelector("form");
+ const f=form.elements;
+ if(remove){
+   const select=form.querySelector("select");
+   select.add(new Option("Choose player and run",""));
+   entries.forEach(({r,t},index)=>select.add(new Option(t.name+" · "+r.icon+" "+r.title+" · "+fmt(r.startsAt,"America/Chicago"),String(index),false,r===run && t.id===player?.id)));
+   select.onchange=()=>{
+     const item=entries[select.value];
+     f.confirm.checked=false;
+     if(item){f.key.value=item.r.key;f.revision.value=item.r.revision;f.id.value=item.t.id}
+   };
+   select.onchange();
+ }else{
+   setupManual(form);
+   for(const r of runs)f.key.add(new Option(r.icon+" "+r.title+" · "+fmt(r.startsAt,"America/Chicago"),r.key,false,r.key===key));
+   f.key.onchange=()=>{f.revision.value=runs.find(r=>r.key===f.key.value).revision};
+   f.key.onchange();
+ }
 }
 function dialog(html){
  modal.removeAttribute("aria-labelledby");
@@ -251,7 +281,7 @@ function choose(s){
    <div class="times">${clocksFor(r)}</div><div class="pickSpecs">${picks}</div>
    ${seated(t)&&role(t,t.assignment)==="Tank"?'<div class="actions">'+["Tank","Main Tank","Off Tank"].map((v,i)=>button(v,"duty:"+id+":"+i,t.duty===v?"gold":"")).join("")+'</div>':""}
    <div class="pickActions">${t.assignment?button("Release","release:"+id):""}${t.assignment==="bench"?"":button("Bench","place:"+id+":bench:0")}
-   ${button(label,"place:"+id+":"+pick+":0","purple",full||pick===t.assignment)}</div></section>`;
+   ${button(label,"place:"+id+":"+pick+":0","purple",full||pick===t.assignment)}</div>${t.proposed?"":button("Remove signup","removeSignup:"+id,"danger")}</section>`;
  }).join("");
  modal.innerHTML=`<div class="assignPlayer">
   <div class="playerHead"><img alt="" src="/class-icons/${esc(s.characterClass.toLowerCase())}.jpg"><div><small>${esc(s.characterClass)} · ${esc(template.name)}</small>
@@ -322,6 +352,7 @@ document.addEventListener("click",async e=>{
  else if(act==="tab")tab=+i;
  else if(act==="density")density=i;
  else if(published)return;
+ else if(act==="manual"||act==="removeSignup")return playerDialog(act==="removeSignup",r,s);
  else if(act==="invite"){
   const box=e.target.closest(".optionRun");
   s.spec=box.querySelector("[name=proposedSpec]").value;

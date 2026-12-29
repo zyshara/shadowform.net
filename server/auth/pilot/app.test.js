@@ -476,6 +476,10 @@ it("shows open signups with the right guild and keeps private raid details gated
   event.officerNotes = "Private assignment";
   const board = (await call("/raids/example",session)).body;
   expect(board).toContain('href="?plan"');
+  expect(board).not.toContain('Run management');
+  expect(board).toContain('action="/raids/cancel"');
+  expect(board).toContain('name="reason" required');
+  expect(board).not.toContain('action="/raids/delete"');
   expect(board).toContain("<h2>Audit Log</h2>");
   event.signups=[{...savedSignup[0],mine:false,id:"123"}];
   expect((await call("/raids/example",session)).body).toContain('action="/raids/confirm-player"');
@@ -563,11 +567,16 @@ it("restricts View As to the owner, keeps it read-only across pages and restores
   const sample={guild,selected:"member",account:{...account,providers:[],characters:[],guilds:[],events:[]}};
   accounts.mockImplementation(async action=>action==="current"?owner:action==="preview"?sample:guild);
   expect((await call("/dashboard",session)).body).toContain("View As");
+  const ownerPage=(await call("/dashboard",session)).body;
+  expect(ownerPage.indexOf('/owner/accounts')).toBeGreaterThan(0);
+  expect(ownerPage.indexOf('/owner/accounts')).toBeLessThan(ownerPage.indexOf('>View As<'));
   const enter=await call("/view-as",session,headers,input);
   expect(enter.url).toBe("/dashboard");
   const cookie=session+"; "+enter.cookie;
   const page=await call("/characters",cookie);
   expect(page.body).toContain("Read-only preview");
+  expect(page.body).not.toContain('/owner/accounts');
+  expect((await call('/owner/accounts',cookie)).status).toBe(403);
   expect(page.body).toContain("Example · Guild member");
   expect(page.body).toContain("Exit preview");
   expect((await call("/raids/signup",cookie,headers,"id=101")).status).toBe(403);
@@ -686,4 +695,61 @@ it("keeps Feral profile roles separate from historical assignments and unresolve
   const old=await get({...druid,mainRole:null,offSpec:"",offRole:null},"/characters");
   expect(old).toContain("Feral Combat · Role needed");
   expect(old).not.toContain("Feral.jpg");
+});
+
+it("keeps cancellations visible without exposing placement actions or private data",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const event={key:"closed",guildName:"Test",guildKey:"k",title:"Cancelled run",cancelled:true,
+    cancelReason:"Weather <alert>",startsAt:"2027-01-03T10:00:00Z",signups:[{mine:true}],choices:[],
+    template:{name:"Hyjal Summit",size:20},visibility:"Guild-only"};
+  accounts.mockImplementation(async action=>action==="current"?{...account,events:[event]}:{available:false});
+  for(const path of ["/dashboard","/raids/closed"]){
+    const page=(await call(path,session)).body;
+    expect(page).toContain("Weather &lt;alert&gt;");
+    expect(page).not.toMatch(/action="\/raids\/(signup|confirm|delete|restore)"|Confirm by/);
+  }
+  Object.assign(event,{manager:true,canDelete:true,revision:"rev"});
+  const menu=(await call("/raids/closed?edit",session)).body;
+  expect(menu).toContain('action="/raids/delete"');
+  expect(menu).toContain('action="/raids/restore"');
+  expect(menu).not.toContain('action="/raids/edit"');
+  accounts.mockImplementation(async action=>action==="current"?{...account,events:[]}:{available:false});
+  expect((await call("/raids/closed",session)).status).toBe(404);
+});
+
+it("keeps the directory owner-only and personal cards scoped to the active user",async()=>{
+  const start=await begin(),session=(await call(start.path,start.cookie)).cookie;
+  const user={...account,plannerOwner:false,tags:{battlenet:"MyTag#0001"}};
+  accounts.mockImplementation(async action=>action==="current"?user:action==="accountDirectory"
+    ? [{tags:{discord:"@other<unsafe>"},characters:[{name:"Example",guild:"KDEN",guildIconKey:"forever:us:35728"}]},{tags:{},characters:[]}]:{available:true,canManage:true,members:[]});
+  expect((await call("/owner/accounts",session)).status).toBe(403);
+  expect(accounts.mock.calls.some(([action])=>action==="accountDirectory")).toBe(false);
+  const cards=(await call("/settings",session)).body;
+  expect(cards).toContain("MyTag#0001");
+  expect(cards).toContain("/api/account/refresh/battlenet");
+  expect(cards).toContain("/api/account/link/discord");
+  expect(cards).not.toContain("@other");
+  user.plannerOwner=true;
+  const directory=await call("/owner/accounts",session);
+  expect(directory.status).toBe(200);
+  expect(directory.body).toContain("@other&lt;unsafe&gt;");
+  expect(directory.body).toContain('src="/guilds/kden/images/icon"');
+  expect(directory.body).toContain("No imported characters");
+  expect(accounts).toHaveBeenCalledWith("accountDirectory",{actor:user.id});
+});
+it("refreshes only a verified provider identity without linking a new one",async()=>{
+  const login=await begin(),session=(await call(login.path,login.cookie)).cookie;
+  const start=await call("/api/account/refresh/discord",session,{"content-type":"application/x-www-form-urlencoded"},"x=1");
+  const state=new URL(start.url).searchParams.get("state");
+  exchange.mockResolvedValueOnce(Response.json({access_token:"temporary",token_type:"bearer",scope:"identify"}))
+    .mockResolvedValueOnce(Response.json({id:"55",username:"example",discriminator:"0"}));
+  accounts.mockResolvedValueOnce({saved:false});
+  const result=await call("/api/account/callback/discord?code=test&state="+state,session+"; "+start.cookie);
+  expect(result.url).toBe("/settings?refreshFailed");
+  expect(accounts).toHaveBeenLastCalledWith("saveProviderTag",{actor:account.id,provider:"discord",subject:"55",tag:"@example"});
+});
+it("extracts the BattleTag from verified userinfo without storing the token",async()=>{
+  const request=vi.fn().mockResolvedValueOnce(Response.json({access_token:"temp",token_type:"Bearer"}))
+    .mockResolvedValueOnce(Response.json({sub:"456",battletag:"Foobar#1234"}));
+  expect(await battleNetProvider("id","secret",request).exchange("code")).toEqual({subject:"456",tag:"Foobar#1234"});
 });

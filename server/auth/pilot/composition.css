@@ -177,3 +177,11 @@ dialog:has(.proposalNote)>.actions{margin:0 18px 18px}
 
 .run .panelHead .response{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .run .times:has(>span:only-child){grid-template-columns:1fr}
+
+.playerTools{margin:10px 0;flex-wrap:wrap}.playerTools button,.optionRun .danger{font-size:12px;padding:6px 9px}
+dialog form[action^="/raids/"]{display:grid;gap:13px;min-width:0}
+dialog form[action^="/raids/"] label{display:grid;gap:4px;min-width:0}
+dialog form[action^="/raids/"] label:has(input[type=checkbox]){display:flex;align-items:center}
+dialog form[action^="/raids/"] :is(input:not([type=checkbox]),select){width:100%;min-width:0}
+dialog form[action^="/raids/"] [hidden]{display:none}
+dialog .danger{color:#ffb9bb;margin-top:10px}

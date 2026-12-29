@@ -134,13 +134,13 @@ function plannerIndex(guild, account, events) {
 
 function overview(guild, events, home) {
   const list = home + "/roster";
-  const past = events.filter(e => !e.cancelled && e.past).reverse();
+  const past = events.filter(e => e.past).reverse();
   const bars = group(guild.members,"characterClass").map(([name,count]) =>
     `<a class="bar" href="${list}?q=${encodeURIComponent(name)}" style="--ink:${color(name)}">
       <span class="classLabel">${classIcon(name)}${escape(name)}</span>
       <span class="track"><b style="width:${count / guild.members.length * 100}%"></b></span>${count}</a>`).join("");
   return `<section><h2>Upcoming Raids</h2>
-      ${summaries(events.filter(e => !e.cancelled && !e.past),"No upcoming raids.")}
+      ${summaries(events.filter(e => !e.past),"No upcoming raids.")}
     </section>
     <div class="grid guildStats">
       <section><div class="line"><h2>Class composition</h2><a href="${list}">Roster →</a></div>${bars || "No level 60 characters."}</section>
@@ -150,7 +150,7 @@ function overview(guild, events, home) {
         ${past.length ? '<ul class="history">' + past.map(e => `<li>
           <strong>${e.key ? `<a href="/raids/${escape(e.key)}">${escape(e.title)}</a>` : escape(e.title)}</strong>
           ${times(e.startsAt)}
-          ${e.key ? `<a href="/raids/${escape(e.key)}">Attendance →</a>` : ""}
+          ${e.key ? `<a href="/raids/${escape(e.key)}">${e.cancelled?"Cancelled":"Attendance"} →</a>` : ""}
         </li>`).join("") + "</ul>" : "<p>No raids in the last 30 days.</p>"}</section>`;
 }
 
@@ -223,7 +223,7 @@ function raidDetails(e, memberships) {
       ${e.duration ? `<div><small>Duration</small><b>${Math.floor(e.duration/60)}h ${e.duration%60?e.duration%60+"m":""}</b></div>` : ""}
     </div>
     <div class="raidWhen"><strong>Raid start</strong>${times(e.startsAt)}</div>
-    ${e.past ? "" : `<div class="raidWhen"><strong>Signup deadline</strong>${times(e.deadline)}</div>`}
+    ${e.past || e.cancelled ? "" : `<div class="raidWhen"><strong>Signup deadline</strong>${times(e.deadline)}</div>`}
     ${!e.past && e.confirmBy ? `<div class="raidWhen"><strong>Confirm by</strong>${times(e.confirmBy)}</div>` : e.past && e.duration ? `<div class="raidWhen"><strong>Raid end</strong>${times(new Date(Date.parse(e.startsAt)+60000*e.duration).toISOString())}</div>` : ""}
     ${e.description ? `<p class="raidNote">${escape(e.description)}</p>` : ""}
     ${e.manager && e.officerNotes ? `<p class="raidNote"><small>Officer notes</small><br>${escape(e.officerNotes)}</p>` : ""}
@@ -279,6 +279,52 @@ function attendanceBoard(e, edit) {
 function helpTip(id,label,copy) {
   return `<span class="question"><button type="button" aria-expanded="false" aria-label="${label}" aria-describedby="${id}">?</button><span id="${id}" role="tooltip">${copy}</span></span>`;
 }
+function providerCards(account,labels,providers){
+  return `<div class="providerCards">${[...labels].reverse().map(([key,label])=>{
+    const linked=account.providers?.includes(key),tag=account.tags?.[key];
+    const battle=key==="battlenet",count=account.characters?.length || 0;
+    return `<section class="providerCard ${key}"><div class="line"><h2>${label}</h2>
+      <small>${linked?"Connected":"Not linked"}</small></div>
+      <small>${battle?"BattleTag":"Discord username"}</small>
+      <strong>${linked?escape(tag || "Tag pending"):"—"}</strong>
+      <p>${!linked?"Link "+label+" to sign in with this account.":!tag?"Refresh to show your verified "+(battle?"BattleTag.":"Discord username."):
+        battle?count+" level 60 character"+(count===1?"":"s")+" · WoW Forever US":"Use this Discord account to sign in."}</p>
+      <form method="post" action="/api/account/${linked?"refresh":"link"}/${key}">
+      <button ${providers.get(key)?"":"disabled"}>${linked?"Refresh":"Link"} ${label}</button></form></section>`;
+  }).join("")}</div>`;
+}
+
+function directoryGuild(c){
+  if(!c?.guild)return "—";
+  const icon=c.guildIconKey
+    ? `<img src="${guildPath({key:c.guildIconKey,kden:c.guildIconKey==="forever:us:35728"})}/images/icon" alt="" loading="lazy" width="22" height="22">`
+    : `<span aria-hidden="true">${escape(c.guild[0])}</span>`;
+  return `<span class="directoryGuild">${icon}${guildTag(c.guild)}</span>`;
+}
+function accountDirectory(rows){
+  const tag=(user,key)=>Object.hasOwn(user.tags,key)?escape(user.tags[key] || "Tag pending"):"—";
+  const headings=["Character","Guild","Main Spec","Off Spec","BattleTag","Discord","Joined"];
+  return `<section class="accountDirectory">
+    <div class="line"><label for="accountSearch">Search accounts</label>
+    <small id="accountCount" aria-live="polite">${rows.length} accounts · ${rows.reduce((sum,u)=>sum+u.characters.length,0)} characters</small></div>
+    <input type="search" id="accountSearch" autocomplete="off" placeholder="Character, guild, spec, BattleTag or Discord">
+    <div class="accountTable"><table><thead><tr>${headings.map(h=>`<th scope="col">${h}</th>`).join("")}</tr></thead>
+    ${rows.map(user=>{
+      const chars=user.characters.length?user.characters:[null];
+      const joined=user.joined?new Date(user.joined).toLocaleDateString("en-US",{timeZone:"UTC",month:"short",day:"numeric",year:"numeric"}):"—";
+      return `<tbody>${chars.map((c,i)=>`<tr>
+        <th scope="row">${c?`<span class="classLabel" style="color:${color(c.characterClass)}">${classIcon(c.characterClass)}${escape(c.name)}</span>`:"No imported characters"}</th>
+        <td data-title="Guild">${directoryGuild(c)}</td>
+        <td data-title="Main Spec">${c?treeLabel(c,c.mainSpec,c.mainRole):"—"}</td>
+        <td data-title="Off Spec">${c?treeLabel(c,c.offSpec,c.offRole):"—"}</td>
+        ${i?"":[tag(user,"battlenet"),tag(user,"discord"),joined].map((value,n)=>`<td data-title="${headings[n+4]}" rowspan="${chars.length}">${value}</td>`).join("")}
+      </tr>`).join("")}</tbody>`;
+    }).join("")}</table></div>
+    <p id="noAccounts" ${rows.length?"hidden":""}>No matching accounts.</p>
+    <p>Each account groups its level 60 characters. Pending tags appear after a sign-in or refresh. Join dates are in UTC.</p>
+    </section>`;
+}
+
 function timeSettings(mode) {
   const choices=[
     ["auto","Show local and server time where applicable","Local on My Dashboard and Guilds. Both on guild pages, raid details, planning, scheduling and history."],
@@ -351,7 +397,7 @@ function viewControls(picker,guild,path) {
   return {menu,banner};
 }
 
-export function renderPlanner({profile,picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
+export function renderPlanner({profile,directoryRows,picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
   const controls=viewControls(picker,guild,path);
   const settings = path === "/settings", directory = path === "/guilds";
   const admin = path.endsWith("/admin"), listing = path.endsWith("/roster");
@@ -394,14 +440,16 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
     <small class="guildEyebrow">Alliance · US PvP</small>
     <div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
     <a href="${guildPath(g)}">Guild overview →</a></div>
-    ${summaries(events.filter(e => e.guildKey === g.key && e.open && e.choices.length && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false})}
+    ${summaries(events.filter(e => e.guildKey === g.key && (e.cancelled && !e.past || e.open && e.choices.length) && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false})}
   </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
   const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
   const characterPage = path === "/characters";
   const nav = [["/dashboard","My Dashboard"], ["/guilds","Guilds"], ["/characters","Characters"], ["/settings","Account"]];
   const current = path === "/" || scheduling || event ? "/dashboard" : guildView ? "/guilds" : path;
-  const editing = event?.manager && ("edit" in query || "duplicate" in query);
-  const notice = settings && "saved" in query ? "Time preference saved."
+  const editing = event?.manager && !event.cancelled && ("edit" in query || "duplicate" in query);
+  const notice = settings && "refreshed" in query ? "Account information refreshed."
+    : settings && "refreshFailed" in query ? "Could not refresh the tag. Sign in with the account you linked."
+    : settings && "saved" in query ? "Time preference saved."
     : settings && "failed" in query ? "Unable to save your time preference."
     : "guildRequired" in query ? "We couldn’t verify a level 60 character in KDEN or CUZZOS. Check your Battle.net account or try again after the next roster refresh."
     : "profileUnavailable" in query ? "We couldn’t load your WoW Forever characters. Allow Battle.net profile access and try again."
@@ -454,9 +502,9 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
       : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
-    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : settings ? "Account Settings" : characterPage ? "Your Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
+    <h1>${guildView ? icon(guild,home) : ""}${!account ? title : directoryRows ? "Account Directory" : settings ? "Account Settings" : characterPage ? "Your Characters" : scheduling ? ("backfill" in query?"Backfill Raid":"Schedule a raid") : event ? escape(event.title) : directory ? "Guilds" : planning ? guildName+" · Raid Planner" : admin ? guildName + " · Guild admin" : full || listing ? guildName : "My Dashboard"}</h1>
     ${event?.manager && !editing && !event.cancelled ? `<div class="guildActions raidActions"><a class="button adminLink" href="/raids/${escape(event.key)}?edit">${cog}Edit Raid</a> <a class="button adminLink" href="/raids/${escape(event.key)}?duplicate">Duplicate raid</a>
-      ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}</div>` : ""}
+      ${!event.past && event.template && event.revision ? `<a class="button adminLink" href="?plan">Raid Planner →</a>` : ""}${picker?.view?"":raidMenu(event)}</div>` : event?.cancelled && event.manager && !picker?.view ? raidMenu(event) : ""}
     ${admin || planning ? `<a href="${home}">← Guild overview</a>` : ""}
     ${admin ? '<nav class="adminNav"><a href="#leadership">Guild Leadership ↓</a></nav>' : ""}
     ${full || listing ? `<p>${guild.syncedAt ? `${guild.members.length} ${guild.members.length === 1 ? "Raider" : "Raiders"} · ${age >= 60 ? "Stale roster · " : ""}Synced ${age} min ago` : "Roster not synced yet"}</p>
@@ -470,42 +518,32 @@ export function renderPlanner({profile,picker,path, query, account, guild, sync,
     <header><div class="wrap"><a class="brand" href="/">${seal}<span>${title}</span></a>
     ${account ? `<nav>${nav.map(([url,label]) => `<a href="${url}" ${current === url ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>` : ""}</div></header>
     <main class="wrap${event?.template?.size===40 && !editing?" largeRaid":""}">${controls.banner || ""}${reminders}${profile?"":banner}${notice ? `<p role="alert">${notice}</p>` : ""}
-    ${profile ? characterProfile(profile,account) : !account ? accountPanel : settings ? timeSettings(preference)+accountPanel : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
+    ${profile ? characterProfile(profile,account) : !account ? accountPanel : directoryRows ? accountDirectory(directoryRows) : settings ? providerCards(account,labels,providers)+timeSettings(preference)+'<form class="signOut" method="post" action="/api/account/logout"><button>Sign out</button></form>' : characterPage ? characters : directory ? directoryPage : listing ? roster(guild,query,list)
       : planning ? plannerIndex(guild,account,events) : admin ? guildAdmin(guild,home) : scheduling ? schedule(account,guild,query) : editing ? schedule(account,guild,query,event,raidGuildIdentity(event,memberships))
-      : event?.cancelled ? "<section><h2>Raid cancelled</h2><p>This run is no longer scheduled.</p></section>"
-      : event ? spots(event,classIcon) + raidDetails(event,memberships)
+      : event?.cancelled ? `<section class="cancelNotice"><h2>Raid cancelled</h2><p>${escape(event.cancelReason || "No reason recorded.")}</p></section>` + raidDetails(event,memberships) + auditPanel(event)
+      : event ? (event.manager && !event.past ? event.signups.filter(s=>s.status==="Declined").map(s=>`<aside class="reminders">⚠ ${escape(s.name)} declined. Their seat was released.</aside>`).join(""):"") + spots(event,classIcon) + raidDetails(event,memberships)
         + (!event.past || !event.template ? detail(event,classIcon,color) : "")
         + (event.template ? event.past && event.manager && query.attendance==="edit" && event.signups.length
           ? attendanceBoard(event,true) : rosterPanel(event,classIcon,color) : "")
-        + (!event.past && event.manager && event.template && event.revision ? lineup(event) : "") + auditPanel(event)
+        + auditPanel(event)
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home)}</div>`
       : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost,players)}</div><aside>${characters}</aside></div>`}
-    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${controls.menu || ""}</main></html>`;
+    <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${account?.plannerOwner && !picker?.view && !directoryRows?'<div class="ownerTools"><a class="button adminLink" href="/owner/accounts">Account Directory →</a></div>':""}${controls.menu || ""}</main></html>`;
 }
 
-function lineup(e) {
-  const fields = `<input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">`;
-  return `<div id="lineup"><div class="line"><h2>Run management</h2><a href="?plan">Raid Planner →</a></div>
-
-    ${e.signups.filter(s=>s.status==="Declined").map(s=>`<p role="status">⚠ ${escape(s.name)} declined. Their seat was released.</p>`).join("")}
-    <section class="manageRun">
-      <details><summary>Add a player or PUG</summary>
-        <p>Manual entries reserve a spot when placed. They are separate from account signups and cannot confirm online.</p>
-        <form method="post" action="/raids/manual">${fields}
-          <label>Full character name<input required name="name" maxlength="64"></label>
-          <label>Class<select name="characterClass" required><option value="">Choose class</option>${options([...colors.keys()])}</select></label>
-          <label>Role<select name="role" required><option value="">Choose role</option>${options(["Tank","Healer","DPS"])}</select></label>
-          <label>Spec (optional)<select name="spec"><option value="">Unknown</option></select></label>
-          <label id="otherTree" hidden>Other spec<input maxlength="48" disabled></label>
-          <label><input type="checkbox" name="guest"> PUG</label><button>Add player</button>
-        </form>
-      </details>
-      ${e.signups.length ? `<details><summary>Remove a player</summary><form method="post" action="/raids/remove">${fields}
-        <select name="id" required aria-label="Player to remove"><option value="">Choose player</option>${e.signups.map(s=>`<option value="${escape(s.id)}">${escape(s.name)}</option>`).join("")}</select>
-        <label><input type="checkbox" required name="confirm" value="remove"> Remove their signup and placement</label><button>Remove player</button>
-      </form></details>` : ""}
-      <details><summary>Cancel raid</summary><form method="post" action="/raids/cancel">${fields}
-        <label><input type="checkbox" required name="confirm" value="cancel"> Cancel this run and release all placements</label><button>Cancel raid</button>
-      </form></details>
-    </section></div>`;
+function raidMenu(e){
+  if(!e.revision || ((e.cancelled || e.past) && !e.canDelete))return "";
+  const form=(action,label,info)=>`<details class="${action==="delete"?"destructive":""}"><summary>${label}</summary>
+    <form action="/raids/${action}" method="post">
+    <input type="hidden" name="key" value="${escape(e.key)}"><input type="hidden" name="revision" value="${escape(e.revision)}">
+    <p>${info}</p>
+    ${action==="cancel"?'<label>Reason for cancellation<textarea name="reason" required maxlength="500" rows="3" placeholder="Tell raiders why this run was cancelled"></textarea></label>':""}
+    <label><input type="checkbox" name="confirm" value="${action}" required> I understand this change.</label>
+    <button>${label}</button></form></details>`;
+  return `<button class="adminLink" id="raidMore" aria-label="More raid actions" aria-haspopup="dialog">•••</button>
+    <dialog id="raidMenu" aria-labelledby="raidMenuTitle"><div class="line"><h2 id="raidMenuTitle">Raid actions</h2>
+    <button type="button" aria-label="Close">×</button></div><p>${escape(e.title)}</p>
+    ${!e.past && !e.cancelled?form("cancel","Cancel Raid","Releases all spots. Everyone who can see this raid will see your reason."):""}
+    ${e.canDelete && e.cancelled && !e.past?form("restore","Restore Raid","Keeps signups but clears placements and drafts. Publish a new roster to request confirmations."):""}
+    ${e.canDelete?form("delete","Delete Raid","Hides this raid and its attendance from everyone. It cannot be reopened in the planner."):""}</dialog>`;
 }

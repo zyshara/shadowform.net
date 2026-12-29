@@ -99,3 +99,9 @@ Character profiles, personal cards and guild rosters use registry labels and rol
 
 ### Raid spec variants
 Post the original spec and canonical role separately. Hybrid selections must match the registry. Draft assignments still reference primary or flex. Historical edits preserve unknown legacy values and existing duty labels. Test the dual Feral lifecycle in scripts/test-shared-accounts.js in the CMS. Verify registry parity before web release.
+
+### Raid cancellation and deletion
+Managers can cancel upcoming raids with a required public-to-viewers reason of at most 500 characters. Cancelled runs retain the original roster in storage but release conflicts and display a read-only notice. Guild masters and the site owner can restore future cancellations with placements and drafts cleared. Only those roles can soft-delete raids. Deleted runs are excluded from all planner reads and cannot be restored in the UI. Manual player entry and signup removal are immediate actions inside Raid Planner.
+
+### Account directory and provider cards
+Only the real planner owner can open /owner/accounts. View As is denied. Search runs locally in the browser. Directory rows contain join date, display tags, current linked level 60 characters, registered guild matches and spec choices. Provider subjects remain private. The optional sf_identity displayTag is updated after verified OAuth login, link, import or refresh only for a matching identity. Deploy CMS before web. No token retention or new scopes.

@@ -68,7 +68,15 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   });
   const providers = new Map([["discord", provider], ["battlenet", battlenet]]);
   const labels = new Map([["discord", "Discord"], ["battlenet", "Battle.net"]]);
-  app.post(["/api/account/login/:name", "/api/account/link/:name", "/api/account/characters"], rateLimit({ windowMs: minute, max: 10 }), async (req, res) => {
+  async function saveTag(actor,provider,profile){
+    if(!profile?.tag)return false;
+    try{
+      const result=await accounts("saveProviderTag",{actor,provider,subject:profile.subject,tag:profile.tag});
+      return !!result?.saved;
+    }catch{return false}
+  }
+  app.post(["/api/account/refresh/:name","/api/account/login/:name", "/api/account/link/:name", "/api/account/characters"], rateLimit({ windowMs: minute, max: 10 }), async (req, res) => {
+    const refreshing=req.path.startsWith("/api/account/refresh/");
     const importing = req.path === "/api/account/characters";
     const name = importing ? "battlenet" : req.params.name;
     const selected = providers.get(name);
@@ -76,13 +84,13 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     const linking = req.path.startsWith("/api/account/link/");
     const sessionKey = read(req, session);
     const active = await sessions.get(sessionKey);
-    if ((linking || importing) && !active) return res.sendStatus(401);
+    if ((linking || importing || refreshing) && !active) return res.sendStatus(401);
     if (linking && active.freshUntil <= now()) return res.redirect(303, "/?reauth");
-    if (!linking && !importing && active) return res.sendStatus(409);
+    if (!linking && !importing && !refreshing && active) return res.sendStatus(409);
     await attempts.delete(read(req, attempt));
     const browser = nonce(), state = nonce(), verifier = nonce();
-    const returnPath = importing && req.query.from === "characters" ? "/characters" : "/";
-    await attempts.set(digest(browser), { state, verifier, name, sessionKey, active, importing, returnPath, until: now() + 10 * minute });
+    const returnPath = refreshing ? "/settings" : importing && req.query.from === "characters" ? "/characters" : "/";
+    await attempts.set(digest(browser), { state, verifier, name, sessionKey, active, importing, refreshing, returnPath, until: now() + 10 * minute });
     res.cookie(attempt, browser, { ...cookie, maxAge: 10 * minute });
     res.redirect(303, selected.authorize(state, verifier, importing || (guildBeta && !active && name==="battlenet")));
   });
@@ -96,11 +104,17 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     const valid = async () => {
       const current = await sessions.get(sessionKey);
       return read(req, session) === sessionKey && current?.actor === active?.actor &&
-        current?.until === active?.until && (!active || (pending.importing ? active.until : active.freshUntil) > now());
+        current?.until === active?.until && (!active || (pending.importing || pending.refreshing ? active.until : active.freshUntil) > now());
     };
     if (!await valid()) return res.sendStatus(403);
     if (req.query.error) return res.redirect(303, pending.returnPath + "?cancelled");
     if (typeof req.query.code !== "string" || !req.query.code) return res.sendStatus(400);
+    if(pending.refreshing){
+      const info=await providers.get(name).exchange(req.query.code,pending.verifier);
+      if(!active || !await valid())return res.sendStatus(403);
+      const ok=await saveTag(active.actor,name,info);
+      return res.redirect(303,"/settings?"+(ok?"refreshed":"refreshFailed"));
+    }
     if (pending.importing) {
       const result = await battlenet.exchange(req.query.code, pending.verifier, async subject => {
         const owner = await accounts("verifyBattleNet", { actor: active.actor, subject });
@@ -112,6 +126,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
           actor: active.actor, subject: result.subject, characters: result.characters,
         });
         if (!await valid() || synced?.id !== active.actor) return res.sendStatus(403);
+        await saveTag(active.actor,name,result);
         active.sync = result.characters.length ? undefined : { empty: true };
       } else active.sync = result;
       if (hosted && active.sync) return res.redirect(303, pending.returnPath + "?sync=" +
@@ -121,24 +136,26 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     const deny = reason => res.status(403).type("html").send(renderPlanner({
       path:"/", query:{[reason]:""}, providers, labels, hosted, guildBeta,
     }));
-    let account;
+    let account,identity;
     if (guildBeta && !active) {
       const profile = name==="battlenet"
         ? await battlenet.exchange(req.query.code,pending.verifier,valid)
-        : {subject:await provider.exchange(req.query.code,pending.verifier)};
+        : await provider.exchange(req.query.code,pending.verifier);
+      identity=profile;
       if (!await valid() || !profile.subject) return deny("profileUnavailable");
-      account = await accounts("betaLogin",{provider:name,...profile,discord:pending.discord});
+      account = await accounts("betaLogin",{provider:name,subject:profile.subject,characters:profile.characters,discord:pending.discord});
       if (account?.verify && name==="discord") {
         // Carry the verified subject only in a fresh single-use server-side attempt.
         const browser=nonce(), state=nonce(), verifier=nonce();
         await attempts.set(digest(browser),{sessionKey,state,verifier,name:"battlenet",
-          discord:profile.subject,returnPath:"/",until:now()+10*minute});
+          discord:profile.subject,discordTag:profile.tag,returnPath:"/",until:now()+10*minute});
         res.cookie(attempt,browser,{...cookie,maxAge:10*minute});
         return res.redirect(303,battlenet.authorize(state,verifier,true));
       }
       if (!account) return deny("guildRequired");
     } else {
-      const subject = await providers.get(name).exchange(req.query.code, pending.verifier);
+      identity=await providers.get(name).exchange(req.query.code, pending.verifier);
+      const subject=identity.subject;
       if (!await valid()) return res.sendStatus(403);
       account = active
         ? await accounts("link", { actor: active.actor, provider: name, subject })
@@ -147,6 +164,9 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     if (hosted && !guildBeta && !account?.plannerOwner && !account?.conflict) return deny("privateBeta");
     if (account?.conflict) return res.redirect(303, "/?conflict");
     if (!account || !await valid() || (active && account.id !== active.actor)) return res.sendStatus(403);
+    await saveTag(account.id,name,identity);
+    if(pending.discord)await saveTag(account.id,"discord",{subject:pending.discord,tag:pending.discordTag});
+    if(!await valid())return res.sendStatus(403);
     await sessions.delete(sessionKey);
     const token = nonce(), maxAge = 8 * 60 * minute;
     await sessions.set(digest(token), { actor: account.id, freshUntil: now() + 10 * minute, until: now() + maxAge });
@@ -178,10 +198,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
-  app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
+  app.post(["/raids/history","/raids/backfill","/raids/draft","/raids/decline","/raids/compose","/raids/manual","/raids/remove","/raids/delete","/raids/restore","/raids/cancel","/raids/roster", "/raids/edit", "/raids/create", "/raids/signup", "/raids/withdraw", "/raids/place", "/raids/confirm-player","/raids/confirm", "/raids/attendance"],
     express.urlencoded({ extended: false, limit: "96kb" }), async (req, res) => {
       const active = await sessions.get(read(req, session));
       if (!active) return res.sendStatus(401);
@@ -220,7 +240,8 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
         const reason = ["overlap","expired","deadline","capacity","assigned","stale","alreadySigned","duty"].includes(result?.reason) ? result.reason : "failed";
         return res.redirect(303, target + (action === "edit" ? "?edit&" : "?") + reason);
       }
-      res.redirect(303, "/raids/" + result.key + "?saved" + (["compose","manual","remove"].includes(action) ? "#lineup" : ""));
+      if(action==="delete")return res.redirect(303,"/dashboard");
+      res.redirect(303, "/raids/" + result.key + (["manual","remove"].includes(action)?"?plan":"?saved"));
     });
   app.use("/class-icons", express.static(fileURLToPath(new URL("./class-icons/", import.meta.url)), { index: false }));
   app.get("/guild-images.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./guild-images.js", import.meta.url))));
@@ -278,7 +299,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
       res.sendStatus(image?.status || 403);
     });
   app.use(imagePath, (err,_req,res,_next) => res.sendStatus(err.status === 413 ? 413 : 400));
-  app.get(["/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
+  app.get(["/owner/accounts", "/", "/dashboard", "/characters", "/settings", "/raids/new", "/raids/:key", "/guilds", "/guilds/:slug", "/guilds/:slug/roster", "/guilds/:slug/planner", "/guilds/:slug/admin", "/api/account/me"], async (req, res) => {
     const key = read(req, session);
     const active = await sessions.get(key);
     let account = active && await accounts("current", active.actor);
@@ -293,6 +314,12 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
     if (sample) account=sample.account;
     if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
     if (req.path !== "/" && !account) return res.redirect(303, "/");
+    let directoryRows;
+    if(req.path==="/owner/accounts"){
+      if(!owner || sample || !active)return sendError(req,res,403);
+      directoryRows=await accounts("accountDirectory",{actor:active.actor});
+      if(!Array.isArray(directoryRows))return sendError(req,res,403);
+    }
     const target=req.params.slug==="kden" ? "forever:us:35728" : req.params.slug;
     const raid=req.params.key && account?.events?.find(e=>e.key===req.params.key);
     const focus=target || ((owner || (raid?.manager && "plan" in req.query)) && raid?.guildKey);
@@ -350,7 +377,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, getMed
       profile={...member,...own,name,id,home,personal,editable:!!(!sample && id && (own || guild?.canManage)),
         mine:!!own,media:await getMedia?.(name,id) || {}};
     }
-    const html=renderPlanner({profile,
+    const html=renderPlanner({profile,directoryRows,
       path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     });
     // A preview left open in another tab must not post after exiting.
