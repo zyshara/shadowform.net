@@ -161,8 +161,12 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(single).toContain("Main Spec");
   expect(single).not.toContain("<span>Off Spec");
   expect(characters).not.toContain("Last imported");
-  expect(characters).toMatch(/class="characterCard"><img src="\/class-icons\/mage\.jpg"[^>]*>\s*<div><small class="membership"><a [^>]*>&lt;KDEN&gt;<\/a> · Member<\/small>\s*<strong[^>]*><a [^>]*>Test/);
-  expect(characters).toContain("<h1>Your Characters</h1>");
+  expect(characters).toContain('class="landscapeRow"');
+  expect(characters).toContain('class="land horizonScene"');
+  expect(characters).toContain('&lt;KDEN&gt;');
+  expect(characters).toContain('<h1>Characters</h1>');
+  expect(characters).toContain('<h2>My Characters</h2>');
+  expect(characters).toContain('View Profile');
   expect(characters).toContain("/api/account/characters?from=characters");
   expect(characters).not.toContain("My guilds");
   expect(dashboard).toContain("Second guild");
@@ -321,6 +325,26 @@ it.each(["blocked", "expired"])("revokes a %s session", async reason => {
   else clock += 8 * 3600000;
   expect((await call("/api/account/me", cookie)).status).toBe(401);
   expect((await call("/api/account/me", cookie)).status).toBe(401);
+});
+
+it.each([
+  ["guilds",false],["characters",false],["dashboard",false],
+  ["characters",true],["dashboard",true],
+])("starts the correct Battle.net flow from %s and returns there (linked = %s)",async (from,linked)=>{
+  const start=await begin();
+  const session=(await call(start.path,start.cookie)).cookie;
+  accounts.mockResolvedValueOnce({...account,providers:linked?["battlenet"]:["discord"],characters:[]});
+  const page=await call("/"+from,session);
+  const action="/api/account/"+(linked?"characters":"link/battlenet")+"?from="+from;
+  expect(page.body).toContain('method="post" action="'+action+'"');
+  expect(page.body).toContain(linked?"Refresh Characters":"Connect Battle.net");
+  if(from==="guilds")expect(page.body).not.toContain("Guilds with Open Raid Signups");
+  const redirect=await call(action,session);
+  const url=new URL(redirect.url);
+  expect(url.origin).toBe("https://oauth.battle.net");
+  expect(url.searchParams.get("scope")).toBe(linked?"openid wow.profile":"openid");
+  const callback="/api/account/callback/battlenet?code=test&state="+url.searchParams.get("state");
+  expect((await call(callback,redirect.cookie+"; "+session)).url).toBe("/"+from);
 });
 
 async function battle(session = "") {
@@ -572,6 +596,26 @@ it("requires guild branding access for the editor and each upload", async () => 
   }));
 });
 
+it.each(["Member","Raid Leader","Planner Editor","Officer","Guild Master"])("keeps View As unavailable to a non-owner %s",async rank=>{
+  const start=await begin();
+  const session=(await call(start.path,start.cookie)).cookie;
+  const canManage=["Planner Editor","Officer","Guild Master"].includes(rank);
+  const guild={key:"forever:us:35728",name:"KDEN",available:true,canManage,canBrand:canManage,members:[
+    {id:"101",name:"Example",mine:true,inferred:rank,editor:rank==="Planner Editor",raidLeader:rank==="Raid Leader"}
+  ]};
+  accounts.mockImplementation(async action=>action==="current"?{...account,plannerOwner:false,guilds:[guild]}:guild);
+  for(const path of ["/dashboard","/guilds","/characters"]){
+    const page=await call(path,session);
+    expect(page.status).toBe(200);
+    expect(page.body).not.toContain('action="/view-as"');
+  }
+  for(const role of ["member","master","unlinked"]){
+    const result=await call("/view-as",session,{"content-type":"application/x-www-form-urlencoded"},"guild=forever%3Aus%3A35728&id=101&role="+role);
+    expect(result.status).toBe(403);
+  }
+  expect(accounts).not.toHaveBeenCalledWith("preview",expect.anything());
+});
+
 it("restricts View As to the owner, keeps it read-only across pages and restores the owner",async()=>{
   const start=await begin();
   const session=(await call(start.path,start.cookie)).cookie;
@@ -598,7 +642,11 @@ it("restricts View As to the owner, keeps it read-only across pages and restores
   const preview=session+"; "+unlinked.cookie;
   const empty=await call("/dashboard",preview);
   expect(empty.body).toContain("No Battle.net account linked");
-  expect(empty.body).toContain('href="/settings">Connect Battle.net');
+  expect(empty.body).toContain("Connect Battle.net");
+  expect(empty.body).toContain('action="/preview-blocked" inert');
+  const previewGuilds=await call("/guilds",preview);
+  expect(previewGuilds.body).toContain("Link your Battle.net account");
+  expect(previewGuilds.body).not.toContain("Guilds with Open Raid Signups");
   expect(empty.body).not.toContain("/owner/accounts");
   expect((await call("/settings",preview)).body).toContain("Exit preview");
   expect((await call("/owner/accounts",preview)).status).toBe(403);

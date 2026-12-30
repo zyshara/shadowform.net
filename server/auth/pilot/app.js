@@ -93,7 +93,9 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     if (!linking && !importing && !refreshing && active) return res.sendStatus(409);
     await attempts.delete(read(req, attempt));
     const browser = nonce(), state = nonce(), verifier = nonce();
-    const returnPath = refreshing ? "/settings" : importing && req.query.from === "characters" ? "/characters" : "/";
+    const from=req.query.from;
+    const returnPath = refreshing ? "/settings" :
+      (importing || (linking && name==="battlenet")) && ["dashboard","characters","guilds"].includes(from) ? "/"+from : "/";
     await attempts.set(digest(browser), { state, verifier, name, sessionKey, active, importing, refreshing, returnPath, until: now() + 10 * minute });
     res.cookie(attempt, browser, { ...cookie, maxAge: 10 * minute });
     res.redirect(303, selected.authorize(state, verifier, importing || (guildBeta && !active && name==="battlenet")));
@@ -175,7 +177,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     const token = nonce(), maxAge = 8 * 60 * minute;
     await sessions.set(digest(token), { actor: account.id, freshUntil: now() + 10 * minute, until: now() + maxAge });
     res.cookie(session, token, { ...cookie, maxAge });
-    res.redirect(303, "/");
+    res.redirect(303, pending.returnPath);
   });
   app.post("/characters/specs",express.urlencoded({extended:false,limit:"1kb"}),async(req,res)=>{
     const active=await sessions.get(read(req,session));
@@ -202,7 +204,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
   app.get("/raid-time.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-time.js", import.meta.url))));
   app.get("/raid-board.js", (_req,res) => res.sendFile(fileURLToPath(new URL("./raid-board.js", import.meta.url))));
   app.use("/role-icons",express.static(fileURLToPath(new URL("./role-icons/",import.meta.url)),{index:false}));
-  for(const file of ["tooltip.js","guild-ui.js","roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","horizon.svg"]){
+  for(const file of ["tooltip.js","guild-ui.js","roster-editor.js","spec-icon.js","raid-title.js","player-form.js","spec-picker.js","forever-specs.js","composition.js","history.js","composition.css","profile.css","profile.js","character-art.js","horizon.svg"]){
     app.get("/"+file,(_req,res)=>res.sendFile(fileURLToPath(new URL("./"+file,import.meta.url))));
   }
   const guestLimits=new Map();

@@ -1,3 +1,4 @@
+import {specLandscape,sceneSpecs} from "/character-art.js";
 import { attachTooltip } from "/tooltip.js";
 const { palette, variants, css, roleTiles, horizon } = JSON.parse(
   document.getElementById("registry").textContent,
@@ -601,6 +602,7 @@ function specDisplayName(v, full) {
   return v.label;
 }
 function render(i, c) {
+  if(i===backgroundId)return sceneStudy(c);
   if (i === emptyId) return '<div class="p2 blankExample">'+panelSurface(emptyState(c))+'</div>';
   if (i >= 11) return phaseRender(i, c);
   if (i === 10) return roster(c);
@@ -2214,7 +2216,7 @@ function mount(f, c) {
     '<!doctype html><meta charset="utf-8"><style>' +
     css +
     extra +
-    (index === 7 || index >= 11 ? phaseCss + blankCss : "") +
+    (index === 7 || index >= 11 ? phaseCss + blankCss + sceneStudyCSS : "") +
     '</style><body><div id="sample" style="--buttonLine:' +
     [18, 16, 14, 22][q] +
     "px;--buttonIcon:" +
@@ -2348,6 +2350,61 @@ function wireStudy(doc,id,c){
 }
 
 
+const backgroundId=catalogs.length;
+const sceneExamples=[["Horizon",{Class:"Neutral"}]];
+for(const [Class,specs] of Object.entries(sceneSpecs)){
+  for(const main of specs)sceneExamples.push([Class+" · "+main,{Class,"Main spec":main,"Off spec":"None"}]);
+  for(const [i,j] of [[0,1],[1,0],[0,2],[2,1]])sceneExamples.push([specs[i]+" / "+specs[j],{Class,"Main spec":specs[i],"Off spec":specs[j]}]);
+}
+catalogs.push(["Character Backgrounds","Character","Compare the current artwork in landscape rows and profile headers. Try reversing the specs or softening the transition.","Current uses the live blend. Soft and Wide only affect this preview. Feral Tank and DPS share one landscape. Other classes currently use Horizon.","Characters · Character profile",{
+  Class:["Priest","Druid","Neutral"],"Main spec":sceneSpecs.Priest,"Off spec":["Holy","Discipline","None"],
+  Format:["Landscape row","Profile header","Artwork only"],Blend:["Current","Soft","Wide"],"Reverse specs":false,"Show text":true
+},sceneExamples]);
+function sceneControls(defs){
+  const specs=sceneSpecs[settings.Class];
+  if(!specs){
+    for(const key of ["Main spec","Off spec","Reverse specs","Blend"])delete defs[key];
+    return;
+  }
+  if(!specs.includes(settings["Main spec"])){
+    settings["Main spec"]=specs[0];settings["Off spec"]=specs[1];
+  }
+  defs["Main spec"]=specs;
+  defs["Off spec"]=["None",...specs.filter(s=>s!==settings["Main spec"])];
+  if(!defs["Off spec"].includes(settings["Off spec"]))settings["Off spec"]=defs["Off spec"][1];
+}
+function sceneStudy(c){
+  const profile=c.Format==="Profile header",raw=c.Format==="Artwork only";
+  let a=c["Main spec"],b=c["Off spec"];
+  if(c["Reverse specs"]&&b!=="None")[a,b]=[b,a];
+  const scene=specLandscape(c.Class,a,b);
+  const name=c.Class==="Druid"?"Starpetal":c.Class==="Priest"?"Occultist Zyshara":"Winterglass";
+  const portrait=render(4,{Class:c.Class==="Neutral"?"Mage":c.Class,Name:name,Layout:"Standard",Link:false,"Class icon":true,"Class color":true,Skin:"Gold",Tooltip:false});
+  const neutral='<div class="land only" style="background-image:url(data:image/svg+xml;base64,'+btoa(horizon)+')"></div>';
+  return '<div class="bgStudy '+(profile?'profileStudy':raw?'rawStudy':'rowStudy')+' '+c.Blend+'"><div class="sceneCanvas">'+(scene||neutral)+'</div>'+(c["Show text"]&&!raw?'<div class="sceneTitle"><small>&lt;KDEN&gt;</small>'+portrait+'</div>':'')+'</div>';
+}
+const sceneStudyCSS=`
+#sample .bgStudy{width:100%;min-height:114px;border-radius:12px;overflow:hidden;background:#181320;position:relative;isolation:isolate;display:grid;align-items:center}
+.bgStudy .sceneCanvas,.bgStudy .land,.bgStudy:after{position:absolute;inset:0}
+.bgStudy .land{background-size:cover;background-position:68% 38%}
+.bgStudy .first{right:30%}
+.bgStudy .second{left:42%;mask-image:linear-gradient(90deg,transparent,#000 34%)}
+.bgStudy:after{content:"";background:linear-gradient(90deg,#100b19ed,#130c1e95 42%,#150f231a 95%),linear-gradient(transparent 60%,#100c197a)}
+.bgStudy .sceneTitle{z-index:1;padding:20px;display:grid;gap:7px;text-shadow:0 1px 5px #08050e}
+#sample .profileStudy{min-height:300px}
+.profileStudy .sceneCanvas{filter:saturate(.8) brightness(.87)}
+.profileStudy .land{background-position:center}
+.profileStudy .land:not(.second){opacity:.78}
+.profileStudy .first{mask-image:linear-gradient(90deg,black 72%,transparent)}
+.profileStudy:after{background:linear-gradient(90deg,#100c19fa 1%,#140f21d9 26%,#160e202f 58%,#100a1c0d),linear-gradient(0deg,#100c19a6,transparent 48%)}
+#sample .rawStudy{min-height:230px}
+.rawStudy:after{display:none}
+.bgStudy.Soft .first,.bgStudy.Wide .first{mask-image:none;right:18%}
+.bgStudy.Soft .second{left:30%;mask-image:linear-gradient(90deg,transparent,#000 60%)}
+.bgStudy.Wide .second{left:14%;mask-image:linear-gradient(90deg,transparent,#000 77%)}
+@media(max-width:550px){.profileStudy .first{right:25%;background-position:70% center}.profileStudy .second{left:30%;background-position:66% center}}
+`;
+
 for (const name of ["Navbar", "Footer"]) catalogs.push([name, "Foundations", "", "", "", {}, [], "Stub"]);
 const statuses = {
   "empty-state": "Approved",
@@ -2422,6 +2479,7 @@ function controls() {
   const hide = (...keys) => keys.forEach((key) => delete defs[key]);
   if (index === 11 && !settings.Header) hide("Title", "Count", "Divider", "Action", "Collapsible");
   if(index===11 && (!settings.Header || !settings.Collapsible)) hide("Start collapsed");
+  if(index===backgroundId)sceneControls(defs);
   if(index===emptyId){
     if(!settings["Show icon"]) hide("Icon","Icon treatment");
     if(!settings["Show title"]) hide("Title");
@@ -2538,7 +2596,7 @@ function controls() {
           if (
             ((index === 7 || index >= 11) &&
               [
-                "Header", "Collapsible", "Layout", "Example", "Show title", "Show icon", "Show action",
+                "Header", "Class", "Main spec", "Collapsible", "Layout", "Example", "Show title", "Show icon", "Show action",
                 "Stage",
                 "View",
                 "Player",

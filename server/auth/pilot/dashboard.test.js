@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dashboardSpec, summaries } from "./calendar.js";
 import { renderPlanner } from "./planner.js";
+import { specLandscape } from "./character-art.js";
 import { ticketCountdown } from "./raid-time.js";
 
 const raid = {
@@ -37,9 +38,40 @@ it.each(["Guild-only","PUG-friendly","Public","Invite-only"])("shows visibility 
   expect(html.split(visibility).length-1).toBe(visibility==="Guild-only"?1:2);
   expect(summaries([event],"",{showCounts:false})).toContain(visibility);
 });
-it("keeps other pages and the guild list renderer independent",()=>{
-  expect(render([],"/characters")).not.toContain('class="mastPreview"');
+it("shares the masthead with Characters without adding dashboard raids",()=>{
+  const page=render([raid],"/characters");
+  expect(page).toContain('class="mastPreview"');
+  expect(page).not.toContain("My Upcoming Raids");
+  expect(page).not.toContain("Night run");
+  expect(render([],"/settings")).not.toContain('class="mastPreview"');
   expect(summaries([raid],"",{showCounts:false})).not.toContain("agendaTicket");
+});
+
+it("shares distinct, ordered landscapes and falls back for unsupported or missing specs",()=>{
+  const pair=specLandscape("Priest","Shadow Magic","Holy");
+  expect(pair).toContain('class="land first"');
+  expect(pair).toContain('class="land second"');
+  expect(pair).not.toEqual(specLandscape("Priest","Holy","Shadow Magic"));
+  expect(specLandscape("Mage","Fire")).toBe("");
+  expect(specLandscape("Priest",null,"Holy")).toBe("");
+  expect(specLandscape("Priest","Holy","Balance")).toContain('class="land only"');
+  expect(specLandscape("Druid","Feral Combat (Cat)","Feral Combat (Bear)"))
+    .toEqual(specLandscape("Druid","Feral Combat"));
+});
+
+it("renders only owned rows and separates Feral role tooltips from short spec names",()=>{
+  const characters=[
+    {blizzardId:"1",firstName:"Sprout",characterClass:"Druid",mainSpec:"Feral Combat",mainRole:"Tank",offSpec:"Restoration"},
+    {blizzardId:"2",firstName:"Snow",characterClass:"Mage"}
+  ];
+  const html=renderPlanner({path:"/characters",query:{},providers:new Map(),labels:new Map(),
+    account:{characters,providers:["battlenet"],guilds:[{key:"k",name:"Friends",characterIds:["1"],members:[{name:"Someone Else"}]}]}});
+  expect(html.match(/class="landscapeRow"/g)).toHaveLength(2);
+  expect(html).not.toContain("Someone Else");
+  expect(html).toContain('data-tip="Feral Combat (Bear) · Tank"');
+  expect(html).toContain("Feral</span>");
+  expect(html).toContain("/characters?character=2#set-spec");
+  expect(html).toContain("Unguilded");
 });
 it("keeps closed dashboard tickets viewable without a signup prompt or closure label",()=>{
   const html=render([{...raid,open:false,signups:[{mine:true,name:"Example",status:"Available"}]}]);
