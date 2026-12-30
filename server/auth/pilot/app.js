@@ -52,6 +52,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     const {path,id,role,guild}=req.body || {};
     const back=typeof path==="string" && /^\/(?:dashboard|characters|settings|guilds(?:\/[a-zA-Z0-9:%-]+(?:\/(?:admin|roster))?)?|raids\/[a-zA-Z0-9-]+)?$/.test(path) ? path : "/dashboard";
     if (role==="exit") return res.clearCookie(viewCookie,cookie).redirect(303,back);
+    if (role==="unlinked") {
+      res.cookie(viewCookie,[digest("view:"+key),0,0,role].join("."),cookie);
+      return res.redirect(303,["/characters","/settings"].includes(back)?back:"/dashboard");
+    }
     if (!/^forever:us:\d+$/.test(guild) || typeof id!=="string" || !/^\d+$/.test(id) ||
         !["auto","member","leader","editor","officer","master"].includes(role)) return res.sendStatus(400);
     const page=await accounts("guildPage",{actor:active.actor,key:guild});
@@ -361,7 +365,10 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     }
     const owner=account?.plannerOwner;
     const view=owner && viewing(req);
-    const sample=view && await accounts("preview",{actor:active.actor,...view});
+    const unlinked = view?.role === "unlinked";
+    const sample = unlinked
+      ? {account:{providers:["discord"],characters:[],guilds:[],events:[]},guild:{available:false,members:[]}}
+      : view && await accounts("preview",{actor:active.actor,...view});
     if (view && !sample) return res.clearCookie(viewCookie,cookie).redirect(303,"/dashboard");
     if (sample) account=sample.account;
     if (req.path === "/api/account/me") return account ? res.json(account) : res.sendStatus(401);
@@ -400,7 +407,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
       }));
       account={...account,guilds:cards};
     }
-    const picker=owner && guild?.available ? {view,selected:sample?.selected} : null;
+    const picker=owner && (unlinked || guild?.available) ? {view,selected:sample?.selected} : null;
     if (req.path.startsWith("/guilds/") && !guild?.available) return res.redirect(303, "/");
     if (req.path.endsWith("/roster") && "character" in req.query &&
         !guild.members.some(c=>c.name === req.query.character)) return sendError(req,res,404);
@@ -437,7 +444,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
         mine:!!own,media:await getMedia?.(name,id) || {}};
     }
     const html=renderPlanner({profile,directoryRows, panelScope:active && !view ? digest("dashboard:"+active.actor) : "",
-      path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
+      path: req.path, query: req.query, account, guild, picker, sync: sample ? null : active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     });
     // A preview left open in another tab must not post after exiting.
     res.type("html").send(sample ? html.replace(/(<form\b[^>]*?action=")\/(?!view-as"|api\/account\/logout")[^"]*"/gi, '$1/preview-blocked" inert') : html);

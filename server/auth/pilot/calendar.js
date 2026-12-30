@@ -160,6 +160,7 @@ export function dashboardEmpty(kind, browse=false){
     upcoming:["Calendar","No upcoming raids",browse?"Sign up for a raid to see it here.":"Your raids will appear here once you sign up.",browse?'<a href="#available-raids">Browse raids &#8594;</a>':""],
     guild:["Users","","No guild raids are open for signup.",""],
     other:["Calendar Plus","","No other raids are available right now.",""],
+    unlinked:["User","No Battle.net account linked","Connect Battle.net to import your level 60 characters.",'<a href="/settings">Connect Battle.net &#8594;</a>'],
     characters:["User","No characters yet","Import your level 60 characters to get started.",'<a href="/characters">Import characters &#8594;</a>']
   }[kind];
   return `<div class="emptyPanel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${emptyIcons[icon]}"/></svg>

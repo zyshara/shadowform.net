@@ -582,6 +582,18 @@ it("restricts View As to the owner, keeps it read-only across pages and restores
   expect(ownerPage).toContain('/owner/style-guide');
   expect(ownerPage).toContain('/owner/components');
   expect(ownerPage.indexOf('/owner/accounts')).toBeLessThan(ownerPage.indexOf('>View As<'));
+  expect(ownerPage).toContain('value="unlinked"');
+  const unlinked=await call("/view-as",session,headers,"role=unlinked&path=/guilds/kden");
+  expect(unlinked.url).toBe("/dashboard");
+  const preview=session+"; "+unlinked.cookie;
+  const empty=await call("/dashboard",preview);
+  expect(empty.body).toContain("No Battle.net account linked");
+  expect(empty.body).toContain('href="/settings">Connect Battle.net');
+  expect(empty.body).not.toContain("/owner/accounts");
+  expect((await call("/settings",preview)).body).toContain("Exit preview");
+  expect((await call("/owner/accounts",preview)).status).toBe(403);
+  expect((await call("/api/account/link/battlenet",preview,headers,"x=1")).status).toBe(403);
+  expect((await call("/view-as",preview,headers,"role=exit")).url).toBe("/dashboard");
   const enter=await call("/view-as",session,headers,input);
   expect(enter.url).toBe("/dashboard");
   const cookie=session+"; "+enter.cookie;

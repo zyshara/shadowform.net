@@ -409,6 +409,11 @@ const previewRoles = {auto:"Roster role",member:"Guild member",leader:"Raid Lead
 function viewControls(picker,guild,path) {
   if (!picker) return {};
   const fields = '<input type="hidden" name="path" value="'+escape(path)+'">';
+  if (picker.view?.role==="unlinked") return {
+    banner: `<form class="previewBar" method="post" action="/view-as">${fields}
+      <span>Read-only preview · <strong>No Battle.net account linked</strong></span>
+      <button name="role" value="exit">Exit preview</button></form>`
+  };
   const rows = guild.members.filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
   const selected = rows.find(c=>picker.view ? c.id===picker.view.id : c.mine) || rows[0];
   const label = picker.view ? escape(selected?.name)+" · "+previewRoles[picker.selected] : "";
@@ -423,6 +428,9 @@ function viewControls(picker,guild,path) {
       </select></label>
       <label>Role<select name="role">${Object.entries(previewRoles).map(([key,name])=>`<option value="${key}" ${picker.view?.role===key?"selected":""}>${name}</option>`).join("")}</select></label>
       <button>Preview</button>
+    </form>
+    <form method="post" action="/view-as">${fields}
+      <button name="role" value="unlinked">No Battle.net account linked</button>
     </form></details>`;
   return {menu,banner};
 }
@@ -558,7 +566,7 @@ export function renderPlanner({panelScope="",profile,directoryRows,picker,path, 
         <a class="charName" style="color:${color(c.characterClass)}" href="${url}">${classIcon(c.characterClass,32)}<span>${escape(name)}</span></a>
         <div class="charTrees">${c.mainSpec?row("Main",c.mainSpec,c.mainRole)+(c.offSpec?row("Off",c.offSpec,c.offRole):""):picker?.view?'Spec not set':`<a class="setSpec" href="${url}#set-spec">Set Your Spec <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>`}</div>
       </article>`;
-    }).join("") || dashboardEmpty("characters")}
+    }).join("") || dashboardEmpty(account.providers?.includes("battlenet") ? "characters" : "unlinked")}
     ${status?`<p role="status">${status}</p>`:""}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = isDashboard
