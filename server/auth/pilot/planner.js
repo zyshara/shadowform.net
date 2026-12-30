@@ -548,14 +548,13 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       const name=[c.firstName,c.lastName].filter(Boolean).join(" ");
       const url="/characters?character="+encodeURIComponent(c.blizzardId);
       const g=memberships.find(group=>group.characterIds?.includes(c.blizzardId));
-      const bio=[c.level,c.race,c.characterClass].filter(Boolean).join(" · ");
       const row=(label,spec,role)=>{
         const resolved=resolveSpec(c.characterClass,spec,role);
         return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role):treeLabel(c,spec,role)}</div>`;
       };
       return `<article class="specCard">
+        <div class="charBio">${g?`<a href="${guildPath(g)}">${icon(g,guildPath(g))}${guildTag(g.name)}</a>`:"Unguilded"}</div>
         <a class="charName" style="color:${color(c.characterClass)}" href="${url}">${classIcon(c.characterClass,32)}<span>${escape(name)}</span></a>
-        <div class="charBio">${g?`<a href="${guildPath(g)}">${icon(g,guildPath(g))}${guildTag(g.name)}</a>`:"Unguilded"}${bio?` · <span>${escape(bio)}</span>`:""}</div>
         <div class="charTrees">${c.mainSpec?row("Main",c.mainSpec,c.mainRole)+(c.offSpec?row("Off",c.offSpec,c.offRole):""):picker?.view?'Spec not set':`<a class="setSpec" href="${url}#set-spec">Set Your Spec <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>`}</div>
       </article>`;
     }).join("") || '<p>No characters yet.</p><a href="/characters">Import characters →</a>'}

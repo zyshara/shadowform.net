@@ -165,7 +165,8 @@ it("renders the guild pages and submits raid signups with the session actor", as
   expect(dashboard).toContain('&lt;KDEN&gt;');
   expect(dashboard).not.toContain('/api/account/characters');
   expect(dashboard).not.toContain("Recent attendance");
-  expect(dashboard).toContain("60 · Human · Mage");
+  expect(dashboard).not.toContain("60 · Human · Mage");
+  expect(dashboard).toMatch(/class="charBio">.*&lt;KDEN&gt;<\/a><\/div>\s*<a class="charName"/);
   expect(dashboard).not.toMatch(/Class composition|Characters saved|<small>Level 60/);
   expect((await call("/guilds/kden", session)).body).toContain('aria-label="Class breakdown"');
   expect((await call("/settings", session)).body).toContain("Sign out");
