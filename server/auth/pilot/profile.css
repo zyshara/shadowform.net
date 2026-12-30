@@ -28,7 +28,7 @@
 .profileGrid section{padding:22px 25px}
 .guildMini a{gap:14px;color:inherit}.guildMini a:hover h2{color:var(--gold)}
 .guildMini a>span{margin-left:auto;color:var(--gold);font-size:20px}
-.guildMini img{height:51px;width:51px;border:1px solid #885dae;border-radius:10px}
+.guildMini img{height:51px;width:51px;border:1px solid var(--guild-edge);border-radius:10px}
 .guildMini h2{margin-top:2px;font-size:24px}
 .rate{color:var(--body);margin:14px 0 8px}.rate b{font:36px var(--font-display);color:#ffda94}
 .segments{display:flex;gap:5px;margin-bottom:13px}.segments span{flex:1;height:6px;border-radius:4px}
@@ -79,7 +79,7 @@ dialog p{color:var(--dim);font-size:14px}
 .homeLink,.hostLabel,.hosts button,.entry,.recordTools,.recordFooter,.recordTabs,.tree{display:flex;align-items:center;gap:10px}
 .homeLink{gap:14px;color:inherit;flex:1}.homeLink:hover h2{color:var(--gold)}
 .homeLink span{color:var(--dim);font-size:14px}.homeLink>span:last-child{margin-left:auto;color:#d0b1fc;font-size:20px}
-.crest{display:inline-grid;place-items:center;border:1px solid #69507b;background:#382748;color:#f3d099;font:15px Georgia;width:26px;height:26px;border-radius:6px;flex:none}
+.crest{display:inline-grid;place-items:center;border:1px solid var(--guild-edge);background:#382748;color:#f3d099;font:15px Georgia;width:26px;height:26px;border-radius:6px;flex:none}
 .homeLink .crest{width:53px;height:53px;border-radius:11px}
 .hosts{display:grid;gap:8px}
 .hosts button,.recordTabs button{color:var(--body);border:0;background:none;text-align:left;padding:0;min-height:0;border-radius:0;font-size:14px}

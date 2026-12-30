@@ -1,5 +1,6 @@
 *{box-sizing:border-box}
 :root{
+  --guild-edge:#c4c3d0;
   color-scheme:dark;
   --font-display:Georgia,"Times New Roman",serif;
   --font-body:"Segoe UI",system-ui,sans-serif;
@@ -150,7 +151,7 @@ article,.copy{overflow-wrap:anywhere}
 .raids article form{margin:12px 0}
 
 .guildBanner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.guildIcon{width:42px;height:42px;object-fit:cover;vertical-align:middle;margin-right:12px;border-radius:10px;border:1px solid #887393}
+.guildIcon{width:42px;height:42px;object-fit:cover;vertical-align:middle;margin-right:12px;border-radius:10px;border:1px solid var(--guild-edge)}
 .guildCard .guildIcon{flex:none;width:54px;height:54px}
 .banner .guildIcon{width:64px;height:64px}
 .guildOverview{grid-template-columns:minmax(0,1fr)}
@@ -233,7 +234,7 @@ article,.copy{overflow-wrap:anywhere}
 .raidHost,.raidHost a{display:flex;align-items:center;gap:12px;color:inherit}
 #schedule .raidHost{margin:16px 0}
 .raidHost a:hover{color:var(--gold)}
-.raidHost img{border:1px solid #775987;border-radius:10px}
+.raidHost img{border:1px solid var(--guild-edge);border-radius:10px}
 .raidHost svg{color:var(--gold)}
 .raidFacts b,.raidHost b{display:block;overflow-wrap:anywhere;font-size:var(--text-value)}
 .raidWhen{grid-template-columns:1fr 2fr}
@@ -587,7 +588,7 @@ html:not([data-clock=auto]) .clocks{grid-template-columns:1fr}
 @media(max-width:650px){.providerCards{grid-template-columns:1fr}.providerCard button{width:100%}}
 
 .directoryGuild{display:inline-flex;gap:7px;align-items:center}
-.directoryGuild>img,.directoryGuild>span{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:5px;object-fit:cover}
+.directoryGuild>img,.directoryGuild>span{width:22px;height:22px;flex:none;border:1px solid var(--guild-edge);border-radius:5px;object-fit:cover}
 .directoryGuild>span{display:grid;place-items:center;background:#352845;color:var(--gold);font-size:12px}
 
 .banner:has(.commands){position:relative;z-index:3;overflow:visible}

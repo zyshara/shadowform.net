@@ -86,9 +86,10 @@ it("uses only personal characters and resolves both Feral variants on dashboard 
   expect(html.match(/class="specCard"/g)).toHaveLength(3);
   expect(html).toContain("Feral Combat (Bear) · Tank");
   expect(html).toContain("Feral Combat (Cat) · Melee DPS");
-  const panel=html.split('<section class="myChars">')[1].split("</section>")[0];
+  const panel=html.split('<section class="myChars" data-skin="framed">')[1].split("</section>")[0];
   expect(panel).toContain('/role-icons/Bear.jpg');
-  expect(panel).not.toMatch(/\/role-icons\/[^"]+\.svg|>Tank<|>DPS</);
+  expect(panel).toContain('/role-icons/Tank.svg">Tank<');
+  expect(panel).toContain('/role-icons/Melee.svg">DPS<');
   expect(html).toContain("Role needed");
   expect(html).toContain('/characters?character=13#set-spec');
   expect(html).not.toMatch(/Guild Stranger|Refresh characters|data-tip="Main Spec"/);

@@ -541,7 +541,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     ${status ? `<p role="status">${status}</p>` : ""}
     ${account?.providers?.includes("battlenet") && providers.get("battlenet")
       ? `<form method="post" action="/api/account/characters?from=characters"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
-      : '<a href="/settings">Connect Battle.net →</a>'}</section>` : `<section class="myChars">
+      : '<a href="/settings">Connect Battle.net →</a>'}</section>` : `<section class="myChars" data-skin="framed">
     <div class="charCount">${chars.length} character${chars.length===1?"":"s"} ${chars.length?'<a href="/characters">View all ›</a>':""}</div>
     <h2>My Characters</h2>
     ${chars.map(c=>{
@@ -550,7 +550,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       const g=memberships.find(group=>group.characterIds?.includes(c.blizzardId));
       const row=(label,spec,role)=>{
         const resolved=resolveSpec(c.characterClass,spec,role);
-        return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role,{showRole:false}):treeLabel(c,spec,role)}</div>`;
+        return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role):treeLabel(c,spec,role)}</div>`;
       };
       return `<article class="specCard">
         <div class="charBio">${g?`<a href="${guildPath(g)}">${icon(g,guildPath(g))}${guildTag(g.name)}</a>`:"Unguilded"}</div>

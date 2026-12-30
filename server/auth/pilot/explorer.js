@@ -422,7 +422,7 @@ const catalogs = [
     {
       Guild: "KDEN",
       Size: sizes,
-      Skin: frameSkins,
+      Skin: ["Silver", ...frameSkins.filter(s => s !== "Silver")],
       Shape: shapes,
       Shadow: false,
       Tooltip: true,
@@ -1581,7 +1581,7 @@ function masthead(c) {
           Type: guild ? "Guild" : "Class",
           Asset: guild ? "KDEN" : "Priest",
           Size: compact ? "Default" : c.Size === "Large" ? "Hero" : "Large",
-          Skin: "Antique Gold",
+          Skin: guild ? "Silver" : "Antique Gold",
           Shape: "Rounded",
           Shadow: true,
         })

@@ -33,7 +33,7 @@
 .agendaTicket .playing img{flex:none;width:16px;height:16px;outline:1px solid #e3b369;outline-offset:-1px;border-radius:3px}
 .agendaTicket .playing .ticketSpec span:last-child img{border-radius:50%}
 .agendaTicket .ticketSpec>span{color:var(--heading)}
-.dashboard .agendaTicket .eventHost .guildIcon{width:24px;height:24px;outline:1px solid #e3b369;outline-offset:-1px;border-radius:5px}
+.dashboard .agendaTicket .eventHost .guildIcon{width:24px;height:24px;border:0;outline:1px solid var(--guild-edge);outline-offset:-1px;border-radius:5px}
 .agendaTicket :is(.ticketTitle,.playing,.eventHost) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .dashboard .upcoming,.dashboard .guildSection{background:#15111c}
 .agendaTicket .raidAction.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:5px 9px;border-color:#8462a0;font:600 13px/14px var(--font-body);text-decoration:none}
@@ -73,11 +73,12 @@
 .myChars img{flex:none;outline:1px solid #e3b369;outline-offset:-1px;border-radius:6px}
 .myChars .charBio{margin-bottom:7px;color:#cbbdd8;font-size:12px;flex-wrap:wrap;gap:5px;min-height:20px}
 .myChars .charBio a{font-weight:700;color:var(--heading)}
-.myChars .charBio .guildIcon{width:20px;height:20px;border:0;margin:0;border-radius:4px;outline-color:#c4c3d0}
+.myChars .charBio .guildIcon{width:20px;height:20px;border:0;margin:0;border-radius:4px;outline-color:var(--guild-edge)}
 .myChars .charTrees{display:grid;gap:8px;margin-top:10px;font-size:12px}
 .myChars .charSpec{gap:9px}
 .myChars .charSpec b{flex:0 0 67px;font:700 10px/1.3 var(--font-body);letter-spacing:.08em;color:#e6bf89}
 .myChars .ticketSpec{flex-wrap:wrap;color:var(--heading);cursor:help}
 .myChars .charSpec img{width:16px;height:16px;border-radius:3px}
+.myChars .charSpec .ticketSpec span:last-child img{border-radius:50%}
 .myChars .setSpec{width:fit-content;gap:4px;min-height:17px;font-weight:600}
 @container(max-width:255px){.myChars .charSpec{flex-wrap:wrap;gap:5px}.myChars .ticketSpec{gap:4px}}
