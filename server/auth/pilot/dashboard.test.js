@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { dashboardSpec, summaries } from "./calendar.js";
 import { renderPlanner } from "./planner.js";
 import { ticketCountdown } from "./raid-time.js";
@@ -85,7 +86,20 @@ it("uses only personal characters and resolves both Feral variants on dashboard 
   expect(html.match(/class="specCard"/g)).toHaveLength(3);
   expect(html).toContain("Feral Combat (Bear) · Tank");
   expect(html).toContain("Feral Combat (Cat) · Melee DPS");
+  const panel=html.split('<section class="myChars">')[1].split("</section>")[0];
+  expect(panel).toContain('/role-icons/Bear.jpg');
+  expect(panel).not.toMatch(/\/role-icons\/[^"]+\.svg|>Tank<|>DPS</);
   expect(html).toContain("Role needed");
   expect(html).toContain('/characters?character=13#set-spec');
   expect(html).not.toMatch(/Guild Stranger|Refresh characters|data-tip="Main Spec"/);
+});
+
+it("limits dashboard skin overrides to paint tokens so spacing stays in the base layout",()=>{
+  const css=readFileSync(new URL("./dashboard.css",import.meta.url),"utf8");
+  const rules=[...css.matchAll(/[^{}]*\[data-skin[^{}]*\{([^{}]*)\}/g)];
+  expect(rules.length).toBeGreaterThan(0);
+  for(const [,body] of rules){
+    for(const declaration of body.split(";").map(s=>s.trim()).filter(Boolean))
+      expect(declaration).toMatch(/^--card-(fill|edge|divider)\s*:/);
+  }
 });

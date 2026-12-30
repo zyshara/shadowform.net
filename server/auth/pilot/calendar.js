@@ -87,13 +87,14 @@ function dateTab(date) {
   const part=options=>new Date(date).toLocaleDateString("en-US",{timeZone:serverZone,...options});
   return `<div class="dateTab" aria-label="Server date"><small>${part({month:"short"})}</small><b>${part({day:"numeric"})}</b>${part({weekday:"short"})}</div>`;
 }
-export function dashboardSpec(cls,spec,role) {
+export function dashboardSpec(cls,spec,role,{showRole=true}={}) {
   if(!role)return "";
   const group=compositionGroup(cls,spec,role);
   const icon=["Tank","Healer","Melee","Ranged"].includes(group)?group:"Melee";
   const name=specLabel(cls,spec,role);
   const brief=/^Feral Combat/.test(name)?"Feral":name==="Shadow Magic"?"Shadow":name;
-  return `<span class="ticketSpec" tabindex="0" data-tip="${esc(name||"Unknown spec")} · ${esc(role==="DPS"?icon+" DPS":role)}"><span>${specIcon(cls,spec,role)}${esc(brief||"Unknown spec")}</span> · <span><img alt="" src="/role-icons/${icon}.svg">${esc(role)}</span></span>`;
+  const duty=showRole?` · <span><img alt="" src="/role-icons/${icon}.svg">${esc(role)}</span>`:"";
+  return `<span class="ticketSpec" tabindex="0" data-tip="${esc(name||"Unknown spec")} · ${esc(role==="DPS"?icon+" DPS":role)}"><span>${specIcon(cls,spec,role)}${esc(brief||"Unknown spec")}</span>${duty}</span>`;
 }
 function dashboardHeading(e,mine,players,ticket=false,host) {
   const url="/raids/"+esc(e.key);

@@ -550,7 +550,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       const g=memberships.find(group=>group.characterIds?.includes(c.blizzardId));
       const row=(label,spec,role)=>{
         const resolved=resolveSpec(c.characterClass,spec,role);
-        return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role):treeLabel(c,spec,role)}</div>`;
+        return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role,{showRole:false}):treeLabel(c,spec,role)}</div>`;
       };
       return `<article class="specCard">
         <div class="charBio">${g?`<a href="${guildPath(g)}">${icon(g,guildPath(g))}${guildTag(g.name)}</a>`:"Unguilded"}</div>

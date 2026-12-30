@@ -131,3 +131,6 @@ The owner-only explorer uses the shared style sheet and icon registry with separ
 
 ### Dashboard signup sections (planned)
 Keep My Upcoming Raids limited to the viewer’s upcoming signups. Eventually replace per-guild sections with Guild Raid Signups Available for eligible openings in the viewer’s guilds and Other Raids Available for eligible outside runs. Exclude already signed-up runs from both lists.
+
+### Component skin changes
+Keep padding, border widths, gaps and sizing in the base layout. Skins may change colors and shadows. Reserve border space with transparent borders and position decorative separators outside normal flow. Test matching element bounds across skins at desktop and mobile widths. Use an explicit size or layout option for intentional geometry changes.
