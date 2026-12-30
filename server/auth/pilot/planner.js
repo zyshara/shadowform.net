@@ -560,7 +560,8 @@ export function renderPlanner({panelScope="",profile,directoryRows,picker,path, 
       const name=[c.firstName,c.lastName].filter(Boolean).join(" ");
       const url="/characters?character="+encodeURIComponent(c.blizzardId);
       const g=memberships.find(group=>group.characterIds?.includes(c.blizzardId));
-      const scene=specLandscape(c.characterClass,c.mainSpec,c.offSpec);
+      const scene=specLandscape(c.characterClass,
+        specLabel(c.characterClass,c.mainSpec,c.mainRole),specLabel(c.characterClass,c.offSpec,c.offRole));
       const tree=(label,spec,role)=>{
         const v=resolveSpec(c.characterClass,spec,role);
         return `<div class="charSpec"><b>${label} Spec</b>${v?dashboardSpec(c.characterClass,spec,v.role,{showRole:false}):treeLabel(c,spec,role)}</div>`;

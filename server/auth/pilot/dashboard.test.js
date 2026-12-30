@@ -47,16 +47,26 @@ it("shares the masthead with Characters without adding dashboard raids",()=>{
   expect(summaries([raid],"",{showCounts:false})).not.toContain("agendaTicket");
 });
 
-it("shares distinct, ordered landscapes and falls back for unsupported or missing specs",()=>{
+it("uses one proportional landscape and preserves ordered tints and class defaults",()=>{
   const pair=specLandscape("Priest","Shadow Magic","Holy");
-  expect(pair).toContain('class="land first"');
-  expect(pair).toContain('class="land second"');
+  expect(pair).toContain("chapel.webp");
+  expect(pair).toContain("center/cover");
   expect(pair).not.toEqual(specLandscape("Priest","Holy","Shadow Magic"));
   expect(specLandscape("Mage","Fire")).toBe("");
-  expect(specLandscape("Priest",null,"Holy")).toBe("");
-  expect(specLandscape("Priest","Holy","Balance")).toContain('class="land only"');
-  expect(specLandscape("Druid","Feral Combat (Cat)","Feral Combat (Bear)"))
-    .toEqual(specLandscape("Druid","Feral Combat"));
+  expect(specLandscape("Priest",null,"Holy")).toContain("#ffffff");
+  expect(specLandscape("Priest","Holy","Balance")).toEqual(specLandscape("Priest","Holy"));
+  expect(specLandscape("Druid")).toContain("#ff7d0a");
+  expect(specLandscape("Druid",null,"Feral Combat (Bear)")).not.toContain("bear.webp");
+  expect(specLandscape("Druid","Feral Combat")).not.toContain("<img");
+  for(const form of ["Bear","Cat"]){
+    const main="Feral Combat ("+form+")";
+    const other=form==="Bear"?"Cat":"Bear";
+    const art=specLandscape("Druid",main,"Feral Combat ("+other+")");
+    expect(art).toContain("world-tree.webp");
+    expect(art.indexOf(form.toLowerCase()+".webp")).toBeGreaterThan(0);
+    expect(art.indexOf(other.toLowerCase()+".webp")).toBeGreaterThan(art.indexOf(form.toLowerCase()+".webp"));
+    expect(specLandscape("Druid",main,main).match(/<img/g)).toHaveLength(1);
+  }
 });
 
 it("renders only owned rows and separates Feral role tooltips from short spec names",()=>{
@@ -68,6 +78,7 @@ it("renders only owned rows and separates Feral role tooltips from short spec na
     account:{characters,providers:["battlenet"],guilds:[{key:"k",name:"Friends",characterIds:["1"],members:[{name:"Someone Else"}]}]}});
   expect(html.match(/class="landscapeRow"/g)).toHaveLength(2);
   expect(html).not.toContain("Someone Else");
+  expect(html).toContain("/landscapes/bear.webp");
   expect(html).toContain('data-tip="Feral Combat (Bear) · Tank"');
   expect(html).toContain("Feral</span>");
   expect(html).toContain("/characters?character=2#set-spec");

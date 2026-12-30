@@ -127,7 +127,7 @@ dialog p{color:var(--dim);font-size:14px}
 .recordFooter button{font-size:12px;padding:6px}
 }
 @media(max-width:650px){
-#scene{height:63%}.profileHero:after{background:linear-gradient(0deg,#130e1cf5 36%,#130e1c00 64%)}
+#scene{height:63%;--feral-ground:30%;--feral-width:30cqw}.profileHero:after{background:linear-gradient(0deg,#130e1cf5 36%,#130e1c00 64%)}
 .land.first{right:25%;background-position:70% center}.land.second{left:30%;background-position:66% center}
 .land.only{background-position:67% center}.brief section{padding:14px}.rate b{display:block;font-size:31px}.rate{font-size:14px}
 .recordTabs{gap:6px}.recordTabs button{font-size:clamp(13px,3.9vw,17px)}

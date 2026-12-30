@@ -2353,10 +2353,11 @@ function wireStudy(doc,id,c){
 const backgroundId=catalogs.length;
 const sceneExamples=[["Horizon",{Class:"Neutral"}]];
 for(const [Class,specs] of Object.entries(sceneSpecs)){
+  sceneExamples.push([Class+" · No spec",{Class,"Main spec":"None","Off spec":"None"}]);
   for(const main of specs)sceneExamples.push([Class+" · "+main,{Class,"Main spec":main,"Off spec":"None"}]);
   for(const [i,j] of [[0,1],[1,0],[0,2],[2,1]])sceneExamples.push([specs[i]+" / "+specs[j],{Class,"Main spec":specs[i],"Off spec":specs[j]}]);
 }
-catalogs.push(["Character Backgrounds","Character","Compare the current artwork in landscape rows and profile headers. Try reversing the specs or softening the transition.","Current uses the live blend. Soft and Wide only affect this preview. Feral Tank and DPS share one landscape. Other classes currently use Horizon.","Characters · Character profile",{
+catalogs.push(["Character Backgrounds","Character","Compare the current artwork in landscape rows and profile headers. Try reversing the specs or softening the transition.","Current uses the live blend. Soft and Wide only affect this preview. Feral forms share a tint and have distinct silhouettes. Other classes currently use Horizon.","Characters · Character profile",{
   Class:["Priest","Druid","Neutral"],"Main spec":sceneSpecs.Priest,"Off spec":["Holy","Discipline","None"],
   Format:["Landscape row","Profile header","Artwork only"],Blend:["Current","Soft","Wide"],"Reverse specs":false,"Show text":true
 },sceneExamples]);
@@ -2366,18 +2367,19 @@ function sceneControls(defs){
     for(const key of ["Main spec","Off spec","Reverse specs","Blend"])delete defs[key];
     return;
   }
-  if(!specs.includes(settings["Main spec"])){
+  if(settings["Main spec"]!=="None"&&!specs.includes(settings["Main spec"])){
     settings["Main spec"]=specs[0];settings["Off spec"]=specs[1];
   }
-  defs["Main spec"]=specs;
+  defs["Main spec"]=[...specs,"None"];
+  if(settings["Main spec"]==="None"){settings["Off spec"]="None";delete defs["Off spec"];delete defs["Reverse specs"];return;}
   defs["Off spec"]=["None",...specs.filter(s=>s!==settings["Main spec"])];
-  if(!defs["Off spec"].includes(settings["Off spec"]))settings["Off spec"]=defs["Off spec"][1];
+  if(!defs["Off spec"].includes(settings["Off spec"]))settings["Off spec"]="None";
 }
 function sceneStudy(c){
   const profile=c.Format==="Profile header",raw=c.Format==="Artwork only";
   let a=c["Main spec"],b=c["Off spec"];
   if(c["Reverse specs"]&&b!=="None")[a,b]=[b,a];
-  const scene=specLandscape(c.Class,a,b);
+  const scene=specLandscape(c.Class,a,b,c.Blend);
   const name=c.Class==="Druid"?"Starpetal":c.Class==="Priest"?"Occultist Zyshara":"Winterglass";
   const portrait=render(4,{Class:c.Class==="Neutral"?"Mage":c.Class,Name:name,Layout:"Standard",Link:false,"Class icon":true,"Class color":true,Skin:"Gold",Tooltip:false});
   const neutral='<div class="land only" style="background-image:url(data:image/svg+xml;base64,'+btoa(horizon)+')"></div>';
@@ -2402,6 +2404,7 @@ const sceneStudyCSS=`
 .bgStudy.Soft .first,.bgStudy.Wide .first{mask-image:none;right:18%}
 .bgStudy.Soft .second{left:30%;mask-image:linear-gradient(90deg,transparent,#000 60%)}
 .bgStudy.Wide .second{left:14%;mask-image:linear-gradient(90deg,transparent,#000 77%)}
+@media(max-width:650px){.profileStudy{--feral-ground:30%;--feral-width:30cqw}}
 @media(max-width:550px){.profileStudy .first{right:25%;background-position:70% center}.profileStudy .second{left:30%;background-position:66% center}}
 `;
 

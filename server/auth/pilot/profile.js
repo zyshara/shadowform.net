@@ -9,7 +9,7 @@ const role=edit?.key?'Admin':'Owner';
 const canEdit=()=>Boolean(edit);
 const glyph=spec=>Object.hasOwn(icons,spec)?icons[spec]:'';
 function paint(labels){
- const scene=specLandscape(cls,...labels.map(label=>variant(label)?.spec || label));
+ const scene=specLandscape(cls,...labels);
  $('#scene').innerHTML=scene;
  $('#scene').classList.toggle('neutral',!scene);
 }

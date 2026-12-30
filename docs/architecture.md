@@ -136,3 +136,7 @@ Render one Signups Available panel per membership with a linked guild icon, name
 
 ### Component skin changes
 Keep padding, border widths, gaps and sizing in the base layout. Skins may change colors and shadows. Reserve border space with transparent borders and position decorative separators outside normal flow. Test matching element bounds across skins at desktop and mobile widths. Use an explicit size or layout option for intentional geometry changes.
+
+## Character artwork
+
+The character list, profile editor and owner explorer share specLandscape and static WebP assets. See [character artwork](character-art.md) for class palettes, role-aware Feral forms and the review workflow.

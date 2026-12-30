@@ -1,5 +1,9 @@
 # Change notes
 
+## Character artwork
+
+Winged Chapel and World Tree now share proportional cropping and ordered tints across character rows, profiles and the explorer. Feral silhouettes use the saved role. Unset specs use class colors. Other classes retain Horizon.
+
 ## Dashboard masthead and raid tickets
 
 The signed-in dashboard now uses the Horizon masthead and rectangular raid tickets. Countdown labels use the displayed day and configured raid duration. Relative Time, Masthead and Action Menu are approved in the explorer. Icon-only controls center the SVG without an empty label.
