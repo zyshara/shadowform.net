@@ -194,9 +194,9 @@ if(typeof document!=="undefined"){
   }
 }
 
-if(typeof document !== "undefined" && document.querySelector(".agendaTicket [data-tip]")) {
+if(typeof document !== "undefined" && document.querySelector(".dashboard [data-tip]")) {
   import("./tooltip.js").then(({attachTooltip})=>{
-    for(const target of document.querySelectorAll(".agendaTicket [data-tip]"))
+    for(const target of document.querySelectorAll(".dashboard [data-tip]"))
       attachTooltip(target,target.dataset.tip,{toggle:target.tagName!=="A"});
   });
 }

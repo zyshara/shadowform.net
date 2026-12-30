@@ -153,3 +153,7 @@ function openEditor(){
  update();modal.showModal();
 }
 render();
+if(location.hash==="#set-spec" && canEdit()){
+  history.replaceState(null,"",location.pathname+location.search);
+  openEditor();
+}

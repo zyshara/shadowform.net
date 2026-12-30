@@ -74,3 +74,18 @@ it.each([[1,1,"Starts tomorrow"],[1,0,"Starts in 1 minute"],[0.5,0,"Starts in un
    const now=new Date(raid.startsAt);
    expect(ticketCountdown(new Date(+now+minutes*60000),now,diff,raid.duration)).toBe(label);
  });
+
+it("uses only personal characters and resolves both Feral variants on dashboard cards",()=>{
+  const html=renderPlanner({path:"/dashboard",query:{},labels:new Map(),providers:new Map(),
+    guild:{members:[{name:"Guild Stranger"}]},account:{providers:[],guilds:[],characters:[
+      {firstName:"Bear",characterClass:"Druid",blizzardId:"11",mainSpec:"Feral Combat",mainRole:"Tank",offSpec:"Feral Combat",offRole:"DPS"},
+      {firstName:"Unknown",characterClass:"Druid",blizzardId:"12",mainSpec:"Feral Combat"},
+      {firstName:"New",characterClass:"Mage",blizzardId:"13"}
+    ]}});
+  expect(html.match(/class="specCard"/g)).toHaveLength(3);
+  expect(html).toContain("Feral Combat (Bear) · Tank");
+  expect(html).toContain("Feral Combat (Cat) · Melee DPS");
+  expect(html).toContain("Role needed");
+  expect(html).toContain('/characters?character=13#set-spec');
+  expect(html).not.toMatch(/Guild Stranger|Refresh characters|data-tip="Main Spec"/);
+});

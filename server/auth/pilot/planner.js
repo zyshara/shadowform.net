@@ -527,7 +527,8 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     : sync?.error ? "Blizzard could not load the roster. Try refreshing again."
     : sync?.empty ? "No level 60 characters found." : "";
   const chars = account?.characters || [];
-  const characters = `<section><h2>${characterPage ? "WoW Forever · US" : "My Characters"}</h2>
+  const isDashboard = !!account && (path === "/" || path === "/dashboard");
+  const characters = !characterPage && !isDashboard ? "" : characterPage ? `<section><h2>WoW Forever · US</h2>
     ${chars.map(c => {
       const name = [c.firstName,c.lastName].filter(Boolean).join(" ");
       const verified = memberships.find(g => g.characterIds?.includes(c.blizzardId));
@@ -535,14 +536,31 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
       <div>${verified ? `<small class="membership"><a href="${guildPath(verified)}">${guildTag(verified.name)}</a> · Member</small>` : ""}
       <strong style="color:${color(c.characterClass)}"><a href="${"/characters?character="+encodeURIComponent(c.blizzardId)}">${escape(name)}</a></strong>
       <p>${escape([c.level && "Level " + c.level,c.race,c.characterClass,c.faction,c.ruleset].filter(Boolean).join(" · "))}</p>
-      ${characterPage?`<div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec,c.mainRole)}</span>${c.offSpec?`<span>Off Spec ${treeLabel(c,c.offSpec,c.offRole)}</span>`:""}</div>`:""}</div></article>`;
+      <div class="personalTrees"><span>Main Spec ${treeLabel(c,c.mainSpec,c.mainRole)}</span>${c.offSpec?`<span>Off Spec ${treeLabel(c,c.offSpec,c.offRole)}</span>`:""}</div></div></article>`;
     }).join("") || "<p>Import your level 60 WoW Forever characters to check guild membership.</p>"}
     ${status ? `<p role="status">${status}</p>` : ""}
     ${account?.providers?.includes("battlenet") && providers.get("battlenet")
-      ? `<form method="post" action="/api/account/characters${characterPage ? "?from=characters" : ""}"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
-      : '<a href="/settings">Connect Battle.net →</a>'}</section>`;
+      ? `<form method="post" action="/api/account/characters?from=characters"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
+      : '<a href="/settings">Connect Battle.net →</a>'}</section>` : `<section class="myChars">
+    <div class="charCount">${chars.length} character${chars.length===1?"":"s"} ${chars.length?'<a href="/characters">View all ›</a>':""}</div>
+    <h2>My Characters</h2>
+    ${chars.map(c=>{
+      const name=[c.firstName,c.lastName].filter(Boolean).join(" ");
+      const url="/characters?character="+encodeURIComponent(c.blizzardId);
+      const g=memberships.find(group=>group.characterIds?.includes(c.blizzardId));
+      const bio=[c.level,c.race,c.characterClass].filter(Boolean).join(" · ");
+      const row=(label,spec,role)=>{
+        const resolved=resolveSpec(c.characterClass,spec,role);
+        return `<div class="charSpec"><b>${label} Spec</b>${resolved?dashboardSpec(c.characterClass,spec,resolved.role):treeLabel(c,spec,role)}</div>`;
+      };
+      return `<article class="specCard">
+        <a class="charName" style="color:${color(c.characterClass)}" href="${url}">${classIcon(c.characterClass,32)}<span>${escape(name)}</span></a>
+        <div class="charBio">${g?`<a href="${guildPath(g)}">${icon(g,guildPath(g))}${guildTag(g.name)}</a>`:"Unguilded"}${bio?` · <span>${escape(bio)}</span>`:""}</div>
+        <div class="charTrees">${c.mainSpec?row("Main",c.mainSpec,c.mainRole)+(c.offSpec?row("Off",c.offSpec,c.offRole):""):picker?.view?'Spec not set':`<a class="setSpec" href="${url}#set-spec">Set Your Spec <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>`}</div>
+      </article>`;
+    }).join("") || '<p>No characters yet.</p><a href="/characters">Import characters →</a>'}
+    ${status?`<p role="status">${status}</p>`:""}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
-  const isDashboard = !!account && (path === "/" || path === "/dashboard");
   const banner = isDashboard
     ? `<div class="banner"><div class="mastPreview">${art}<div class="mastContent"><div class="mastKicker">WoW Forever</div><h1>My Dashboard</h1></div></div></div>`
     : `<div class="banner">${background}<div class="copy"><small>WoW Forever${event ? " · " + guildTag(event.guildName) : home === "/guilds/kden" ? " · US PvP · Alliance" : ""}</small>
