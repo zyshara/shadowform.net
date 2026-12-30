@@ -114,6 +114,7 @@ function panel(c) {
     "px;--rule:" +
     (c["Show divider"] ? "1px" : "0px") +
     ' "><div class="ph">' +
+    (c["Banner image"] ? '<div class="panelArt" aria-hidden="true">'+horizon+'</div>' : "") +
     (count || action ? '<div class="aboveRow">' + count + action + "</div>" : "") +
     "<h2>" +
     esc(c.Title) +
@@ -341,6 +342,7 @@ const catalogs = [
     {
       Size: headerSizes,
       Title: "Guild Leadership",
+      "Banner image": false,
       Count: "6",
       Unit: "leaders",
       Action: "Edit roles",
@@ -541,6 +543,9 @@ const extra = `#sample .identityLink{text-decoration:none;text-underline-offset:
 #sample .ph h2{font-size:24px;font-weight:400}
 .num{font:600 13px/1.3 var(--font-body);color:#cfbae5}
 #sample .act{background:#291e36;color:#dec3ff;font-size:13px;border:1px solid #594369;padding:8px 11px;min-height:32px}
+.countAbove:has(.panelArt){isolation:isolate;position:relative;overflow:hidden}
+.panelArt,.panelArt svg,.panelArt:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.panelArt:after{content:"";background:linear-gradient(90deg,#110c1af7,#171022cf 45%,#1b12266b)}
 .countAbove .ph{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 .aboveRow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
 .aboveRow .num{font-weight:400;color:#b6a6c7}

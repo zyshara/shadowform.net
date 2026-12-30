@@ -375,10 +375,10 @@ it("shows open signups with the right guild and keeps private raid details gated
   accounts.mockImplementation(async action => action === "kden" ? {available:false} : viewer);
   const page = (await call("/dashboard",session)).body;
   expect(page).toContain("You haven’t signed up for any upcoming raids.");
-  expect(page).toContain('class="guildEyebrow">Alliance · US PvP</small>');
+  expect(page).toContain('&lt;Alpha&gt;</a> Signups Available');
   expect(page).not.toContain("&lt;Alpha&gt; · Guild-only");
   expect(page.match(/Sample fight/g)).toHaveLength(1);
-  expect(page.split("<h2>&lt;Beta&gt;</h2>")[1]).not.toContain("Sample fight");
+  expect(page.split("&lt;Beta&gt;</a> Signups Available")[1]).not.toContain("Sample fight");
   expect((await call("/raids/new",session)).status).toBe(403);
   event.template = { name: "Barrow Deeps", size: 10, tanks: 2, healers: 2 };
   const signupPanel = (await call("/dashboard",session)).body;

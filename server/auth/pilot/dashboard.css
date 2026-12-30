@@ -35,7 +35,21 @@
 .agendaTicket .ticketSpec>span{color:var(--heading)}
 .dashboard .agendaTicket .eventHost .guildIcon{width:24px;height:24px;border:0;outline:1px solid var(--guild-edge);outline-offset:-1px;border-radius:5px}
 .agendaTicket :is(.ticketTitle,.playing,.eventHost) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
-.dashboard .upcoming,.dashboard .guildSection{background:#15111c}
+.dashboard section{--pad:clamp(14px,2vw,22px);padding:var(--pad);border-radius:13px;border-color:#433451;background:linear-gradient(110deg,#1e1827,#15111c);box-shadow:0 3px 9px -3px #050309aa}
+.dashboard .upcoming{background:radial-gradient(ellipse at 85% 0%,#2c2039,#1e1728 52%,#15111c);border-color:#766044}
+.dashHeader{position:relative;isolation:isolate;display:grid;gap:6px;margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:var(--pad) var(--pad) 13px;overflow-wrap:anywhere}
+.dashHeader:after{content:"";position:absolute;inset:auto var(--pad) 0;height:1px;background:var(--line)}
+.dashHeader .headerArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 48%;z-index:-2}
+.dashHeader:has(.headerArt):before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#110c1af7,#171022cf 45%,#1b12266b),linear-gradient(transparent 45%,#120d1dc9);z-index:-1}
+.dashHeader .charCount{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#cbbdd8;min-height:24px}
+.dashHeader .charCount a{font-weight:600}
+.dashboard .dashHeader h2{margin:0;font-size:26px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.dashHeader .guildHostLink{display:inline-flex;align-items:center;gap:8px;color:inherit;min-width:0}
+.dashHeader .guildHostLink:hover{text-decoration:underline;text-underline-offset:3px}
+.dashHeader :is(.guildIcon,.guildInitial){flex:none;width:28px;height:28px;border-radius:6px;margin:0;font:600 14px var(--font-body);border:1px solid var(--guild-edge)}
+.guildSection .ticketMeta small{color:#d4b7ee}
+.guildSection .ticketMeta small:after{content:"·";margin-left:10px;color:#a28eb6}
+@media(max-width:500px){.dashboard .dashHeader h2{font-size:21px}}
 .agendaTicket .raidAction.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:5px 9px;border-color:#8462a0;font:600 13px/14px var(--font-body);text-decoration:none}
 .agendaTicket .raidAction.button span{text-box:trim-both cap alphabetic}
 .agendaTicket .raidAction.button:hover{background:#705295}
@@ -59,11 +73,9 @@
 @media(max-width:520px){
  .mastContent{padding:22px 16px;min-height:150px;background:#120c1e40}
  .mastKicker{font-size:10px}
- .dashboard .upcoming,.dashboard .guildSection{padding:12px}
+
 }
-.dashboard .myChars{padding:clamp(12px,2vw,17px);overflow-wrap:anywhere;container-type:inline-size}
-.myChars .charCount{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cbbdd8;min-height:26px}
-.myChars h2{font-size:21px;border-bottom:1px solid var(--line);padding:3px 0 12px}
+.dashboard .myChars{overflow-wrap:anywhere;container-type:inline-size}
 .myChars[data-skin="framed"]{--card-fill:#251d30;--card-edge:#483854;--card-divider:transparent}
 .myChars .specCard{position:relative;background:var(--card-fill,transparent);border:1px solid var(--card-edge,transparent);border-radius:10px;margin:12px 0 0;padding:12px}
 .myChars .specCard+.specCard::before{content:"";position:absolute;inset:-7px -1px auto;height:1px;background:var(--card-divider,var(--line))}

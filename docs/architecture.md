@@ -45,7 +45,7 @@ Each player chooses one imported character per raid, with primary and optional f
 
 ### Dashboard memberships
 
-My guilds combines explicit memberships and fresh US Forever roster matches by character ID, deduplicated by guild key. Owner access alone does not imply membership. The dashboard shows character levels inline. Class composition stays on the guild page. Guilds lists memberships and links to individual guild composition, roster and raid pages. KDEN keeps /guilds/kden and other guilds use their encoded keys. The dashboard links to overviews. Character pages omit sync timestamps. Raid titles are required, all starts use server time, signup offsets combine days and minutes (default 0 days and 60 minutes), and attendance is always on.
+My guilds combines explicit memberships and fresh US Forever roster matches by character ID, deduplicated by guild key. Owner access alone does not imply membership. Dashboard character cards show guild, name and specs. Class composition stays on the guild page. Guilds lists memberships and links to individual guild composition, roster and raid pages. KDEN keeps /guilds/kden and other guilds use their encoded keys. The dashboard links to overviews. Character pages omit sync timestamps. Raid titles are required, all starts use server time, signup offsets combine days and minutes (default 0 days and 60 minutes), and attendance is always on.
 
 ### Raid placements
 
@@ -129,8 +129,10 @@ The owner routes share the account directory access boundary. The style guide re
 
 The owner-only explorer uses the shared style sheet and icon registry with separate sample renderers. Keep the status map in explorer.js aligned with reviewed designs. Preview frames allow same-origin inspection but no scripts or form submissions. Changes to controls are ephemeral.
 
-### Dashboard signup sections (planned)
-Keep My Upcoming Raids limited to the viewer’s upcoming signups. Eventually replace per-guild sections with Guild Raid Signups Available for eligible openings in the viewer’s guilds and Other Raids Available for eligible outside runs. Exclude already signed-up runs from both lists.
+### Dashboard signup sections
+Keep My Upcoming Raids limited to the viewer’s upcoming signups. When two characters sign up for one run, the displayed assignment takes priority. Show both before placement, then only the assigned character for Confirm Spot and Confirmed, regardless of signup order. Keep the other signup intact.
+
+Render one Signups Available panel per membership with a linked guild icon, name, optional banner, and visibility before the instance on each ticket. Keep host identities on individual tickets in My Upcoming Raids and Other Raids Available. Exclude already signed-up runs from both availability lists.
 
 ### Component skin changes
 Keep padding, border widths, gaps and sizing in the base layout. Skins may change colors and shadows. Reserve border space with transparent borders and position decorative separators outside normal flow. Test matching element bounds across skins at desktop and mobile widths. Use an explicit size or layout option for intentional geometry changes.

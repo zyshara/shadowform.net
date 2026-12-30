@@ -31,10 +31,10 @@ it("keeps other players' raids out of My Upcoming Raids and lists mine only once
   expect(guild).toContain('href="/raids/sample#signup"');
   expect(guild).not.toContain('href="/raids/mine');
 });
-it.each(["Guild-only","PUG-friendly","Public","Invite-only"])("filters only Guild-only on both dashboard ticket types (%s)",visibility=>{
+it.each(["Guild-only","PUG-friendly","Public","Invite-only"])("shows visibility on guild openings and omits redundant Guild-only on personal tickets (%s)",visibility=>{
   const event={...raid,visibility};
   const html=render([event,{...event,key:"mine",signups:[{mine:true,name:"Me",status:"Available"}]}]);
-  expect(html.split(visibility).length-1).toBe(visibility==="Guild-only"?0:2);
+  expect(html.split(visibility).length-1).toBe(visibility==="Guild-only"?1:2);
   expect(summaries([event],"",{showCounts:false})).toContain(visibility);
 });
 it("keeps other pages and the guild list renderer independent",()=>{
@@ -49,7 +49,7 @@ it("keeps closed dashboard tickets viewable without a signup prompt or closure l
   expect(html).not.toMatch(/signups closed|sample#signup/i);
 });
 it("keeps cancellations visible without countdown or signup",()=>{
-  const html=render([{...raid,cancelled:true,cancelReason:"<weather>"}]);
+  const html=render([{...raid,signups:[{mine:true,name:"Me"}],cancelled:true,cancelReason:"<weather>"}]);
   expect(html).toContain("&lt;weather&gt;");
   expect(html).not.toContain('class="ticketRelative"');
   expect(html).not.toContain('href="/raids/sample#signup"');
@@ -60,8 +60,8 @@ it("shows assigned duty and spec, preserving the signup choice when unplaced",()
   const html=render([{...raid,signups:[first,second]}]);
   expect(html).toContain("Off Tank");
   expect(html).toContain("/role-icons/Tank.svg");
-  expect(html).toContain("/role-icons/Melee.svg");
-  expect(html.match(/class="playing"/g)).toHaveLength(2);
+  expect(html).not.toContain("/role-icons/Melee.svg");
+  expect(html.match(/class="playing"/g)).toHaveLength(1);
   expect(html).toContain('href="/raids/sample#confirm-spot"');
   expect(html.match(/class="event agendaTicket"/g)).toHaveLength(1);
 });
@@ -103,4 +103,33 @@ it("limits dashboard skin overrides to paint tokens so spacing stays in the base
     for(const declaration of body.split(";").map(s=>s.trim()).filter(Boolean))
       expect(declaration).toMatch(/^--card-(fill|edge|divider)\s*:/);
   }
+});
+
+it.each([true,false])("shows only the placed alt when confirmed=%s, independent of signup order",confirmed=>{
+  const alt={mine:true,name:"Chosen",assignment:"primary",ticket:"t",confirmed};
+  const other={mine:true,name:"Alternative",status:"Available"};
+  for(const signups of [[alt,other],[other,alt]]){
+    const html=render([{...raid,signups}]);
+    expect(html).toContain("Chosen");
+    expect(html).not.toContain("Alternative");
+    expect(html).toContain(confirmed?"✓ Confirmed":"Confirm Spot");
+    expect(signups).toHaveLength(2);
+  }
+  const pending=render([{...raid,signups:[other,{...alt,confirmed:false,assignment:null}]}]);
+  expect(pending.match(/class="playing"/g)).toHaveLength(2);
+});
+it("groups eligible raids by membership and keeps external runs separate",()=>{
+  const outside={...raid,guildKey:"other",guildName:"Elsewhere",visibility:"PUG-friendly"};
+  const events=[{...raid,visibility:"Guild-only",template:{name:"Onyxia",size:40}},
+    {...outside,key:"public"},...[{open:false},{choices:[]},{past:true},{cancelled:true}].map((v,i)=>({...outside,...v,key:"blocked"+i}))];
+  const html=renderPlanner({path:"/dashboard",query:{},providers:new Map(),labels:new Map(),
+    account:{events,providers:[],guilds:[{key:"g1",name:"Alpha",banner:true,icon:true},{key:"g2",name:"Beta"}]}});
+  expect(html.match(/class="guildHostLink"/g)).toHaveLength(2);
+  expect(html.match(/class="headerArt"/g)).toHaveLength(1);
+  expect(html).toContain('/guilds/g1/images/banner');
+  expect(html).toContain('<small>Guild-only</small><span>Onyxia 40m</span>');
+  expect(html).not.toContain('/raids/blocked');
+  const outsideList=html.split('<h2>Other Raids Available</h2>')[1];
+  expect(outsideList).toContain('/raids/public#signup');
+  expect(outsideList).not.toContain('/raids/sample');
 });

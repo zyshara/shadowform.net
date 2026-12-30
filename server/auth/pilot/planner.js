@@ -1,7 +1,7 @@
 import {raidTitle} from "./raid-title.js";
 import { resolveSpec, variantsFor, specLabel } from "./forever-specs.js";
 import { specIcon, spots, rosterPanel, auditPanel } from "./raid-roster.js";
-import { dashboardSpec, needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
+import { availableForSignup, dashboardHeader, dashboardSpec, needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
@@ -372,7 +372,7 @@ function guildDirectory(account,icon,query) {
   const keys=new Set(mine.map(g=>g.key));
   const groups=new Map();
   for (const e of account.events || []) {
-    if (!e.open || e.past || e.cancelled || !e.choices?.length || e.signups.some(s=>s.mine)) continue;
+    if (!availableForSignup(e)) continue;
     if (!groups.has(e.guildKey)) groups.set(e.guildKey,{key:e.guildKey,name:e.guildName,events:[]});
     groups.get(e.guildKey).events.push(e);
   }
@@ -477,12 +477,14 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
         ${ticket?dashboardSpec(s.characterClass,spec,s.duty||role):role?`<span>${specIcon(s.characterClass,spec,role)}${[specLabel(s.characterClass,spec,role),role].filter(Boolean).map(escape).join(" · ")}</span>`:""}</div>`;
     }).join("");
   }
-  const myGuilds = memberships.map(g => `<section class="guildSection">
-    <small class="guildEyebrow">Alliance · US PvP</small>
-    <div class="line"><h2>${icon(g,guildPath(g))}${guildTag(g.name)}</h2>
-    <a href="${guildPath(g)}">Guild overview →</a></div>
-    ${summaries(events.filter(e => e.guildKey === g.key && (e.cancelled && !e.past || e.open && e.choices.length) && !e.signups.some(s => s.mine)), "No new raids open for signup.", {showCounts:false,ticket:true})}
-  </section>`).join("") || "<section><h2>My guilds</h2><p>No registered guild memberships yet.</p></section>";
+  const myGuilds = memberships.map(g => {
+    const url=guildPath(g);
+    const raids=events.filter(e=>e.guildKey===g.key && availableForSignup(e));
+    const badge=icon(g,url)||`<span class="guildInitial" aria-hidden="true">${escape(Array.from(g.name||"?")[0])}</span>`;
+    const title=`<a class="guildHostLink" href="${url}">${badge}${guildTag(g.name)}</a> Signups Available`;
+    return `<section class="guildSection">${dashboardHeader(title,raids.length,{banner:g.banner?url+"/images/banner":""})}
+      ${summaries(raids,"No new raids open for signup.",{ticket:true})}</section>`;
+  }).join("");
   const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
   const characterPage = path === "/characters";
   const nav = [["/dashboard","My Dashboard"], ["/guilds","Guilds"], ["/characters","Characters"], ["/settings","Account"]];
@@ -542,8 +544,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     ${account?.providers?.includes("battlenet") && providers.get("battlenet")
       ? `<form method="post" action="/api/account/characters?from=characters"><button>${chars.length ? "Refresh" : "Import"} characters</button></form>`
       : '<a href="/settings">Connect Battle.net →</a>'}</section>` : `<section class="myChars" data-skin="framed">
-    <div class="charCount">${chars.length} character${chars.length===1?"":"s"} ${chars.length?'<a href="/characters">View all ›</a>':""}</div>
-    <h2>My Characters</h2>
+    ${dashboardHeader("My Characters",chars.length,{characters:true})}
     ${chars.map(c=>{
       const name=[c.firstName,c.lastName].filter(Boolean).join(" ");
       const url="/characters?character="+encodeURIComponent(c.blizzardId);

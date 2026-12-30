@@ -388,11 +388,12 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
     const guild=sample?.guild || (account && (focus && focus!=="forever:us:35728"
       ? await accounts("guildPage",{actor:account.id,key:focus})
       : await accounts("kden",account.id)));
-    if (req.path==="/guilds" && account?.guilds) {
+    if (["/guilds","/","/dashboard"].includes(req.path) && account?.guilds) {
       const cards=await Promise.all(account.guilds.map(async member=>{
         const page=member.kden || member.key===guild?.key ? guild :
           await accounts("guildPage",{actor:account.id,key:member.key}).catch(()=>null);
         if (!page?.available) return member;
+        if(req.path!=="/guilds")return {...member,banner:page.banner,icon:page.icon??member.icon};
         const mine=page.members.filter(c=>c.mine || member.characterIds?.includes(c.id));
         const rank=["Guild Master","Officer"].find(r=>mine.some(c=>c.inferred===r)) || "Member";
         return {...member,rank,banner:page.banner,icon:page.icon,raiders:page.members.length};
