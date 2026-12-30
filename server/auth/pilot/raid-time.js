@@ -200,9 +200,10 @@ export function setupRaidPanels(root) {
   let firstAvailable = true;
   root.querySelectorAll("section.upcoming, section.guildSection").forEach((panel,index) => {
     const header = panel.querySelector(".dashHeader");
+    if(!header)return;
     const other = panel.classList.contains("otherRaids");
-    const identity = header.querySelector(".guildHostLink")?.getAttribute("href") || (other ? "other" : "upcoming");
-    const key = "raid-panels:" + scope + ":" + identity;
+    const identity = panel.dataset.fold || header.querySelector(".guildHostLink")?.getAttribute("href") || (other ? "other" : "upcoming");
+    const key = (panel.dataset.fold ? "guild-panels:" : "raid-panels:") + scope + ":" + identity;
     const populated = !!panel.querySelector(".agendaTicket");
     const rows = Array.from(panel.children).filter(row => row !== header);
     const button = document.createElement("button");
@@ -214,17 +215,17 @@ export function setupRaidPanels(root) {
     header.querySelector(".charCount").append(button);
     function show(open) {
       button.setAttribute("aria-expanded",String(open));
-      button.setAttribute("aria-label",(open ? "Collapse " : "Expand ") + header.querySelector("h2").textContent.trim());
+      button.setAttribute("aria-label",(open ? "Collapse " : "Expand ") + header.querySelector("h2").textContent.trim().replace(/\s*\?$/, ""));
       panel.classList.toggle("folded",!open);
       rows.forEach(row => row.hidden = !open);
     }
     let saved;
     try { if(scope) saved = localStorage.getItem(key) } catch { /* Storage unavailable */ }
-    show(saved == null ? !other || populated : saved === "open");
+    show(identity === "registry" ? panel.hasAttribute("data-error") : saved == null ? !other || populated : saved === "open");
     button.addEventListener("click",() => {
       const open = button.getAttribute("aria-expanded") !== "true";
       show(open);
-      try { if(scope) localStorage.setItem(key,open ? "open" : "closed") } catch { /* Page-only preference */ }
+      try { if(scope && identity !== "registry") localStorage.setItem(key,open ? "open" : "closed") } catch { /* Page-only preference */ }
     });
     if(firstAvailable && populated && panel.classList.contains("guildSection")) {
       firstAvailable = false;

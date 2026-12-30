@@ -109,3 +109,30 @@
 .myChars .emptyPanel{flex-direction:column;text-align:center}
 .myChars .emptyPanel svg{box-sizing:content-box;border-radius:50%;padding:9px;background:#352645;border:1px solid #574467}
 .myChars .emptyPanel a{margin:10px auto 0;color:white;background:linear-gradient(#674782,#462f5d);border:1px solid #8b6aa7;border-radius:7px;padding:5px 10px}
+
+.dashboard.guildDirectory{display:block}
+.guildDirectory .dirGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
+.dirCard{background:linear-gradient(110deg,#2c2238,#211a2b);border:1px solid #534162;border-radius:13px;overflow:hidden;min-width:0}
+.dirCover,.dirName,.dirMetrics,.dirTags,.dirRegistry form,.dirRegistry>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.dirCover{position:relative;isolation:isolate;justify-content:space-between;min-height:95px;padding:20px;background:#201829}
+.dirCover:has(img.guildBanner):after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#130d1afb,#170e1eb8 54%,#180f2366);z-index:-1}
+.dirName{flex-wrap:nowrap;min-width:0;color:var(--heading);overflow-wrap:anywhere}
+.dirName strong{display:block;font:700 19px/1.4 var(--font-body)}
+.dirName:hover strong{text-decoration:underline}
+.dirName :is(.guildInitial,.guildIcon){flex:none;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--guild-edge);border-radius:8px;object-fit:cover;background:#352845;color:var(--gold);font-size:22px;margin:0}
+.dirName small{color:#d5c5ed;font-size:11px}
+.dirMetrics{padding:15px 20px;gap:8px 16px;font-size:13px;color:#d0c4dd}
+.dirMetrics strong{color:#edc68e}
+.dirTags{gap:5px}
+.rankChip{display:inline-flex;align-items:center;gap:4px;color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,transparent);border:1px solid color-mix(in srgb,var(--tone) 42%,transparent);border-radius:99px;font:600 11px/14px var(--font-body);padding:2px 6px}
+.guildDirectory :is(.button,.adminLink){display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 13px/18px var(--font-body);padding:7px 10px;min-height:34px;margin:0;width:auto}
+.guildDirectory .adminLink svg{width:14px;height:14px}
+.guildDirectory .guildHelp{vertical-align:middle;padding:0;margin:0;width:18px;height:18px;min-height:0;display:inline-grid;place-items:center;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:#d0bce7;font:700 12px/1 var(--font-body)}
+.dirRegistry form,.dirRegistry>div{justify-content:space-between;padding:14px 0;overflow-wrap:anywhere}
+.dirRegistry>div{border-top:1px solid var(--line)}
+.dirRegistry form{align-items:end}
+.dirRegistry label{display:grid;gap:6px;flex:1 1 220px;min-width:0}
+.dirRegistry input{width:100%;min-width:0;margin:0}
+@media(min-width:930px){.dirGrid:has(>.dirCard:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}.dirGrid:has(>.dirCard:nth-child(2)) .dirCover{min-height:150px;align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){.dirCover,.dirMetrics{padding:14px}.guildDirectory .guildActions{gap:6px}.guildDirectory .guildActions .button{font-size:12px;padding:5px 7px}}
+article.dirCard{margin:0;padding:0}.dirMetrics strong{font:600 13px/1.5 var(--font-body)}

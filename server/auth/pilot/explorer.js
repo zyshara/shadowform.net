@@ -14,6 +14,8 @@ const icon = (src, n = 22) => '<img alt="" width="' + n + '" height="' + n + '" 
 const sizes = ["Default", "Compact", "Large"],
   dims = (s) => (s === "Compact" ? 17 : s === "Large" ? 32 : 22);
 const list = (items, key) => items.map((t) => [t, { [key]: t }]);
+const affiliationColors={PUG:'#d5b0fe',Member:'#c1bace',Officer:'#99caff','Guild Master':'#e9bd79','Raid Leader':'#f4a58c','Planner Editor':'#86d8cf'};
+const affiliationGlyphs={PUG:'Guest',Member:'Member',Officer:'Crown','Guild Master':'Royal Crown','Raid Leader':'Banner','Planner Editor':'Pencil'};
 const buttons = ["Primary", "Admin", "Secondary", "Destructive", "Text link"],
   tones = [
     "Confirmed",
@@ -34,7 +36,7 @@ const buttons = ["Primary", "Admin", "Secondary", "Destructive", "Text link"],
     "Tentative",
     "Completed",
     "Signups closed",
-    "PUG",
+    ...Object.keys(affiliationColors),
   ];
 const cls = Object.keys(palette),
   profiles = ["Inline", "Compact", "Standard", "Detailed", "Hero"],
@@ -49,7 +51,13 @@ const cls = Object.keys(palette),
     "Asia/Tokyo",
   ];
 const mode = ["Server and local", "Server only", "Local only"];
-const paths = {
+const crownPath='M4 16 2 6l6 4 4-7 4 7 6-4-2 10ZM5 20h14';
+const paths={
+Crown:crownPath,'Royal Crown':crownPath,
+Banner:'M5 21V3m0 1c5-4 9 4 16 0l-3 5 3 5c-7 4-11-4-16 0',
+Member:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2Z',
+Guest:'M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a7 5 0 0 1 14 0v1m3-13v6m-3-3h6',
+
 Calendar:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M7 15h2',
 'Calendar Plus':'M11 21H6q-3 0-3-3V8q0-3 3-3h12q3 0 3 3v3M7 3v4m10-4v4M3 10h18m-4 4v7m-3.5-3.5h7',
 Users:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a7 5 0 0 1 14 0v1m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6',
@@ -92,7 +100,7 @@ const glyph = (k, n = 16) =>
       n +
       '" height="' +
       n +
-      '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      '" viewBox="0 0 24 24" aria-hidden="true" fill="'+(k==="Royal Crown"?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
       paths[k] +
       '"/>' +
       (k === "Cog" ? '<circle cx="12" cy="12" r="3"/>' : "") +
@@ -640,10 +648,10 @@ function render(i, c) {
       "<span " +
       (pug ? 'class="tag pug" data-note="Pick-up group player" tabindex="0"' : 'class="tag"') +
       ' style="--tone:' +
-      (pug ? "#d5b0fe" : ["#90dfbb", "#ff999f", "#f3c780", "#99caff", "#d5b0fe", "#c1bace"][k]) +
+      (affiliationColors[t] || ["#90dfbb", "#ff999f", "#f3c780", "#99caff", "#d5b0fe", "#c1bace"][k]) +
       '">' +
-      (c.Icon && !pug
-        ? glyph(["Check", "Close", "Clock", "Diamond", "Spark", "Circle"][k], px(c, true))
+      (c.Icon
+        ? glyph(affiliationGlyphs[t] || ["Check", "Close", "Clock", "Diamond", "Spark", "Circle"][k], px(c, true))
         : "") +
       '<span class="ink"><span>' +
       t +

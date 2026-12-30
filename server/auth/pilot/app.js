@@ -403,7 +403,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
         if(req.path!=="/guilds")return {...member,banner:page.banner,icon:page.icon??member.icon};
         const mine=page.members.filter(c=>c.mine || member.characterIds?.includes(c.id));
         const rank=["Guild Master","Officer"].find(r=>mine.some(c=>c.inferred===r)) || "Member";
-        return {...member,rank,banner:page.banner,icon:page.icon,raiders:page.members.length};
+        return {...member,rank,raidLeader:mine.some(c=>c.raidLeader),editor:mine.some(c=>c.editor),banner:page.banner,icon:page.icon,raiders:page.members.length};
       }));
       account={...account,guilds:cards};
     }
