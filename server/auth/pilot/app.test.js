@@ -374,7 +374,7 @@ it("shows open signups with the right guild and keeps private raid details gated
   const viewer = { ...account, events:[event], guilds:[{key:"a",name:"Alpha",icon:true},{key:"b",name:"Beta"}] };
   accounts.mockImplementation(async action => action === "kden" ? {available:false} : viewer);
   const page = (await call("/dashboard",session)).body;
-  expect(page).toContain("You haven’t signed up for any upcoming raids.");
+  expect(page).toContain("No upcoming raids");
   expect(page).toContain('&lt;Alpha&gt;</a> Signups Available');
   expect(page).not.toContain("&lt;Alpha&gt; · Guild-only");
   expect(page.match(/Sample fight/g)).toHaveLength(1);

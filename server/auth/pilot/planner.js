@@ -1,7 +1,7 @@
 import {raidTitle} from "./raid-title.js";
 import { resolveSpec, variantsFor, specLabel } from "./forever-specs.js";
 import { specIcon, spots, rosterPanel, auditPanel } from "./raid-roster.js";
-import { availableForSignup, dashboardHeader, dashboardSpec, needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
+import { availableForSignup, dashboardHeader, dashboardEmpty, dashboardSpec, needsConfirmation, dashboard, detail, schedule, summaries, guildTag, times } from "./calendar.js";
 import { displayTime, serverZone } from "./raid-time.js";
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("./planner.css", import.meta.url), "utf8");
@@ -427,7 +427,7 @@ function viewControls(picker,guild,path) {
   return {menu,banner};
 }
 
-export function renderPlanner({profile,directoryRows,picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
+export function renderPlanner({panelScope="",profile,directoryRows,picker,path, query, account, guild, sync, providers, labels, guildBeta = false, hosted = false}) {
   const lab=account?.plannerOwner&&!picker?.view&&({"/owner/style-guide":"Style Guide","/owner/components":"Components"})[path];
   const controls=viewControls(picker,guild,path);
   const settings = path === "/settings", directory = path === "/guilds";
@@ -483,7 +483,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
     const badge=icon(g,url)||`<span class="guildInitial" aria-hidden="true">${escape(Array.from(g.name||"?")[0])}</span>`;
     const title=`<a class="guildHostLink" href="${url}">${badge}${guildTag(g.name)}</a> Signups Available`;
     return `<section class="guildSection">${dashboardHeader(title,raids.length,{banner:g.banner?url+"/images/banner":""})}
-      ${summaries(raids,"No new raids open for signup.",{ticket:true})}</section>`;
+      ${raids.length ? summaries(raids,"",{ticket:true}) : dashboardEmpty("guild")}</section>`;
   }).join("");
   const age = access ? Math.max(0, Math.floor((Date.now() - Date.parse(guild.syncedAt))/60000)) : 0;
   const characterPage = path === "/characters";
@@ -558,7 +558,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
         <a class="charName" style="color:${color(c.characterClass)}" href="${url}">${classIcon(c.characterClass,32)}<span>${escape(name)}</span></a>
         <div class="charTrees">${c.mainSpec?row("Main",c.mainSpec,c.mainRole)+(c.offSpec?row("Off",c.offSpec,c.offRole):""):picker?.view?'Spec not set':`<a class="setSpec" href="${url}#set-spec">Set Your Spec <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>`}</div>
       </article>`;
-    }).join("") || '<p>No characters yet.</p><a href="/characters">Import characters →</a>'}
+    }).join("") || dashboardEmpty("characters")}
     ${status?`<p role="status">${status}</p>`:""}</section>`;
   const background = guildView && guild?.banner ? `<img class="guildBanner" src="${home}/images/banner" alt="">` : art;
   const banner = isDashboard
@@ -589,7 +589,7 @@ export function renderPlanner({profile,directoryRows,picker,path, query, account
           ? attendanceBoard(event,true) : rosterPanel(event,classIcon,color,rosterName) : "")
         + auditPanel(event)
       : full ? `<div class="grid guildOverview">${overview(guild, events.filter(e => e.guildKey === guild.key), home, players, query)}</div>`
-      : `<div class="dashboard agenda"><div>${dashboard(account,myGuilds,raidHost,players)}</div><aside>${characters}</aside></div>`}
+      : `<div class="dashboard agenda" data-panel-scope="${escape(panelScope)}"><div>${dashboard(account,myGuilds,raidHost,players)}</div><aside>${characters}</aside></div>`}
     <footer><span aria-hidden="true">✦</span><span>Shadowform</span><span aria-hidden="true">·</span><span>${guildBeta ? "Guild beta" : hosted ? "Private beta" : "Local"}</span>${account?.plannerOwner ? '<span aria-hidden="true">·</span><span>Planner owner</span>' : ""}</footer>${account?.plannerOwner && !picker?.view && !directoryRows?'<div class="ownerTools"><a class="button adminLink" href="/owner/accounts">Account Directory →</a><a class="button adminLink" href="/owner/style-guide">Style Guide</a><a class="button adminLink" href="/owner/components">Components</a></div>':""}${controls.menu || ""}</main></html>`;
 }
 

@@ -50,6 +50,14 @@ const cls = Object.keys(palette),
   ];
 const mode = ["Server and local", "Server only", "Local only"];
 const paths = {
+Calendar:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M7 15h2',
+'Calendar Plus':'M11 21H6q-3 0-3-3V8q0-3 3-3h12q3 0 3 3v3M7 3v4m10-4v4M3 10h18m-4 4v7m-3.5-3.5h7',
+Users:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a7 5 0 0 1 14 0v1m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6',
+User:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 20c0-8 16-8 16 0',
+Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+Trophy:'M6 4h12v4c0 9-12 9-12 0ZM6 6H2q0 6 6 6m10-6h4q0 6-6 6m-4 3v4m-4 2h8m-6 0 2-2 2 2',
+Chest:'M3 19V9q0-4 4-4h10q4 0 4 4v10ZM3 11h7m4 0h7M10 10h4v4h-4ZM7 6v4m10-4v4M7 12v6m10-6v6',
+Hourglass:'M5 3h14M5 21h14M7 3v3q0 3 5 6 5-3 5-6V3M7 21v-3q0-3 5-6 5 3 5 6v3M10 18h4',
   Arrow: "M4 12h16m-7-7 7 7-7 7",
   Plus: "M4 12h16M12 4v16",
   Cog: "M21.95 11.02L21.95 12.98L19.27 14.21L18.70 15.58L19.73 18.34L18.34 19.73L15.58 18.70L14.21 19.27L12.98 21.95L11.02 21.95L9.79 19.27L8.42 18.70L5.66 19.73L4.27 18.34L5.30 15.58L4.73 14.21L2.05 12.98L2.05 11.02L4.73 9.79L5.30 8.42L4.27 5.66L5.66 4.27L8.42 5.30L9.79 4.73L11.02 2.05L12.98 2.05L14.21 4.73L15.58 5.30L18.34 4.27L19.73 5.66L18.70 8.42L19.27 9.79Z",
@@ -585,6 +593,7 @@ function specDisplayName(v, full) {
   return v.label;
 }
 function render(i, c) {
+  if (i === emptyId) return '<div class="p2 blankExample">'+panelSurface(emptyState(c))+'</div>';
   if (i >= 11) return phaseRender(i, c);
   if (i === 10) return roster(c);
   const n = dims(c.Size),
@@ -870,7 +879,7 @@ const raids2 = ["Hyjal Summit", "Barrow Deeps", "Onyxia"],
 const phaseEntry = (name, desc, usage, where, defs, examples) =>
   catalogs.push([
     name,
-    ["Panel", "Calendar Tile", "Time", "Relative Time"].includes(name) ? "Foundations" : "Raids",
+    ["Panel", "Calendar Tile", "Time", "Relative Time", "Notifications"].includes(name) ? "Foundations" : "Raids",
     desc,
     usage,
     where,
@@ -2152,6 +2161,7 @@ function mount(f, c) {
   const id = index;
   f.setAttribute("sandbox", "allow-same-origin");
   f.onload = () => {
+    wireStudy(f.contentDocument,id,c);
     f.contentDocument?.addEventListener("click", (e) => {
       if (e.target.closest("a")) e.preventDefault();
     });
@@ -2196,7 +2206,7 @@ function mount(f, c) {
     '<!doctype html><meta charset="utf-8"><style>' +
     css +
     extra +
-    (index === 7 || index >= 11 ? phaseCss : "") +
+    (index === 7 || index >= 11 ? phaseCss + blankCss : "") +
     '</style><body><div id="sample" style="--buttonLine:' +
     [18, 16, 14, 22][q] +
     "px;--buttonIcon:" +
@@ -2246,7 +2256,95 @@ function mount(f, c) {
                         : 116) + "px";
 }
 // Change each status only after design review or rollout.
+const emptyId=catalogs.length;
+const layouts=['B · Inline','A · Minimal','C · Centered','D · Inset'];
+const blankCases={
+ 'Upcoming raids':['Calendar','No upcoming raids','Sign up for a raid to see it here.','Browse raids'],
+ 'Guild signups':['Users','','No guild raids are open for signup.',''],
+ 'Other raids':['Calendar Plus','','No other raids are available right now.',''],
+ 'Characters':['User','No characters yet','Import your level 60 characters to get started.','Import characters'],
+ 'No results':['Search','No matching characters','Try another name or clear your filters.','Clear filters'],
+ 'Coming soon':['Hourglass','Loot history','Feature coming soon!',''],
+ 'Raid history':['Trophy','','This guild hasn’t completed any raids yet.','']
+};
+function blankPreset(layout){
+ return {Alignment:layout===layouts[2]?'Center':'Left',Background:layout===layouts[3]?'Inset':'Transparent','Show icon':layout!==layouts[1],'Show title':layout!==layouts[1],'Icon treatment':layout===layouts[2]?'Framed':'Bare'}
+}
+function blankCopy(kind){
+ const [Icon,Title,Description,Action]=blankCases[kind];return {Icon,Title,Description,Action,'Show action':!!Action};
+}
+const blankOptions={Layout:layouts,Example:Object.keys(blankCases),Size:['Default','Mini','Compact','Large'],Alignment:['Left','Center'],Background:['Transparent','Inset'],'Icon treatment':['Bare','Framed'],'Show icon':true,Icon:['Calendar','Calendar Plus','Users','User','Search','Trophy','Chest','Hourglass',...Object.keys(paths).filter(k=>!blankCases[k])].filter((k,i,a)=>a.indexOf(k)===i),'Show title':true,Title:blankCases['Upcoming raids'][1],Description:blankCases['Upcoming raids'][2],'Show action':true,Action:'Browse raids','Action style':['Text link','Primary','Secondary']};
+catalogs.push(['Empty State','Foundations','Compare four directions using the same content. Try a different example or customize the copy.','Use a short description and give players an action only when there’s a useful next step. Keep a panel visible when it helps players discover a feature.','Dashboard · Guilds · Characters · Raid planner',blankOptions,[
+ ...[layouts[1],layouts[0],layouts[2],layouts[3]].map(l=>[l,blankPreset(l)]),
+ ...Object.keys(blankCases).slice(1).map(k=>[k,blankCopy(k)]),...['Mini','Compact','Default','Large'].map(Size=>[Size,{Size}])
+]]);
+Object.assign(catalogs[11][5],{Collapsible:true,'Start collapsed':false});
+catalogs[11][6].push(['Collapsed',{Header:true,Collapsible:true,'Start collapsed':true}]);
+const blankCss=`
+.blankState{--accent:#e7be85;display:flex;align-items:center;gap:var(--gap);width:100%;padding:var(--spaceY) 0;min-width:0;overflow-wrap:anywhere;color:#c7bbd3;font:400 var(--copy)/1.5 var(--font-body)}
+.blankState.insetBlank{padding:var(--spaceY) var(--gap);background:linear-gradient(120deg,#120e19,#17121edd);border-radius:10px;box-shadow:inset 0 0 0 1px #3e304b,inset 0 3px 10px #04020866}
+.blankState.centerBlank{flex-direction:column;text-align:center;justify-content:center}
+.blankState .blankIcon{display:grid;place-items:center;color:var(--accent);flex:none}
+.blankIcon.ring{border-radius:50%;padding:9px;background:linear-gradient(#352645,#221930);box-shadow:inset 0 0 0 1px #665073}
+.blankState .blankCopy{display:grid;gap:4px;min-width:0;justify-items:start}
+.centerBlank .blankCopy{justify-items:center}
+.blankState .blankTitle{font:600 calc(var(--copy) + 1px)/1.35 var(--font-body);color:#f4ebff}
+.blankState .control{display:inline-flex;align-items:center;gap:5px;max-width:100%;font:600 var(--actionText)/1.3 var(--font-body);margin:4px 0 0;--buttonIcon:14px;--buttonLine:16px;--ht:26px;--pad:4px 8px}
+#sample .blankState a.control{padding:0;min-height:20px}
+.blankState button.control{padding:5px 10px;min-height:30px}
+.blankState .control svg{flex:none}
+.blankState .secondary{background:#2b2137;border-color:#705589}
+#sample .p2.blankExample{width:min(100%,580px);container-type:inline-size}
+#sample .blankExample>.box2{padding:16px}
+#sample .blankExample .blankState{margin:0}
+.foldable>[hidden]{display:none!important}
+#sample .aboveRow .foldBtn,.aboveRow .foldBtn{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;min-width:30px;padding:0;margin:0;line-height:1;border-radius:7px;color:#d8c4ed;background:#21182cd9;border:1px solid #574467}
+.foldBtn svg{transform:rotate(90deg);transition:transform .15s}
+.foldBtn[aria-expanded=false] svg{transform:none}
+.aboveRow .foldBtn:is(:hover,:focus-visible){color:#ffe2a7!important;border-color:#c6a275!important}
+.aboveRow .foldBtn:focus-visible{outline:2px solid #edc884;outline-offset:2px}
+.foldable .aboveRow:has(.foldBtn){justify-content:flex-start;gap:8px}
+.foldable .aboveRow .num{margin-right:auto}
+.foldable .aboveRow .foldBtn:first-child{margin-left:auto!important}
+.foldable.folded .ph{border-bottom-color:transparent!important}
+.foldable.folded .headerArt{bottom:calc(-1 * var(--bleed,0px));border-radius:var(--corners,8px)}
+@media(prefers-reduced-motion:reduce){.foldBtn svg{transition:none}}
+`;
+function emptyState(c){
+ const [copy,ico,gap,space]=({Mini:[12,16,8,6],Compact:[13,19,10,10],Default:[14,24,14,16],Large:[16,32,18,24]})[c.Size];
+ const action=c['Show action']&&c.Action?render(0,{Label:c.Action,Icon:'Arrow',Style:c['Action style'],Size:copy>14?'Compact':'Mini'}):'';
+ const image=c['Show icon']?'<span class="blankIcon '+(c['Icon treatment']==='Framed'?'ring':'')+'">'+glyph(c.Icon,ico)+'</span>':'';
+ return '<div class="blankState '+(c.Alignment==='Center'?'centerBlank ':'')+(c.Background==='Inset'?'insetBlank':'')+'" style="--copy:'+copy+'px;--gap:'+gap+'px;--spaceY:'+space+'px;--actionText:'+Math.max(12,copy-1)+'px">'+image+'<div class="blankCopy">'+(c['Show title']&&c.Title?'<strong class="blankTitle">'+esc(c.Title)+'</strong>':'')+'<span>'+esc(c.Description.trim()||blankCases[c.Example][2])+'</span>'+action+'</div></div>';
+}
+function makeFoldable(node,closed=false,changed=()=>{}){
+ const doc=node.ownerDocument,header=node.querySelector(':scope > .panel'),ph=header?.querySelector('.ph');
+ if(!ph)return;
+ node.classList.add('foldable');
+ if(!ph.querySelector('.aboveRow'))ph.insertAdjacentHTML('afterbegin','<div class="aboveRow"></div>');
+ const button=doc.createElement('button');button.className='foldBtn';button.type='button';button.innerHTML=glyph('Chevron',16);
+ const title=ph.querySelector('h2').textContent.trim();
+ ph.querySelector('.aboveRow').append(button);
+ const rows=Array.from(node.children).filter(n=>n!==header);
+ const group=Array.from(doc.querySelectorAll('.foldable')).indexOf(node);
+ rows.forEach((n,i)=>{if(!n.id)n.id='fold-body-'+group+'-'+i});
+ button.setAttribute('aria-controls',rows.map(n=>n.id).join(' '));
+ function set(value){
+  closed=value;button.setAttribute('aria-expanded',String(!closed));button.setAttribute('aria-label',(closed?'Expand ':'Collapse ')+title);
+  node.classList.toggle('folded',closed);rows.forEach(n=>n.hidden=closed);
+ }
+ set(closed);button.onclick=()=>{set(!closed);changed(closed)};
+}
+function wireStudy(doc,id,c){
+ if(id===11&&c.Header&&c.Collapsible)makeFoldable(doc.querySelector('.box2'),c['Start collapsed']);
+ if(id===emptyId)doc.querySelectorAll('.blankState a').forEach(a=>a.onclick=e=>e.preventDefault());
+}
+
+
+for (const name of ["Navbar", "Footer"]) catalogs.push([name, "Foundations", "", "", "", {}, [], "Stub"]);
 const statuses = {
+  "empty-state": "Approved",
+  navbar: "Stub",
+  footer: "Stub",
   "relative-time": "Approved",
   masthead: "Approved",
   "action-menu": "Approved",
@@ -2314,7 +2412,13 @@ function nav() {
 function controls() {
   const defs = { ...catalogs[index][5] };
   const hide = (...keys) => keys.forEach((key) => delete defs[key]);
-  if (index === 11 && !settings.Header) hide("Title", "Count", "Divider", "Action");
+  if (index === 11 && !settings.Header) hide("Title", "Count", "Divider", "Action", "Collapsible");
+  if(index===11 && (!settings.Header || !settings.Collapsible)) hide("Start collapsed");
+  if(index===emptyId){
+    if(!settings["Show icon"]) hide("Icon","Icon treatment");
+    if(!settings["Show title"]) hide("Title");
+    if(!settings["Show action"]) hide("Action","Action style");
+  }
   if (index === 13) hide(settings.Stage === "Upcoming" ? "Attendance" : "Signup");
   if (index === 14) {
     if (settings.View !== "Historical") hide("Attendance");
@@ -2421,10 +2525,12 @@ function controls() {
         (el.oninput = () => {
           settings[el.name] = el.type === "checkbox" ? el.checked : el.value;
           if (index === 11) syncPanel(el.name);
+          if(index===emptyId && el.name==="Layout") Object.assign(settings,blankPreset(settings.Layout));
+          if(index===emptyId && el.name==="Example") Object.assign(settings,blankCopy(settings.Example));
           if (
             ((index === 7 || index >= 11) &&
               [
-                "Header",
+                "Header", "Collapsible", "Layout", "Example", "Show title", "Show icon", "Show action",
                 "Stage",
                 "View",
                 "Player",
@@ -2470,6 +2576,8 @@ function choose(i) {
   index = i;
   $("gallery").style.gridTemplateColumns = i === 3 || i === 8 || i >= 10 ? "1fr" : "";
   const [name, group, info, usage, used, defs, examples] = catalogs[i];
+  const stub = catalogs[i][7] === "Stub";
+  $("heading").closest("section").classList.toggle("isStub", stub);
   $("heading").textContent = name;
   $("category").textContent = group;
   $("status").innerHTML = statusBadge(name);
@@ -2486,6 +2594,7 @@ function choose(i) {
   url.searchParams.set("component", slug(name));
   history.replaceState(null, "", url);
   nav();
+  if (stub) return;
   controls();
   assetShelf();
   $("gallery").replaceChildren();

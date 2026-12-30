@@ -436,7 +436,7 @@ export function createPilot({ provider, battlenet, accounts, lookupGuild, lookup
       profile={...member,...own,name,id,home,personal,editable:!!(!sample && id && (own || guild?.canManage)),
         mine:!!own,media:await getMedia?.(name,id) || {}};
     }
-    const html=renderPlanner({profile,directoryRows,
+    const html=renderPlanner({profile,directoryRows, panelScope:active && !view ? digest("dashboard:"+active.actor) : "",
       path: req.path, query: req.query, account, guild, picker, sync: active?.sync || (hosted && ["empty","error","mismatch"].includes(req.query.sync) ? {[req.query.sync]:true} : null), providers, labels, hosted, guildBeta,
     });
     // A preview left open in another tab must not post after exiting.

@@ -194,6 +194,53 @@ if(typeof document!=="undefined"){
   }
 }
 
+export function setupRaidPanels(root) {
+  const scope = root.dataset.panelScope;
+  const browse = root.querySelector('a[href="#available-raids"]');
+  let firstAvailable = true;
+  root.querySelectorAll("section.upcoming, section.guildSection").forEach((panel,index) => {
+    const header = panel.querySelector(".dashHeader");
+    const other = panel.classList.contains("otherRaids");
+    const identity = header.querySelector(".guildHostLink")?.getAttribute("href") || (other ? "other" : "upcoming");
+    const key = "raid-panels:" + scope + ":" + identity;
+    const populated = !!panel.querySelector(".agendaTicket");
+    const rows = Array.from(panel.children).filter(row => row !== header);
+    const button = document.createElement("button");
+    button.className = "foldBtn";
+    button.type = "button";
+    button.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+    rows.forEach((row,i) => {if(!row.id) row.id = "raid-panel-" + index + "-" + i});
+    button.setAttribute("aria-controls",rows.map(row => row.id).join(" "));
+    header.querySelector(".charCount").append(button);
+    function show(open) {
+      button.setAttribute("aria-expanded",String(open));
+      button.setAttribute("aria-label",(open ? "Collapse " : "Expand ") + header.querySelector("h2").textContent.trim());
+      panel.classList.toggle("folded",!open);
+      rows.forEach(row => row.hidden = !open);
+    }
+    let saved;
+    try { if(scope) saved = localStorage.getItem(key) } catch { /* Storage unavailable */ }
+    show(saved == null ? !other || populated : saved === "open");
+    button.addEventListener("click",() => {
+      const open = button.getAttribute("aria-expanded") !== "true";
+      show(open);
+      try { if(scope) localStorage.setItem(key,open ? "open" : "closed") } catch { /* Page-only preference */ }
+    });
+    if(firstAvailable && populated && panel.classList.contains("guildSection")) {
+      firstAvailable = false;
+      panel.id = "available-raids";
+      browse?.addEventListener("click",event => {
+        event.preventDefault();
+        show(true);
+        button.focus({preventScroll:true});
+        panel.scrollIntoView({block:"start"});
+      });
+    }
+  });
+}
+
+if(typeof document !== "undefined") document.querySelectorAll(".dashboard[data-panel-scope]").forEach(setupRaidPanels);
+
 if(typeof document !== "undefined" && document.querySelector(".dashboard [data-tip]")) {
   import("./tooltip.js").then(({attachTooltip})=>{
     for(const target of document.querySelectorAll(".dashboard [data-tip]"))

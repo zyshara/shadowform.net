@@ -149,6 +149,22 @@ export function summaries(events, empty, { host, players, showCounts = true, tic
 export function availableForSignup(e) {
   return e.open && !e.past && !e.cancelled && e.choices?.length && !e.signups.some(s=>s.mine);
 }
+const emptyIcons = {
+Calendar:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M7 15h2',
+'Calendar Plus':'M11 21H6q-3 0-3-3V8q0-3 3-3h12q3 0 3 3v3M7 3v4m10-4v4M3 10h18m-4 4v7m-3.5-3.5h7',
+Users:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a7 5 0 0 1 14 0v1m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6',
+User:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 20c0-8 16-8 16 0',
+};
+export function dashboardEmpty(kind, browse=false){
+  const [icon,title,copy,action] = {
+    upcoming:["Calendar","No upcoming raids",browse?"Sign up for a raid to see it here.":"Your raids will appear here once you sign up.",browse?'<a href="#available-raids">Browse raids &#8594;</a>':""],
+    guild:["Users","","No guild raids are open for signup.",""],
+    other:["Calendar Plus","","No other raids are available right now.",""],
+    characters:["User","No characters yet","Import your level 60 characters to get started.",'<a href="/characters">Import characters &#8594;</a>']
+  }[kind];
+  return `<div class="emptyPanel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${emptyIcons[icon]}"/></svg>
+    <div>${title?'<strong>'+title+'</strong>':""}${copy}${action}</div></div>`;
+}
 export function dashboardHeader(title,count,{banner="",characters=false}={}){
   return `<div class="dashHeader">
     ${banner?`<img class="headerArt" alt="" src="${esc(banner)}">`:""}
@@ -161,10 +177,10 @@ export function dashboard(account, guildMarkup, host, players) {
   const keys=new Set((account.guilds||[]).map(g=>g.key));
   const outside=events.filter(e=>!keys.has(e.guildKey)&&availableForSignup(e));
   return `<section class="upcoming">${dashboardHeader("My Upcoming Raids",upcoming.length)}
-    ${summaries(upcoming,"You haven’t signed up for any upcoming raids.", {host,players,showCounts:false,ticket:true})}</section>
+    ${upcoming.length ? summaries(upcoming,"", {host,players,showCounts:false,ticket:true}) : dashboardEmpty("upcoming",events.some(availableForSignup))}</section>
     ${guildMarkup}
     <section class="guildSection otherRaids">${dashboardHeader("Other Raids Available",outside.length)}
-    ${summaries(outside,"No raids from other guilds are open to you right now.",{host,ticket:true})}</section>`;
+    ${outside.length ? summaries(outside,"",{host,ticket:true}) : dashboardEmpty("other")}</section>`;
 }
 
 function capacity(e) {
