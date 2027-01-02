@@ -389,12 +389,16 @@ const enchants = [
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Spell Power","effect":"Permanently enchant a two-handed melee weapon to increase damage and healing by up to 55.","materials":["2 Fel Crystal","6 Greater Eternal Essence","4 Essence of Earth","4 Essence of Undeath","2 Nexus Crystal","2 Torbernite"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Strength","effect":"Permanently enchant a two-handed melee weapon to grant +25 Strength.","materials":["8 Large Brilliant Shard","10 Greater Eternal Essence","8 Illusion Dust","4 Arcane Crystal"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Agility","effect":"Permanently enchant a two-handed melee weapon to grant +15 Agility.","materials":["2 Vision Dust","1 Large Glowing Shard","1 Lesser Nether Essence"]},
+  {"slot":"Bracers","name":"Enchant Bracer - Greater Agility","effect":"Permanently enchant bracers to give +7 Agility.","materials":["3 Dream Dust","1 Lesser Nether Essence"]},
 ];
-// Manually curated in display order, independent of catalog imports.
+// Aim for six explicitly approved entries, newest first. Never auto-fill from imports.
 const latest=[
+  'Enchant Bracer - Greater Agility',
   'Enchant 2H Weapon - Lesser Agility',
   'Enchant 2H Weapon - Strength',
-  'Enchant Weapon - Lifestealing'
+  'Enchant Weapon - Lifestealing',
+  'Enchant Bracer - Superior Agility',
+  'Enchant Chest - Major Stamina'
 ].map(name=>enchants.find(e=>e.name===name)).filter(Boolean);
 
 // ForeverTome icon hues adjusted for contrast on the dark background.
