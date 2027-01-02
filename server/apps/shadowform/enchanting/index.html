@@ -255,8 +255,7 @@ nav .fresh:hover,nav .fresh[aria-pressed=true]{background:#193c39;border-color:#
 <script>
 // Verified Forever recipes only. Required strings: slot (exact category below), name, effect.
 // Optional strings: stat, commission, notes. materials accepts a string or a list of strings.
-// Append acquisitions to the end, oldest first. The last five are New.
-// Set featured: true independently of acquisition order.
+// Catalog additions do not change New or Featured without explicit approval.
 const enchants = [
   {"slot":"Bracers","name":"Enchant Bracer - Deflection","effect":"Permanently enchant bracers to give +7 Defense.","materials":["2 Lesser Nether Essence","1 Dream Dust"]},
   {"slot":"Bracers","name":"Enchant Bracer - Greater Spirit","effect":"Permanently enchant bracers to give +7 Spirit.","materials":["1 Vision Dust","1 Lesser Nether Essence"]},
@@ -269,11 +268,11 @@ const enchants = [
   {"slot":"Weapons","name":"Enchant Weapon - Lesser Beastslayer","effect":"Permanently enchant a Melee Weapon to do 6 additional points of damage to Beasts.","materials":["1 Large Fang","1 Small Glowing Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Lesser Elemental Slayer","effect":"Permanently enchant a Melee Weapon to do 6 additional damage against Elementals.","materials":["1 Elemental Earth","1 Small Glowing Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Minor Beastslayer","effect":"Permanently enchant a Melee Weapon to do 2 additional points of damage to Beasts.","materials":["1 Greater Magic Essence","2 Strange Dust"]},
-  {"slot":"Necklaces","name":"Enchant Necklace - Agility","effect":"Permanently enchant a necklace to increase Agility by 5.","materials":["2 Greater Nether Essence","6 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","2 Magenta Dye"]},
+  {"slot":"Necklaces","name":"Enchant Necklace - Agility","effect":"Permanently enchant a necklace to increase Agility by 5.","materials":["2 Greater Nether Essence","6 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","2 Magenta Dye"],"featured":true},
   {"slot":"Necklaces","name":"Enchant Necklace - Deflection","effect":"Permanently enchant a necklace to increase defense skill by 5.","materials":["8 Greater Nether Essence","2 Dream Dust","2 Large Radiant Shard","2 Cerulean Dye","2 Magenta Dye"]},
-  {"slot":"Necklaces","name":"Enchant Necklace - Healing Power","effect":"Permanently enchant a necklace to increase healing by up to 11 and spell damage by up to 4.","materials":["3 Greater Nether Essence","4 Dream Dust","2 Large Radiant Shard","4 Pyrite","4 Rosecap"]},
-  {"slot":"Necklaces","name":"Enchant Necklace - Spell Power","effect":"Permanently enchant a necklace to increase spell damage and healing by up to 6.","materials":["5 Greater Nether Essence","8 Dream Dust","2 Large Radiant Shard","2 Cerulean Dye","2 Magenta Dye"]},
-  {"slot":"Necklaces","name":"Enchant Necklace - Strength","effect":"Permanently enchant a necklace to increase Strength by 5.","materials":["4 Greater Nether Essence","10 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","4 Bauxite"]},
+  {"slot":"Necklaces","name":"Enchant Necklace - Healing Power","effect":"Permanently enchant a necklace to increase healing by up to 11 and spell damage by up to 4.","materials":["3 Greater Nether Essence","4 Dream Dust","2 Large Radiant Shard","4 Pyrite","4 Rosecap"],"featured":true},
+  {"slot":"Necklaces","name":"Enchant Necklace - Spell Power","effect":"Permanently enchant a necklace to increase spell damage and healing by up to 6.","materials":["5 Greater Nether Essence","8 Dream Dust","2 Large Radiant Shard","2 Cerulean Dye","2 Magenta Dye"],"featured":true},
+  {"slot":"Necklaces","name":"Enchant Necklace - Strength","effect":"Permanently enchant a necklace to increase Strength by 5.","materials":["4 Greater Nether Essence","10 Dream Dust","2 Large Radiant Shard","4 Sulfuric Acid","4 Bauxite"],"featured":true},
   {"slot":"Boots","name":"Enchant Boots - Agility","effect":"Permanently enchant boots to give +5 Agility.","materials":["1 Greater Nether Essence"]},
   {"slot":"Boots","name":"Enchant Boots - Greater Agility","effect":"Permanently enchant boots to give +7 Agility.","materials":["8 Greater Eternal Essence"]},
   {"slot":"Boots","name":"Enchant Boots - Greater Stamina","effect":"Permanently enchant boots to give +7 Stamina.","materials":["6 Dream Dust"]},
@@ -318,7 +317,7 @@ const enchants = [
   {"slot":"Chests","name":"Enchant Chest - Minor Intellect","effect":"Permanently enchant a piece of chest armor so that it increases the Intellect of the wearer by 2.","materials":["1 Lesser Magic Essence"]},
   {"slot":"Chests","name":"Enchant Chest - Minor Stats","effect":"Permanently enchant a piece of chest armor to grant +1 to all stats.","materials":["1 Lesser Astral Essence","1 Soul Dust","1 Large Glimmering Shard"]},
   {"slot":"Chests","name":"Enchant Chest - Stamina","effect":"Permanently enchant a piece of chest armor to increase the Stamina of the wearer by 4.","materials":["2 Strange Dust","1 Lesser Astral Essence"]},
-  {"slot":"Chests","name":"Enchant Chest - Stats","effect":"Permanently enchant a piece of chest armor to grant +3 to all stats.","materials":["1 Greater Nether Essence","1 Dream Dust","1 Large Radiant Shard"],"featured":true},
+  {"slot":"Chests","name":"Enchant Chest - Stats","effect":"Permanently enchant a piece of chest armor to grant +3 to all stats.","materials":["1 Greater Nether Essence","1 Dream Dust","1 Large Radiant Shard"]},
   {"slot":"Chests","name":"Enchant Chest - Superior Intellect","effect":"Permanently enchant a piece of chest armor to give +8 Intellect.","materials":["1 Greater Nether Essence"]},
   {"slot":"Chests","name":"Enchant Chest - Superior Stamina","effect":"Permanently enchant a piece of chest armor to grant +8 Stamina.","materials":["3 Vision Dust"]},
   {"slot":"Cloaks","name":"Enchant Cloak - Agility","effect":"Permanently enchant a Cloak to add 5 to agility.","materials":["1 Essence of Fire","3 Greater Eternal Essence","9 Illusion Dust"]},
@@ -334,15 +333,15 @@ const enchants = [
   {"slot":"Gloves","name":"Enchant Gloves - Advanced Mining","effect":"Permanently enchant gloves to grant +5 mining skill.","materials":["1 Truesilver Bar","2 Vision Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Agility","effect":"Permanently enchant gloves to grant +7 Agility.","materials":["1 Vision Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Fishing","effect":"Permanently enchant gloves to grant +2 fishing skill.","materials":["1 Blackmouth Oil","1 Soul Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Greater Agility","effect":"Permanently enchant gloves to grant +10 Agility.","materials":["2 Lesser Eternal Essence","2 Illusion Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Greater Strength","effect":"Permanently enchant gloves to grant +10 Strength.","materials":["4 Greater Eternal Essence","4 Illusion Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Holy Power","effect":"Permanently enchant gloves to increase holy damage by up to 20.","materials":["1 Frayed Abomination Stitching","2 Stratholme Holy Water","5 Large Brilliant Shard","2 Nexus Crystal"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Greater Agility","effect":"Permanently enchant gloves to grant +10 Agility.","materials":["2 Lesser Eternal Essence","2 Illusion Dust"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Greater Strength","effect":"Permanently enchant gloves to grant +10 Strength.","materials":["4 Greater Eternal Essence","4 Illusion Dust"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Holy Power","effect":"Permanently enchant gloves to increase holy damage by up to 20.","materials":["1 Frayed Abomination Stitching","2 Stratholme Holy Water","5 Large Brilliant Shard","2 Nexus Crystal"]},
   {"slot":"Gloves","name":"Enchant Gloves - Lotus Claw","effect":"Permanently enchant a pair of gloves to give a small chance to acquire Death Lotus when gathering any herb in Hyjal.","materials":["2 Small Brilliant Shard","4 Lesser Eternal Essence","12 Illusion Dust","1 Death Lotus"],"featured":true},
   {"slot":"Gloves","name":"Enchant Gloves - Mining","effect":"Permanently enchant gloves to grant +2 mining skill.","materials":["1 Iron Ore","1 Soul Dust"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Minor Haste","effect":"Permanently enchant gloves to grant a +1% attack and casting speed bonus.","materials":["1 Wildvine","1 Large Radiant Shard"]},
+  {"slot":"Gloves","name":"Enchant Gloves - Minor Haste","effect":"Permanently enchant gloves to grant a +1% attack and casting speed bonus.","materials":["1 Wildvine","1 Large Radiant Shard"],"featured":true},
   {"slot":"Gloves","name":"Enchant Gloves - Skinning","effect":"Permanently enchant gloves to grant +5 skinning skill.","materials":["1 Green Whelp Scale","1 Vision Dust"]},
   {"slot":"Gloves","name":"Enchant Gloves - Strength","effect":"Permanently enchant gloves to grant +7 Strength.","materials":["2 Vision Dust","1 Lesser Nether Essence"]},
-  {"slot":"Gloves","name":"Enchant Gloves - Superior Strength","effect":"Permanently enchant gloves to increase Strength by 15.","materials":["2 Essence of Earth","8 Greater Eternal Essence","4 Nexus Crystal"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Superior Strength","effect":"Permanently enchant gloves to increase Strength by 15.","materials":["2 Essence of Earth","8 Greater Eternal Essence","4 Nexus Crystal"]},
   {"slot":"Off-hands","name":"Enchant Off-Hand - Wisdom","effect":"Permanently enchant an Off-Hand to add 6 to intellect and 5 to spirit.","materials":["1 Essence of Water","1 Essence of Air","6 Large Brilliant Shard","18 Illusion Dust"]},
   {"slot":"Shields","name":"Enchant Shield - Greater Spirit","effect":"Permanently enchant a shield to give +7 Spirit.","materials":["2 Lesser Nether Essence","1 Dream Dust"]},
   {"slot":"Shields","name":"Enchant Shield - Greater Stamina","effect":"Permanently enchant a shield to give +9 Stamina.","materials":["6 Dream Dust"]},
@@ -356,7 +355,7 @@ const enchants = [
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Impact","effect":"Permanently enchant a Two-handed Melee Weapon to do 5 additional points of damage.","materials":["1 Soul Dust","1 Large Glimmering Shard"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Intellect","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Intellect.","materials":["4 Lesser Magic Essence"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Spirit","effect":"Permanently enchant a Two-Handed Melee Weapon to add 5 to Spirit.","materials":["3 Strange Dust","1 Lesser Astral Essence"]},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Healing Power","effect":"Permanently enchant a two-handed melee weapon to increase healing by up to 100 and damage by up to 34.","materials":["6 Greater Eternal Essence","4 Nexus Crystal","4 Fel Crystal","4 Torbernite","4 Stranglevine","4 Azerothium Bar"],"featured":true},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Healing Power","effect":"Permanently enchant a two-handed melee weapon to increase healing by up to 100 and damage by up to 34.","materials":["6 Greater Eternal Essence","4 Nexus Crystal","4 Fel Crystal","4 Torbernite","4 Stranglevine","4 Azerothium Bar"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Minor Impact","effect":"Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.","materials":["1 Strange Dust","1 Small Glimmering Shard"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Spellblasting","effect":"Permanently enchant a 2H Weapon to add 65 Spell Power.","materials":["6 Purple Lotus","1 Blood of Heroes","24 Illusion Dust","3 Nexus Crystal"],"featured":true},
   {"slot":"Weapons","name":"Enchant Weapon - Agility","effect":"Permanently enchant a melee weapon to grant +15 Agility.","materials":["2 Essence of Air","6 Large Brilliant Shard","6 Greater Eternal Essence","4 Illusion Dust"],"featured":true},
@@ -364,7 +363,7 @@ const enchants = [
   {"slot":"Weapons","name":"Enchant Weapon - Demonslaying","effect":"Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.","materials":["1 Potion of Demon Slaying","1 Dream Dust","1 Small Radiant Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Fiery Weapon","effect":"Permanently enchant a melee weapon to often strike for 40 additional fire damage.","materials":["1 Essence of Fire","2 Small Radiant Shard"],"featured":true},
   {"slot":"Weapons","name":"Enchant Weapon - Greater Striking","effect":"Permanently enchant a Melee Weapon to do 4 additional points of damage.","materials":["1 Greater Nether Essence","1 Large Radiant Shard"]},
-  {"slot":"Weapons","name":"Enchant Weapon - Insight","effect":"Permanently enchant a Melee Weapon to have a chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10 sec.","materials":["10 Strange Dust","4 Greater Astral Essence","4 Large Glimmering Shard","4 Pyrite","4 Frilled Lichen"]},
+  {"slot":"Weapons","name":"Enchant Weapon - Insight","effect":"Permanently enchant a Melee Weapon to have a chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10 sec.","materials":["10 Strange Dust","4 Greater Astral Essence","4 Large Glimmering Shard","4 Pyrite","4 Frilled Lichen"],"featured":true},
   {"slot":"Weapons","name":"Enchant Weapon - Lesser Striking","effect":"Permanently enchant a Melee Weapon to do 2 additional points of damage.","materials":["1 Soul Dust","1 Large Glimmering Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Minor Striking","effect":"Permanently enchant a Melee Weapon to do 1 additional point of damage.","materials":["1 Lesser Magic Essence","1 Strange Dust","1 Small Glimmering Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Recovery","effect":"Permanently enchant a Melee Weapon to trigger Recovery when you are Parried or Dodged, healing you for 5% of your maximum health. Cannot occur more often than once every 10 sec.","materials":["4 Silver Ore","6 Greater Astral Essence","6 Soul Dust","4 Large Glimmering Shard","4 Pyrite"]},
@@ -373,8 +372,8 @@ const enchants = [
   {"slot":"Weapons","name":"Enchant Weapon - Unholy Weapon","effect":"Permanently enchant a melee weapon to often inflict a curse on the target reducing their melee damage.","materials":["4 Essence of Undeath","4 Large Brilliant Shard"]},
   {"slot":"Weapons","name":"Enchant Weapon - Winter's Might","effect":"Permanently enchant a weapon to grant up to 15 additional frost damage when casting frost spells.","materials":["1 Wintersbite","1 Greater Mystic Essence","1 Vision Dust","1 Large Glowing Shard"]},
   {"slot":"Shields","name":"Enchant Shield - Excellent Stamina","effect":"Permanently enchant a Shield to add 12 to stamina.","materials":["2 Essence of Earth","6 Large Brilliant Shard","18 Illusion Dust"],"featured":true},
-  {"slot":"Gloves","name":"Enchant Gloves - Advanced Skinning","effect":"Permanently enchant gloves to grant +10 skinning skill.","materials":["2 Dream Dust","1 Cured Rugged Hide"],"featured":true},
-  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Strength","effect":"Permanently enchant a Two-handed Melee Weapon to grant +15 Strength.","materials":["1 Vision Dust","1 Large Glowing Shard","2 Lesser Nether Essence"],"featured":true},
+  {"slot":"Gloves","name":"Enchant Gloves - Advanced Skinning","effect":"Permanently enchant gloves to grant +10 skinning skill.","materials":["2 Dream Dust","1 Cured Rugged Hide"]},
+  {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Strength","effect":"Permanently enchant a Two-handed Melee Weapon to grant +15 Strength.","materials":["1 Vision Dust","1 Large Glowing Shard","2 Lesser Nether Essence"]},
   {"slot":"Bracers","name":"Enchant Bracer - Lesser Strength","effect":"Permanently enchant a bracer so it increases the wearer's Strength by 4.","materials":["1 Soul Dust"]},
   {"slot":"Cloaks","name":"Enchant Cloak - Greater Resistance","effect":"Permanently enchant a cloak to give 5 to all resistances.","materials":["1 Lesser Eternal Essence","1 Heart of Fire","1 Core of Earth","1 Globe of Water","1 Breath of Wind","1 Ichor of Undeath"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Major Intellect","effect":"Permanently enchant a Two-Handed Melee Weapon to add 9 to intellect.","materials":["12 Greater Eternal Essence","2 Large Brilliant Shard"]},
@@ -383,15 +382,20 @@ const enchants = [
   {"slot":"Gloves","name":"Enchant Gloves - Arcane Power","materials":["1 Skin of Shadow","5 Large Brilliant Shard","2 Nexus Crystal"],"effect":"Permanently enchant gloves to increase arcane damage by up to 20."},
   {"slot":"Chests","name":"Enchant Chest - Major Stamina","effect":"Permanently enchant a piece of chest armor to grant +10 Stamina.","materials":["1 Small Brilliant Shard","6 Illusion Dust"]},
   {"slot":"Bracers","name":"Enchant Bracer - Superior Agility","featured":true,"effect":"Permanently enchant bracers to give +9 Agility.","materials":["1 Large Brilliant Shard","3 Greater Eternal Essence","3 Illusion Dust"]},
-  {"slot":"Weapons","name":"Enchant Weapon - Lifestealing","effect":"Permanently enchant a melee weapon to occasionally drain health from the target and heal the wielder.","materials":["6 Large Brilliant Shard","6 Essence of Undeath","6 Living Essence"]},
-  {"slot":"Bracers","name":"Enchant Bracer - Superior Deflection","effect":"Permanently enchant bracers to give +9 defense skill.","materials":["3 Large Brilliant Shard"]},
+  {"slot":"Weapons","name":"Enchant Weapon - Lifestealing","effect":"Permanently enchant a melee weapon to occasionally drain health from the target and heal the wielder.","materials":["6 Large Brilliant Shard","6 Essence of Undeath","6 Living Essence"],"featured":true},
+  {"slot":"Bracers","name":"Enchant Bracer - Superior Deflection","effect":"Permanently enchant bracers to give +9 defense skill.","materials":["3 Large Brilliant Shard"],"featured":true},
   {"slot":"Bracers","name":"Enchant Bracer - Superior Intellect","effect":"Permanently enchant bracers to give +9 Intellect.","materials":["10 Greater Eternal Essence"]},
   {"slot":"Gloves","name":"Enchant Gloves - Natural Power","effect":"Permanently enchant gloves to increase Nature damage by up to 20.","materials":["2 Nexus Crystal","5 Large Brilliant Shard","4 Death Lotus"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Mighty Spell Power","effect":"Permanently enchant a two-handed melee weapon to increase damage and healing by up to 55.","materials":["2 Fel Crystal","6 Greater Eternal Essence","4 Essence of Earth","4 Essence of Undeath","2 Nexus Crystal","2 Torbernite"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Strength","effect":"Permanently enchant a two-handed melee weapon to grant +25 Strength.","materials":["8 Large Brilliant Shard","10 Greater Eternal Essence","8 Illusion Dust","4 Arcane Crystal"]},
   {"slot":"Two-handed weapons","name":"Enchant 2H Weapon - Lesser Agility","effect":"Permanently enchant a two-handed melee weapon to grant +15 Agility.","materials":["2 Vision Dust","1 Large Glowing Shard","1 Lesser Nether Essence"]},
 ];
-const latest=enchants.slice(-5).reverse();
+// Manually curated in display order, independent of catalog imports.
+const latest=[
+  'Enchant 2H Weapon - Lesser Agility',
+  'Enchant 2H Weapon - Strength',
+  'Enchant Weapon - Lifestealing'
+].map(name=>enchants.find(e=>e.name===name)).filter(Boolean);
 
 // ForeverTome icon hues adjusted for contrast on the dark background.
 const bopMaterials=new Set(['Skin of Shadow','Blood of Heroes','Stratholme Holy Water','Frayed Abomination Stitching']);
